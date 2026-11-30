@@ -2148,7 +2148,7 @@ fi
 #     the agent's redirect filter equals the patch's redirect, and build.sh pins gnome-shell (the extension patches its private code).
 r=0
 le=$gs/extensions/mastersos-login@mastersos.org
-for f in area.js brand.js card.js card-url.js help-model.js help.js people.js setup.js shelf.js strings.js watch.js; do
+for f in area.js brand.js card.js card-url.js help-model.js help.js people.js setup-focus.js setup.js shelf.js strings.js watch.js; do
 	[ -f "$le/$f" ] || {
 		bad 49 "$le/$f is missing"
 		r=1
@@ -2720,7 +2720,22 @@ grep -qE '^    focus\(\) \{' "$ld/setup.js" || {
 	bad 58 "setup.js LanguageScreen has no focus()"
 	r=1
 }
-[ "$r" = 0 ] && ok 58 "first-run language screen: the login dialog stays hidden when the greeter wakes from idle"
+grep -qxF "import {nextStop} from './setup-focus.js';" "$ld/setup.js" || {
+	bad 58 "setup.js should take its Tab order from setup-focus.js (one stop per list)"
+	r=1
+}
+# The shell moves the focus on Tab while the stage captures the key (20261127.31): a handler on the screen's own actor
+# never runs, so the screen takes Tab in the stage's capture phase and lets go of it when it is destroyed.
+grep -qF "this._tabHandler = global.stage.connect('captured-event'" "$ld/setup.js" &&
+	awk '/^    destroy\(\) \{/ {on = 1} on {print} on && /^    \}$/ {exit}' "$ld/setup.js" | grep -qF 'global.stage.disconnect(this._tabHandler)' || {
+	bad 58 "setup.js should take Tab in the stage's captured-event and disconnect it in destroy()"
+	r=1
+}
+grep -qxF '      - run: bash image/tests/setup-focus-test.sh' .github/workflows/mastersos.yml || {
+	bad 58 "CI (mastersos.yml image-lint) does not run image/tests/setup-focus-test.sh"
+	r=1
+}
+[ "$r" = 0 ] && ok 58 "first-run language screen: the login dialog stays hidden when the greeter wakes from idle; Tab goes list, list, buttons"
 
 # 59. GDM builds the login dialog and asks for the user name the stock way ("Username", a back arrow) before the extension is
 #     enabled, so the patched _askForUsernameAndBeginVerification only runs from the next reset on: on 20261104.6 every fresh
