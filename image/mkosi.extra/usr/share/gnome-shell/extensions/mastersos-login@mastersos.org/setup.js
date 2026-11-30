@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 
 import {loginArea} from './area.js';
+import {nextStop} from './setup-focus.js';
 import {cleanText} from './strings.js';
 
 const LANGUAGE_PACKS = '/usr/share/locale-langpack';
@@ -222,10 +223,11 @@ export class LanguageScreen {
         const footer = new St.BoxLayout({style_class: 'mastersos-setup-footer', x_expand: true});
         this._problem = new St.Label({style_class: 'mastersos-login-refusal', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         footer.add_child(this._problem);
+        this._cancel = null;
         if (onCancel) {
-            const cancel = new St.Button({label: text.cancel, style_class: 'mastersos-card-cancel', can_focus: true, reactive: true});
-            cancel.connect('clicked', () => onCancel());
-            footer.add_child(cancel);
+            this._cancel = new St.Button({label: text.cancel, style_class: 'mastersos-card-cancel', can_focus: true, reactive: true});
+            this._cancel.connect('clicked', () => onCancel());
+            footer.add_child(this._cancel);
         }
         this._continue = new St.Button({label: text.continueLabel, style_class: 'mastersos-setup-continue', can_focus: true, reactive: true});
         this._continue.connect('clicked', () => this._apply());
@@ -245,12 +247,52 @@ export class LanguageScreen {
         this._holder.add_child(this.actor);
         Main.layoutManager.screenShieldGroup.add_child(this._holder);
         global.focus_manager.add_group(this.actor);
+        // Tab moves between the lists and the buttons; the focus manager still moves inside a list with Up and Down.
+        // The shell takes Tab while the stage captures it (seen on 20261127.31: a key-press-event handler here never ran),
+        // so the screen takes it there first.
+        this._tabHandler = global.stage.connect('captured-event', (stage, event) => {
+            if (event.type() !== Clutter.EventType.KEY_PRESS)
+                return Clutter.EVENT_PROPAGATE;
+            const key = event.get_key_symbol();
+            if (key !== Clutter.KEY_Tab && key !== Clutter.KEY_ISO_Left_Tab)
+                return Clutter.EVENT_PROPAGATE;
+            const focus = global.stage.get_key_focus();
+            if (!focus || !this.actor.contains(focus))
+                return Clutter.EVENT_PROPAGATE;
+            const backward = key === Clutter.KEY_ISO_Left_Tab || (event.get_state() & Clutter.ModifierType.SHIFT_MASK) !== 0;
+            const stops = this._stops();
+            stops.get(nextStop([...stops.keys()], this._currentStop(), backward))?.grab_key_focus();
+            return Clutter.EVENT_STOP;
+        });
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
             this._language?.button?.grab_key_focus();
             if (this._language?.button)
                 ensureActorVisibleInScrollView(this._languageColumn.scroll, this._language.button);
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    // The Tab stops in screen order, each with the actor that takes the focus: a list's checked row.
+    _stops() {
+        const stops = new Map([
+            ['languages', this._language.button],
+            ['keyboards', this._keyboardButtons.get(this._keyboard)],
+        ]);
+        if (this._cancel)
+            stops.set('cancel', this._cancel);
+        stops.set('continue', this._continue);
+        return stops;
+    }
+
+    _currentStop() {
+        const focus = global.stage.get_key_focus();
+        if (!focus)
+            return null;
+        if (this._languageColumn.box.contains(focus))
+            return 'languages';
+        if (this._keyboardColumn.box.contains(focus))
+            return 'keyboards';
+        return focus === this._cancel ? 'cancel' : focus === this._continue ? 'continue' : null;
     }
 
     _syncLanguage() {
@@ -315,6 +357,7 @@ export class LanguageScreen {
     }
 
     destroy() {
+        global.stage.disconnect(this._tabHandler);
         this._holder?.destroy();
         this._holder = null;
         this.actor = null;

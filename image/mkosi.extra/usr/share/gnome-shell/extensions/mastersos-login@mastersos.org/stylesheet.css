@@ -210,6 +210,8 @@
 }
 
 .mastersos-setup-item:focus {
+    /* St draws no inset ring on a row without a background (20261127.31: the focused row was invisible) */
+    background-color: rgba(255, 255, 255, 0.18);
     box-shadow: inset 0 0 0 2px #ffb35c;
 }
 
