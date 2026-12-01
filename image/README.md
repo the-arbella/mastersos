@@ -524,7 +524,7 @@ image/lab/accept-4a.sh 168 offline_first_boot online_first_boot unmanaged local_
   （坏版本也只进 beta），发完删掉构建产物；版本号见脚本开头的 `A4_V_*`。U 盘镜像做在 PVE 的 `/var/lib/vz/mastersos-lab/a4-<版本>-{seeded,plain}.img`。
 - 设置、设备、恢复密钥与种子经 VM 161 上的 protocol v1 命令行 `mastersos`（`lab/accept-cli.sh`）；环境变量 `LAB_SERVER_URL`、
   `LAB_SCHOOL_ID`、`LAB_CONTROL_URL`、`LAB_ARBELLA_STUB` 必填，指向服务端团队的 lab harness（用之前要起好）。学校钥匙文件从 Mac 的
-  `~/.config/testlab/mastersos/mastersos-lab-school.kit` 读、经 stdin 交给构建机（0600）；恢复密钥只经 stdin（`qm guest exec --pass-stdin`、串口）。
+  `~/.config/testlab/mastersos/mastersos-lab-school.kit` and `mastersos-lab-school-2.kit` 读、经 stdin 交给构建机（0600）；恢复密钥只经 stdin（`qm guest exec --pass-stdin`、串口）。
   跨 check 的中间值（种子 sha256、试验口令）在仓库外的 `~/.cache/mastersos-accept-4a/<日期>/`。
 - **不带种子的 lab 机器没有 `student`**（也没有 root 口令、ssh 进不去）：`unmanaged` 的第一个用户 `owner` 由 `mastersos-firstrun`
   在 tty1 上建（脚本用 `keys.sh` 敲），之后的检查都经 guest agent。

@@ -154,7 +154,7 @@ The server keeps no draft: IT pulls the published version into a local directory
 
 ```bash
 mastersos login --server https://server.example     # confirm the code in the browser; skip this when `arbella` is signed in
-mastersos init ./school --key-file <school key file> [--key-file <second key>]   # a new school; for one that has published, use pull
+mastersos init ./school --key-file <school key file> --key-file <second key>   # a new school; for one that has published, use pull
 mastersos pull ./school          # download the latest published version, verified version by version, unpacked into a directory
 $EDITOR ./school/manifest.toml   # or let an AI assistant do it; a new Wi-Fi password is psk = "secret:<name>", the value goes in secrets.toml
 mastersos check ./school && mastersos diff ./school     # local, no network; check exits 2 on errors
@@ -182,7 +182,8 @@ install in its own separate folder are not read, so IT confirms the key fingerpr
 The trusted keys (`[[trust]]` and `[school].escrow_recipients`) come only from the school key files IT holds, never
 by copy and paste or from the server:
 
-- `init <dir> --key-file <file>` (repeatable, required): reads each school key file on this computer, derives its trusted
+- `init <dir> --key-file <file> --key-file <file>` (at least two, each on its own USB stick: one key alone is one file to
+  lose): reads each school key file on this computer, derives its trusted
   key (`rk-...`) and its disk-unlocking recipient (age), confirms both are registered for this school, writes them into the new
   `manifest.toml` and prints `Trusted keys: 11d9-03eb, 7c42-a915`.
 - `key add <file>` / `key remove <key code>`: change only the local `manifest.toml` (the server is not touched); then

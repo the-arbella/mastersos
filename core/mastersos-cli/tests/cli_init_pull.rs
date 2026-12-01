@@ -221,8 +221,9 @@ async fn init_writes_trust_from_school_keys() {
 async fn init_refuses_an_unregistered_key() {
     let t = tempfile::tempdir().unwrap();
     let (pa, a) = school_key(t.path(), "a.key");
+    let (pb, b) = school_key(t.path(), "b.key");
     let (_, other) = school_key(t.path(), "other.key");
-    let s = empty_school(&[&other], json!([])).await;
+    let s = empty_school(&[&other, &b], json!([])).await;
     let home = signed_in(&s.uri());
     let dir = t.path().join("school");
     let o = run(
@@ -236,6 +237,8 @@ async fn init_refuses_an_unregistered_key() {
             &SID,
             &"--key-file",
             &pa,
+            &"--key-file",
+            &pb,
         ],
     )
     .await;
@@ -266,6 +269,8 @@ async fn init_refuses_an_unregistered_key() {
             &SID,
             &"--key-file",
             &pa,
+            &"--key-file",
+            &pb,
         ],
     )
     .await;
@@ -286,18 +291,48 @@ fn init_without_key_points_to_key_new() {
     assert!(!dir.exists(), "nothing may be created");
 }
 
+/// A school started on one key is lost with that one file (a test school was, 2026-11-24): init
+/// asks for two, before the network and before anything is written.
+#[test]
+fn init_with_one_school_key_asks_for_a_second() {
+    let t = tempfile::tempdir().unwrap();
+    let (pa, _) = school_key(t.path(), "a.key");
+    let dir = t.path().join("school");
+    let o = mastersos(
+        t.path(),
+        None,
+        &[
+            "init".into(),
+            dir.clone().into(),
+            "--key-file".into(),
+            pa.into(),
+        ],
+    );
+    assert_eq!(o.status.code(), Some(2), "{:?}", text(&o));
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.contains("two school keys"), "{err}");
+    assert!(err.contains("mastersos key new"), "{err}");
+    assert!(!dir.exists(), "nothing may be created");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn init_takes_the_only_school() {
     let t = tempfile::tempdir().unwrap();
     let (pa, a) = school_key(t.path(), "a.key");
+    let (pb, b) = school_key(t.path(), "b.key");
     let s = empty_school(
-        &[&a],
+        &[&a, &b],
         json!([{"id": OTHER, "name": "Beta School", "time_zone": "Asia/Bangkok"}]),
     )
     .await;
     let home = signed_in(&s.uri());
     let dir = t.path().join("school");
-    let o = run(home.path(), None, &[&"init", &dir, &"--key-file", &pa]).await;
+    let o = run(
+        home.path(),
+        None,
+        &[&"init", &dir, &"--key-file", &pa, &"--key-file", &pb],
+    )
+    .await;
     let (out, err) = text(&o);
     assert!(o.status.success(), "{out}{err}");
     assert!(out.contains("Beta School") && out.contains(OTHER), "{out}");
@@ -309,13 +344,22 @@ async fn init_takes_the_only_school() {
 async fn init_without_a_school_to_administer_is_not_configured() {
     let t = tempfile::tempdir().unwrap();
     let (pa, a) = school_key(t.path(), "a.key");
-    let s = empty_school(&[&a], json!([])).await;
+    let (pb, b) = school_key(t.path(), "b.key");
+    let s = empty_school(&[&a, &b], json!([])).await;
     let home = signed_in(&s.uri());
     let dir = t.path().join("school");
     let o = run(
         home.path(),
         None,
-        &[&"--json", &"init", &dir, &"--key-file", &pa],
+        &[
+            &"--json",
+            &"init",
+            &dir,
+            &"--key-file",
+            &pa,
+            &"--key-file",
+            &pb,
+        ],
     )
     .await;
     assert_eq!(o.status.code(), Some(1), "{:?}", text(&o));
@@ -332,8 +376,9 @@ async fn init_without_a_school_to_administer_is_not_configured() {
 async fn init_with_several_schools_lists_them_without_a_terminal() {
     let t = tempfile::tempdir().unwrap();
     let (pa, a) = school_key(t.path(), "a.key");
+    let (pb, b) = school_key(t.path(), "b.key");
     let s = empty_school(
-        &[&a],
+        &[&a, &b],
         json!([{"id": SID, "name": "Alpha School", "time_zone": "UTC"},
                {"id": OTHER, "name": "Beta School", "time_zone": "UTC", "extra": 1}]),
     )
@@ -341,7 +386,12 @@ async fn init_with_several_schools_lists_them_without_a_terminal() {
     let home = signed_in(&s.uri());
     let dir = t.path().join("school");
     // stdin is not a terminal.
-    let o = run(home.path(), None, &[&"init", &dir, &"--key-file", &pa]).await;
+    let o = run(
+        home.path(),
+        None,
+        &[&"init", &dir, &"--key-file", &pa, &"--key-file", &pb],
+    )
+    .await;
     assert_eq!(o.status.code(), Some(2), "{:?}", text(&o));
     let err = text(&o).1;
     for want in [SID, OTHER, "Alpha School", "Beta School", "--school"] {
@@ -353,14 +403,31 @@ async fn init_with_several_schools_lists_them_without_a_terminal() {
             run(
                 home.path(),
                 None,
-                &[&"--yes", &"--json", &"init", &dir, &"--key-file", &pa],
+                &[
+                    &"--yes",
+                    &"--json",
+                    &"init",
+                    &dir,
+                    &"--key-file",
+                    &pa,
+                    &"--key-file",
+                    &pb,
+                ],
             )
             .await
         } else {
             run(
                 home.path(),
                 None,
-                &[&"--json", &"init", &dir, &"--key-file", &pa],
+                &[
+                    &"--json",
+                    &"init",
+                    &dir,
+                    &"--key-file",
+                    &pa,
+                    &"--key-file",
+                    &pb,
+                ],
             )
             .await
         };
@@ -376,8 +443,9 @@ async fn init_with_several_schools_lists_them_without_a_terminal() {
 async fn init_refuses_a_listed_school_id_that_is_not_lowercase() {
     let t = tempfile::tempdir().unwrap();
     let (pa, a) = school_key(t.path(), "a.key");
+    let (pb, b) = school_key(t.path(), "b.key");
     let s = empty_school(
-        &[&a],
+        &[&a, &b],
         json!([{"id": SID.to_uppercase(), "name": "Alpha", "time_zone": "UTC"}]),
     )
     .await;
@@ -386,7 +454,15 @@ async fn init_refuses_a_listed_school_id_that_is_not_lowercase() {
     let o = run(
         home.path(),
         None,
-        &[&"--json", &"init", &dir, &"--key-file", &pa],
+        &[
+            &"--json",
+            &"init",
+            &dir,
+            &"--key-file",
+            &pa,
+            &"--key-file",
+            &pb,
+        ],
     )
     .await;
     assert_eq!(json_of(&o)["error"]["code"], "invalid_answer");
@@ -781,7 +857,8 @@ async fn init_reads_the_key_file_from_stdin() {
     use std::io::Write as _;
     let t = tempfile::tempdir().unwrap();
     let (pa, a) = school_key(t.path(), "a.key");
-    let s = empty_school(&[&a], json!([])).await;
+    let (pb, b) = school_key(t.path(), "b.key");
+    let s = empty_school(&[&a, &b], json!([])).await;
     let home = signed_in(&s.uri());
     let dir = t.path().join("school");
     let key_text = std::fs::read(&pa).unwrap();
@@ -789,7 +866,8 @@ async fn init_reads_the_key_file_from_stdin() {
     let o = tokio::task::spawn_blocking(move || {
         let mut child = Command::new(env!("CARGO_BIN_EXE_mastersos"))
             .args(["init".as_ref(), dir_p.as_os_str()])
-            .args(["--school", SID, "--key-file", "-"])
+            .args(["--school", SID, "--key-file", "-", "--key-file"])
+            .arg(&pb)
             .env("HOME", &home_p)
             .env("APPDATA", &home_p)
             .env("PATH", &home_p)
@@ -813,7 +891,7 @@ async fn init_reads_the_key_file_from_stdin() {
     .await
     .unwrap();
     assert!(o.status.success(), "{:?}", text(&o));
-    assert_eq!(manifest_trust(&dir).0, [a.trust_key()]);
+    assert_eq!(manifest_trust(&dir).0, [a.trust_key(), b.trust_key()]);
 }
 
 /// `check` and `diff` work offline: they read the pins but never create the pins directory.
