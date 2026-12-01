@@ -68,9 +68,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          # The image tree has file names Windows cannot hold (systemd's \x2d escapes): only core and skills,
+          # checked out by commit as cli-release.yml does (a branch checkout still refuses those names)
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-          # The image tree has file names Windows cannot hold (systemd's \x2d escapes)
           sparse-checkout: |
             core
             skills
