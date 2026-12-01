@@ -167,7 +167,7 @@ async fn login_needs_a_server_origin() {
 
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
-async fn login_with_arbella_installed_says_arbella_is_used_first() {
+async fn login_with_arbella_installed_is_refused_and_points_to_arbella_login() {
     use std::io::Write as _;
     let s = server().await;
     let home = tempfile::tempdir().unwrap();
@@ -193,7 +193,10 @@ async fn login_with_arbella_installed_says_arbella_is_used_first() {
     )
     .await;
     let (stdout, stderr) = texts(&out);
-    assert!(out.status.success(), "{stdout}\n{stderr}");
-    assert!(stderr.contains("arbella"), "{stderr}");
-    assert!(config_dir(home.path()).join("credentials.json").exists());
+    // mastersos uses only arbella's sign-in when arbella is installed: a login saved here would
+    // never be used, so it is refused before the server is asked.
+    assert_eq!(out.status.code(), Some(2), "{stdout}\n{stderr}");
+    assert!(stderr.contains("arbella login"), "{stderr}");
+    assert!(!config_dir(home.path()).join("credentials.json").exists());
+    assert!(s.received_requests().await.unwrap().is_empty());
 }

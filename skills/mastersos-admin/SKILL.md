@@ -22,7 +22,7 @@ You run only `check`, `diff`, `explain`, `spec` and `--json devices list|show`. 
    `curl -fsSL https://raw.githubusercontent.com/the-arbella/mastersos/master/tools/install/install.sh | sh` on macOS
    and Linux, `irm https://raw.githubusercontent.com/the-arbella/mastersos/master/tools/install/install.ps1 | iex` in
    PowerShell on Windows. Copy this skill's folder to `~/.claude/skills/mastersos-admin/`.
-2. IT signs in once: `arbella` when it is installed and signed in, otherwise `mastersos login --server https://server.example`
+2. IT signs in once: `arbella login` when arbella is installed (`mastersos` then uses only its sign-in), otherwise `mastersos login --server https://server.example`
    (the school's server address; IT confirms a code in the browser). The sign-in is saved for IT's user only
    (`~/.config/mastersos/credentials.json`, `%APPDATA%\mastersos\credentials.json` on Windows). There are no token
    files. You (the AI) use that sign-in only for `mastersos --json devices list|show`; you never read, copy or print
