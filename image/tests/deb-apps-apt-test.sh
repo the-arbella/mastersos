@@ -132,7 +132,11 @@ apt update >"$T/update.out" 2>&1 || {
 # Into lists of its own: the host's configuration may ask for other indexes (GitHub's runners set
 # APT::Architecture-Variants "amd64v3"), and those would replace the lists the agent's configuration fetched.
 mkdir -p "$T/control-lists/partial" "$T/control-cache"
-env -i LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin apt-get "${apt_opts[@]}" -o "Dir::State::lists=$T/control-lists" -o "Dir::Cache=$T/control-cache" update >/dev/null 2>&1 || true
+# Post-Invoke-Success runs only after a successful update: a failed one (the network) says so with apt's own output.
+env -i LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin apt-get "${apt_opts[@]}" -o "Dir::State::lists=$T/control-lists" -o "Dir::Cache=$T/control-cache" update >"$T/control.out" 2>&1 || {
+	cat "$T/control.out"
+	fail "control: apt-get update without APT_CONFIG"
+}
 [ -e "$T/canary" ] || fail "control: the canary hook did not run without APT_CONFIG"
 rm -f "$T/canary"
 if find "$work/lists" -name '*binary-i386*' | grep -q .; then
