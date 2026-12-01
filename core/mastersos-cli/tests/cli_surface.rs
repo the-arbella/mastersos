@@ -175,7 +175,7 @@ fn pkcs8_file_is_refused_as_key_file() {
     for args in [
         vec!["publish", "--key-file", shown],
         vec!["heartbeat", "--key-file", shown],
-        vec!["init", "dir", "--key-file", shown],
+        vec!["init", "dir", "--key-file", shown, "--key-file", shown],
         vec!["key", "add", shown],
     ] {
         let out = mastersos_in(home.path(), &args);

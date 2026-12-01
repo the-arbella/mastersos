@@ -62,7 +62,7 @@ enum Cmd {
     Init {
         /// The directory to create (it must be empty or not exist)
         dir: PathBuf,
-        /// A school key file, or `-` for the first line of stdin; give it once for each school key (two is good). Make one with `mastersos key new`, then register it with `mastersos key register`
+        /// A school key file, or `-` for the first line of stdin; give it once for each school key, at least two. Make one with `mastersos key new`, then register it with `mastersos key register`
         #[arg(long = "key-file", value_name = "PATH")]
         key_file: Vec<PathBuf>,
     },
@@ -1127,9 +1127,10 @@ async fn v1_command(o: &V1, cmd: Cmd) -> Result<String, CliError> {
     use std::io::IsTerminal as _;
     // School key files first: `--key-file -` reads stdin, before the dialogue holds it.
     let keys = match &cmd {
-        Cmd::Init { key_file, .. } if key_file.is_empty() => {
+        // One key is one file to lose, and then the school can never publish again.
+        Cmd::Init { key_file, .. } if key_file.len() < 2 => {
             return Err(CliError::usage(
-                "mastersos init needs a school key file: --key-file <PATH>. Make one with: mastersos key new --out <FOLDER> --school-name <name>, then register it with mastersos key register --key-file <PATH> --label <name>.",
+                "mastersos init needs two school keys, each on its own USB stick: give --key-file twice. With one, losing that file ends the school's settings for good. Make each with: mastersos key new --out <FOLDER> --school-name <name>, then register it with mastersos key register --key-file <PATH> --label <name>.",
             ))
         }
         Cmd::Init { key_file, .. } => load_school_keys(key_file)

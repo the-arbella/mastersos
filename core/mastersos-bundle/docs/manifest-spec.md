@@ -33,8 +33,8 @@ The settings file can also carry files (`files/…`, such as wallpapers or icons
 ### Edit, check, Publish
 
 1. The settings are a **local directory** that IT keeps: `mastersos pull <dir>` downloads the latest
-   published Version into it (`mastersos init <dir> --key-file <file>` starts one for a new school and
-   writes the trusted keys from the school key files). You (or an AI assistant) edit `manifest.toml` there, and
+   published Version into it (`mastersos init <dir> --key-file <file> --key-file <file>` starts one for a new school from at least two
+   school key files and writes their trusted keys). You (or an AI assistant) edit `manifest.toml` there, and
    add files under `files/`. The server holds no draft.
 2. `mastersos check` **checks** the directory on your computer and lists its **Issues**. An Issue has a level:
    - **error**: blocks Publish;

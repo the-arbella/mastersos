@@ -29,7 +29,7 @@ You run only `check`, `diff`, `explain`, `spec` and `--json devices list|show`. 
    `credentials.json`, and you have no sign-in of your own. A step-up (a second confirmation in a browser page on IT's
    computer) guards `publish`, `seed make` and key changes: it is IT's, never yours.
 3. IT makes the directory: `mastersos pull <dir>` for a school that has published, or
-   `mastersos init <dir> --key-file <file> [--key-file <file>]` for a new one (school keys are made with
+   `mastersos init <dir> --key-file <file> --key-file <file>` (two school keys at least) for a new one (school keys are made with
    `mastersos key new --school-name <name>` and registered with `mastersos key register`). The first time a school is used on a
    computer, IT confirms the school's trusted-key fingerprints in person (or anchors each with `--key-file` / `--trust-fingerprint`).
    You work inside it (`cd <dir>`, or pass `<dir>` to each command).
@@ -84,7 +84,7 @@ Commands that take `[<dir>]` default to the current directory. `mastersos spec` 
 | Newest published version | `mastersos pull [<dir>] [--force]` (IT; refuses to overwrite unpublished changes without `--force`) |
 | Explain who gets what | `mastersos explain user …`, `mastersos explain device <serial>` (local) |
 | Publish | `mastersos publish [<dir>] --key-file <file>` (IT only; needs `--yes` without a terminal; `--allow-reroute=<name>` is IT's decision, never yours) |
-| Other IT tasks | `mastersos init <dir> --key-file <file>`, `mastersos key new`, `mastersos key register`, `mastersos key add <file>`, `mastersos key remove <key code>`, `mastersos verify`, `mastersos heartbeat`, `mastersos recovery read`, `mastersos seed make|check`, `mastersos hash-password`, `mastersos login`, `mastersos logout`, `mastersos migrate` |
+| Other IT tasks | `mastersos init <dir> --key-file <file> --key-file <file>`, `mastersos key new`, `mastersos key register`, `mastersos key add <file>`, `mastersos key remove <key code>`, `mastersos verify`, `mastersos heartbeat`, `mastersos recovery read`, `mastersos seed make|check`, `mastersos hash-password`, `mastersos login`, `mastersos logout`, `mastersos migrate` |
 
 Exit codes: 0 ok; 1 failed (network, sign-in, the server refused); 2 `check` found errors or the command line was wrong.
 With `--json` an error is `{"error":{"code","message","problems"}}`. The Settings do not include a logo upload: the server does not host logos yet (phase 4).

@@ -12,12 +12,14 @@
 # Optional:
 #   LAB_BIN_DIR       absolute path, on the build VM, of the folder holding `mastersos` (default: already on PATH)
 #   LAB_KEY_FILE      the lab school key file on this Mac (default $cfg/mastersos-lab-school.kit)
+#   LAB_KEY_FILE_2    the lab school's second key file on this Mac (default $cfg/mastersos-lab-school-2.kit); `init`
+#                     takes two school keys, so a lab school that has published nothing needs both
 #   LAB_TRUST_FP_FILE fingerprints (xxxx-xxxx-xxxx-xxxx, one per line) of every key in the lab school's trust, on this
 #                     Mac (default $cfg/mastersos-lab-school.fp); only the first use of a fresh pin folder reads them
 #   LAB_RUN           the function that runs a command on the build VM (default b161; accept-5.sh sets bld)
 # The caller sets: cfg (the Mac's lab config folder), state (0700 folder), and defines log.
 #
-# Secrets: the school key file reaches the build VM over stdin only (0600 under ~/accept-cli/<school>/); settings that may
+# Secrets: the school key files reach the build VM over stdin only (0600 under ~/accept-cli/<school>/); settings that may
 # hold Wi-Fi keys travel as a tar stream on stdin and are removed from the VM when the publish ends; recovery keys and
 # seeds come back on stdout only. Nothing secret is ever on a command line or in a log.
 # shellcheck shell=bash disable=SC2016,SC2029,SC2154
@@ -44,13 +46,15 @@ lab_env_check() {
 		echo "accept: LAB_ARBELLA_STUB and LAB_BIN_DIR must be absolute paths on the build VM" >&2
 		return 1
 	}
-	local kf=${LAB_KEY_FILE:-$cfg/mastersos-lab-school.kit} mode
-	[ -r "$kf" ] || {
-		echo "accept: the lab school key file $kf is not readable (LAB_KEY_FILE)" >&2
-		return 1
-	}
-	mode=$(stat -c %a "$kf" 2>/dev/null || stat -f %Lp "$kf")
-	case "$mode" in 600 | 400) ;; *) echo "accept: warning: the lab school key file $kf has mode $mode, expected 600 (chmod 600 it)" >&2 ;; esac
+	local kf mode
+	for kf in "${LAB_KEY_FILE:-$cfg/mastersos-lab-school.kit}" "${LAB_KEY_FILE_2:-$cfg/mastersos-lab-school-2.kit}"; do
+		[ -r "$kf" ] || {
+			echo "accept: the lab school key file $kf is not readable (LAB_KEY_FILE, LAB_KEY_FILE_2)" >&2
+			return 1
+		}
+		mode=$(stat -c %a "$kf" 2>/dev/null || stat -f %Lp "$kf")
+		case "$mode" in 600 | 400) ;; *) echo "accept: warning: the lab school key file $kf has mode $mode, expected 600 (chmod 600 it)" >&2 ;; esac
+	done
 }
 
 # The environment the command line runs in on the build VM: the stub arbella first on PATH, the control endpoint for it.
@@ -65,17 +69,19 @@ lab_fps() {
 	{ grep -E '^[0-9a-f]{4}(-[0-9a-f]{4}){3}$' "$f" || true; } | sed 's/^/--trust-fingerprint /' | tr '\n' ' '
 }
 
-# Copy the school key file to the build VM once per script run (stdin, 0600).
+# Copy the school key files to the build VM once per script run (stdin, 0600).
 lab_setup() {
 	[ ! -e "$state/cli-ready.$$" ] || return 0
 	lab_env_check || return 1
 	local d
 	d=$(lab_dir)
 	lab_run "umask 077 && mkdir -p -m 700 $d/pins && cat > $d/school.kit.new && mv $d/school.kit.new $d/school.kit && chmod 600 $d/school.kit" <"${LAB_KEY_FILE:-$cfg/mastersos-lab-school.kit}" || return 1
+	lab_run "umask 077 && cat > $d/school2.kit.new && mv $d/school2.kit.new $d/school2.kit && chmod 600 $d/school2.kit" <"${LAB_KEY_FILE_2:-$cfg/mastersos-lab-school-2.kit}" || return 1
 	: >"$state/cli-ready.$$"
 }
 
-# cli <mastersos arguments…>: one command on the build VM, in ~/accept-cli/<school>/ (school.kit and pins/ are there).
+# cli <mastersos arguments…>: one command on the build VM, in ~/accept-cli/<school>/ (school.kit, school2.kit and pins/
+# are there).
 # stdout is the command's JSON (also its error object); the status is the command's.
 cli() {
 	local a args=""
@@ -105,7 +111,7 @@ trap "rm -rf in wd" EXIT
 rm -rf in wd
 mkdir in
 tar -xf - -C in
-if ! out=$(run init wd --key-file school.kit); then
+if ! out=$(run init wd --key-file school.kit --key-file school2.kit); then
 	case $out in
 	*version_conflict*)
 		rm -rf wd
@@ -178,7 +184,7 @@ latest_version() { cat "$state/last-version"; }
 # version_conflict exactly when something is published.
 lab_has_bundle() {
 	local o
-	if o=$(cli init "probe-$$" --key-file school.kit); then
+	if o=$(cli init "probe-$$" --key-file school.kit --key-file school2.kit); then
 		lab_run "rm -rf $(lab_dir)/probe-$$"
 		return 1
 	fi

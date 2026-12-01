@@ -585,7 +585,7 @@ s_key_new() {
 		DETAIL="cannot create $W/keys"
 		return 1
 	fi
-	for i in 1 2 3; do
+	for i in 1 2 3 5; do
 		ms "key-new-k$i" "$W/pins-a" -- key new --out "$W/keys/k$i.kit"
 		[[ $RC -eq 0 ]] || {
 			failed_call "key new k$i"
@@ -609,12 +609,12 @@ s_key_new() {
 			return 1
 		fi
 	done
-	DETAIL="k1 ${KCODE[1]} (${KFP[1]}), k2 ${KCODE[2]} (${KFP[2]}), k3 ${KCODE[3]} (never registered); files 0600"
+	DETAIL="k1 ${KCODE[1]} (${KFP[1]}), k2 ${KCODE[2]} (${KFP[2]}), k3 ${KCODE[3]} (never registered), k5 ${KCODE[5]} (${KFP[5]}); files 0600"
 }
 
 s_key_register() {
 	local i
-	for i in 1 2; do
+	for i in 1 2 5; do
 		ms "key-register-k$i" "$W/pins-a" -- key register --key-file "$W/keys/k$i.kit" --label "e2e key $i"
 		[[ $RC -eq 0 ]] || {
 			failed_call "key register k$i"
@@ -622,17 +622,20 @@ s_key_register() {
 		}
 		want key_id "${KID[i]}" "key register k$i" || return 1
 	done
-	DETAIL="k1 and k2 registered (step-up through the stub)"
+	DETAIL="k1, k2 and k5 registered (step-up through the stub)"
 }
 
 s_init() {
-	ms init "$W/pins-a" -- init "$W/a" --key-file "$W/keys/k1.kit"
+	# init takes two school keys: one alone is one file to lose.
+	ms init "$W/pins-a" -- init "$W/a" --key-file "$W/keys/k1.kit" --key-file "$W/keys/k5.kit"
 	[[ $RC -eq 0 ]] || {
 		failed_call "init"
 		return
 	}
 	want trusted_keys.0 "${KCODE[1]}" "init" || return 1
-	DETAIL="$W/a trusts k1"
+	want trusted_keys.1 "${KCODE[5]}" "init" || return 1
+	absent trusted_keys.2 "init (two keys)" || return 1
+	DETAIL="$W/a trusts k1 and k5"
 }
 
 LATEST=0
@@ -656,7 +659,7 @@ s_publish_v1() {
 
 # The rotation takes two versions: a key that signs must be in the new trust (protocol 4.4, commit
 # step 5, `trust_rule`; the command line refuses it first with `key_not_trusted`), so key 1 adds
-# key 2 (v2), then key 2 removes key 1 (v3). Every version verifies under its own trust.
+# key 2 (v2), then key 2 removes keys 1 and 5 (v3). Every version verifies under its own trust.
 s_publish_v2_rotation() {
 	ms key-add-k2 "$W/pins-a" -- key add "$W/keys/k2.kit" --dir "$W/a"
 	[[ $RC -eq 0 ]] || {
@@ -664,7 +667,7 @@ s_publish_v2_rotation() {
 		return
 	}
 	if ! grep -q "${KID[1]}" "$W/a/manifest.toml" || ! grep -q "${KID[2]}" "$W/a/manifest.toml"; then
-		DETAIL="after key add, manifest.toml should trust k1 and k2"
+		DETAIL="after key add, manifest.toml should trust k1, k5 and k2"
 		return 1
 	fi
 	publish_ok publish-v2 "$W/pins-a" "$W/a" "$W/keys/k1.kit" 2 || return 1
@@ -672,10 +675,11 @@ s_publish_v2_rotation() {
 	want trust_change.added.0 "${KID[2]}" "publish v2 trust change" || return 1
 	absent trust_change.added.1 "publish v2 trust change (one key added)" || return 1
 	absent trust_change.removed.0 "publish v2 trust change (nothing removed)" || return 1
-	DETAIL="$hb; trust {k1} -> {k1, k2} and escrow recipients k1 -> k1, k2, signed by k1"
+	DETAIL="$hb; trust {k1, k5} -> {k1, k5, k2} and escrow recipients k1, k5 -> k1, k5, k2, signed by k1"
 }
 
 s_publish_v3_new_key() {
+	local i
 	# Local only: the manifest changes, and --json prints what was removed.
 	ms key-remove-k1 "$W/pins-a" -- key remove "${KCODE[1]}" --key-file "$W/keys/k1.kit" --dir "$W/a"
 	[[ $RC -eq 0 ]] || {
@@ -683,12 +687,19 @@ s_publish_v3_new_key() {
 		return
 	}
 	want removed "${KCODE[1]}" "key remove k1" || return 1
-	want trusted.0 "${KCODE[2]}" "key remove k1 (k2 left)" || return 1
-	absent trusted.1 "key remove k1 (only k2 left)" || return 1
 	want recipient_removed true "key remove k1 (its disk unlocking too)" b || return 1
-	absent unmarked.0 "key remove k1 (nothing left unmatched)" || return 1
-	if grep -q "${KID[1]}" "$W/a/manifest.toml" || ! grep -q "${KID[2]}" "$W/a/manifest.toml"; then
-		DETAIL="after key remove, manifest.toml should trust k2 and not k1"
+	ms key-remove-k5 "$W/pins-a" -- key remove "${KCODE[5]}" --key-file "$W/keys/k5.kit" --dir "$W/a"
+	[[ $RC -eq 0 ]] || {
+		failed_call "key remove k5"
+		return
+	}
+	want removed "${KCODE[5]}" "key remove k5" || return 1
+	want trusted.0 "${KCODE[2]}" "key remove k5 (k2 left)" || return 1
+	absent trusted.1 "key remove k5 (only k2 left)" || return 1
+	want recipient_removed true "key remove k5 (its disk unlocking too)" b || return 1
+	absent unmarked.0 "key remove k5 (nothing left unmatched)" || return 1
+	if grep -q "${KID[1]}" "$W/a/manifest.toml" || grep -q "${KID[5]}" "$W/a/manifest.toml" || ! grep -q "${KID[2]}" "$W/a/manifest.toml"; then
+		DETAIL="after key remove, manifest.toml should trust k2 and neither k1 nor k5"
 		return 1
 	fi
 	if [[ $({ grep -oE 'age1[02-9ac-hj-np-z]{58}' "$W/a/manifest.toml" || true; } | sort -u | wc -l) -ne 1 ]]; then
@@ -697,10 +708,15 @@ s_publish_v3_new_key() {
 	fi
 	publish_ok publish-v3 "$W/pins-a" "$W/a" "$W/keys/k2.kit" 3 || return 1
 	local hb=$DETAIL
-	want trust_change.removed.0 "${KID[1]}" "publish v3 trust change" || return 1
-	absent trust_change.removed.1 "publish v3 trust change (one key removed)" || return 1
+	for i in 1 5; do
+		fhas "$LOG.flat" 'trust_change\.removed\.[01]' "${KID[i]}" || {
+			DETAIL="publish v3 trust change: k$i (${KID[i]}) is not among the removed keys (log ${LOG##*/})"
+			return 1
+		}
+	done
+	absent trust_change.removed.2 "publish v3 trust change (two keys removed)" || return 1
 	absent trust_change.added.0 "publish v3 trust change (nothing added)" || return 1
-	DETAIL="$hb; trust {k1, k2} -> {k2} and escrow recipient -> k2 only, signed by k2"
+	DETAIL="$hb; trust {k1, k5, k2} -> {k2} and escrow recipient -> k2 only, signed by k2"
 }
 
 s_heartbeat() {
@@ -1345,25 +1361,31 @@ s_cross_school_device_isolated() {
 		DETAIL="no --second-school-id"
 		return 0
 	fi
-	local f k4id k4fp
-	ms -S "$SECOND" key-new-k4 "$W/pins-s2" -- key new --out "$W/keys/k4.kit"
-	[[ $RC -eq 0 ]] || {
-		failed_call "key new k4"
-		return
-	}
-	for f in key_id fingerprint; do
-		if ! fget "$LOG.flat" "$f" || [[ -z $REPLY ]]; then
-			DETAIL="key new k4: no $f in its answer (log ${LOG##*/})"
-			return 1
-		fi
-		if [[ $f == key_id ]]; then k4id=$REPLY; else k4fp=$REPLY; fi
+	local f k n k4id k4fp k6fp
+	for k in 4 6; do
+		ms -S "$SECOND" "key-new-k$k" "$W/pins-s2" -- key new --out "$W/keys/k$k.kit"
+		[[ $RC -eq 0 ]] || {
+			failed_call "key new k$k"
+			return
+		}
+		for f in key_id fingerprint; do
+			if ! fget "$LOG.flat" "$f" || [[ -z $REPLY ]]; then
+				DETAIL="key new k$k: no $f in its answer (log ${LOG##*/})"
+				return 1
+			fi
+			case $k$f in
+			4key_id) k4id=$REPLY ;;
+			4fingerprint) k4fp=$REPLY ;;
+			6fingerprint) k6fp=$REPLY ;;
+			esac
+		done
+		ms -S "$SECOND" "key-register-k$k" "$W/pins-s2" FLEET_E2E_ADMIN=second -- key register --key-file "$W/keys/k$k.kit" --label "e2e second school key $k"
+		[[ $RC -eq 0 ]] || {
+			failed_call "key register k$k (second admin)"
+			return
+		}
 	done
-	ms -S "$SECOND" key-register-k4 "$W/pins-s2" FLEET_E2E_ADMIN=second -- key register --key-file "$W/keys/k4.kit" --label "e2e second school key"
-	[[ $RC -eq 0 ]] || {
-		failed_call "key register k4 (second admin)"
-		return
-	}
-	ms -S "$SECOND" init-s2 "$W/pins-s2" FLEET_E2E_ADMIN=second -- init "$W/s2" --key-file "$W/keys/k4.kit"
+	ms -S "$SECOND" init-s2 "$W/pins-s2" FLEET_E2E_ADMIN=second -- init "$W/s2" --key-file "$W/keys/k4.kit" --key-file "$W/keys/k6.kit"
 	[[ $RC -eq 0 ]] || {
 		failed_call "init of the second school"
 		return
@@ -1380,8 +1402,13 @@ s_cross_school_device_isolated() {
 		return
 	}
 	want min_version 1 "seed make for the second school" || return 1
-	want trust_fingerprints.0.fingerprint "$k4fp" "seed make for the second school" || return 1
-	absent trust_fingerprints.1 "seed make for the second school (only k4)" || return 1
+	for n in "$k4fp" "$k6fp"; do
+		fhas "$LOG.flat" 'trust_fingerprints\.[01]\.fingerprint' "$n" || {
+			DETAIL="seed make for the second school: $n is not among its trust fingerprints (log ${LOG##*/})"
+			return 1
+		}
+	done
+	absent trust_fingerprints.2 "seed make for the second school (only k4 and k6)" || return 1
 	agent protocol-check-s2 protocol-check --seed "$W/seed-s2.toml" --state "$W/dev-s2" --json
 	check_report "protocol-check of a second-school device" || return 1
 	local devs2=$DEVICE
@@ -1452,7 +1479,7 @@ s_cross_school_device_isolated() {
 			return 1
 		fi
 	done
-	DETAIL="second school: k4 ($k4id) registered, init and version 1 by its admin; its seed (trust {k4}) gave device $devs2 version 1 and 204 after 1; listed only by its school; the first school's token gets its own v$latest, and with after=0 and 1 a 200 that is not the second school's archive"
+	DETAIL="second school: k4 ($k4id) and k6 registered, init and version 1 by its admin; its seed (trust {k4, k6}) gave device $devs2 version 1 and 204 after 1; listed only by its school; the first school's token gets its own v$latest, and with after=0 and 1 a 200 that is not the second school's archive"
 }
 
 # A device secret reset (protocol 3.1, 4.8, 5.6): before it, another secret for the same device id
