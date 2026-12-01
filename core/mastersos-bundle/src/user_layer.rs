@@ -2731,11 +2731,14 @@ mod tests {
             .any(|l| l.code == code && l.path.as_deref() == Some(path))
     }
 
+    /// The v3 example with the issuer profile on, and without `allowed_domains`, which the issuer
+    /// profile makes unnecessary (`allowed_domains_with_mastersos_claims`).
     fn v3_example_with_claims() -> String {
         v3_edit(
             OIDC_END,
             "client_id = \"mastersos\", mastersos_claims = true }",
         )
+        .replace("allowed_domains = [\"school.ac.th\"]\n", "")
     }
 
     /// The line (1-based) of the first line of `text` equal to `line` at or after line `from`.

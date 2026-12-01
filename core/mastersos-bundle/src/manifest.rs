@@ -2042,8 +2042,7 @@ fn problem(code: &'static str, message: String) -> Lint {
 pub fn trust_empty_lint() -> Lint {
     problem(
         "trust_empty",
-        "trust cannot be empty: list the school's keys (at least one registered recovery \
-         key, and the IT passkey for everyday publishing)"
+        "trust cannot be empty: put back the school's registered keys that `mastersos init` wrote"
             .into(),
     )
     .at("trust")
@@ -3168,6 +3167,11 @@ mod tests {
         let lints = m.validate_all(&present());
         assert!(lints.iter().all(|l| l.level == crate::LintLevel::Error));
         assert_eq!(lints[0], trust_empty_lint());
+        // `mastersos init` writes the school's registered keys; there are no IT passkeys any more.
+        assert_eq!(
+            lints[0].message,
+            "trust cannot be empty: put back the school's registered keys that `mastersos init` wrote"
+        );
         assert_eq!(lints[1].path.as_deref(), Some("group.teacher"));
         assert_eq!(lints[1].params["id"], "teacher");
         assert_eq!(lints[2].path.as_deref(), Some("group"));

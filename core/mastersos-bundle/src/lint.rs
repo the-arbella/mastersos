@@ -229,6 +229,19 @@ pub fn lint_at(m: &Manifest, present: &BTreeSet<String>, today: chrono::NaiveDat
                 );
             }
         }
+        // With the issuer profile the user name is the issuer's login_name, whose domain need not be
+        // the school's mail domain: a list carried over from an earlier issuer can refuse every member.
+        if o.mastersos_claims && !m.school.allowed_domains.is_empty() {
+            out.push(
+                Lint::new(
+                    LintLevel::Warning,
+                    "allowed_domains_with_mastersos_claims",
+                    "allowed_domains is set while school.oidc.mastersos_claims = true: user names then come from the issuer's login_name, so these must be the domains of the issuer's login names, which may differ from the school's mail domains; a domain that no login name has refuses everyone. The issuer already admits only the school's members, so allowed_domains can usually be removed."
+                        .to_string(),
+                )
+                .at("school.allowed_domains"),
+            );
+        }
     }
     lint_formats(m, &views, &configs, &mut out);
     lint_chrome(m, &views, &configs, today, &mut out);
@@ -2217,6 +2230,27 @@ allowed_domains = ["school.ac.th"]"#;
     }
 
     #[test]
+    fn allowed_domains_with_mastersos_claims_warns() {
+        // With the issuer profile the user name is the issuer's login_name, whose domain need not be
+        // the school's mail domain: a list carried over from an earlier issuer can shut every member
+        // out, and the issuer already limits sign-in to the school.
+        let claims = r#"id = "0b5e7c1e-1111-4222-8333-944455556666"
+oidc = { issuer = "https://sso.school.ac.th", client_id = "c", mastersos_claims = true }"#;
+        let with = format!("{claims}\nallowed_domains = [\"school.ac.th\"]");
+        let l = lint(&manifest(&with, "", "\"sso\""), &present());
+        assert_eq!(l.len(), 1, "{l:?}");
+        assert_eq!(l[0].code, "allowed_domains_with_mastersos_claims");
+        assert_eq!(l[0].level, LintLevel::Warning);
+        assert_eq!(l[0].path.as_deref(), Some("school.allowed_domains"));
+        // Without either half, nothing.
+        let l = lint(&manifest(claims, "", "\"sso\""), &present());
+        assert!(l.is_empty(), "{l:?}");
+        let plain = format!("{OIDC}\nallowed_domains = [\"school.ac.th\"]");
+        let l = lint(&manifest(&plain, "", "\"sso\""), &present());
+        assert!(l.is_empty(), "{l:?}");
+    }
+
+    #[test]
     fn public_idp_is_matched_by_host() {
         for yes in [
             "https://accounts.google.com",
@@ -2582,6 +2616,7 @@ scanners = [{ name = "s", uri = "http://x" }, { name = "s", uri = "http://y" }]"
             ("locale_invalid", &[]),
             ("oidc_invalid", &[]),
             ("public_idp_without_allowed_domains", &["provider"]),
+            ("allowed_domains_with_mastersos_claims", &[]),
             ("update_mirror_invalid", &[]),
             ("escrow_recipients_invalid", &[]),
             ("lock_message_too_long", &[]),
@@ -2747,6 +2782,15 @@ flatpak = ["libreoffice"]"#,
             "",
             "\"sso\"",
         );
+        all.extend(super::lint_at(
+            &manifest(
+                "id = \"0b5e7c1e-1111-4222-8333-944455556666\"\nallowed_domains = [\"school.ac.th\"]\noidc = { issuer = \"https://sso.school.ac.th\", client_id = \"c\", mastersos_claims = true }",
+                "",
+                "\"sso\"",
+            ),
+            &present(),
+            today,
+        ));
         // Device lints need `m.devices`, which the `manifest` helper leaves empty.
         let mut m = manifest("", "", "\"local\"");
         m.devices = Manifest::parse(&format!(

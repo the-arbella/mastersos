@@ -766,7 +766,7 @@ pub fn it_password_hash(h: &str) -> Result<(), String> {
     } else {
         Err(
             "the IT account password hash is not a yescrypt ($y$) or SHA-512 ($6$rounds=500000$) \
-             crypt hash of at most 256 characters; set the IT password again on the console"
+             crypt hash of at most 256 characters; make a new one with `mastersos hash-password`"
                 .into(),
         )
     }
@@ -1517,6 +1517,11 @@ mod tests {
             let e = it_password_hash(bad).unwrap_err();
             // ("$y$" alone is the prefix the message names.)
             assert!(bad.len() < 4 || !e.contains(bad), "echoes {bad:?}: {e}");
+            // The hash comes from the command line, not from the console.
+            assert!(
+                e.ends_with("make a new one with `mastersos hash-password`"),
+                "{e}"
+            );
         }
         logo_sha256(&"0123456789abcdef".repeat(4)).unwrap();
         for bad in [
