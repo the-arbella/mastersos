@@ -26,7 +26,10 @@ set -euo pipefail
 # 审过的 authd 版本（Task 9 复审 I1）。只核 profile 的文本挡不住换版本：上游 debian/pam-configs/authd.in 在 v0.6.1、v0.6.4、
 # v0.7.1 逐字节相同，而 --exec-env=CI=1 管不管用取决于二进制里的 bubbletea / termenv，不在 profile 里。authd 或 broker 要升版本时
 # 就改这一处：先重验 CI=1（不回答查询的 pty 上 su 不再白等 5 秒）、重读 profile 改下面的期望文本，再改这个版本号
-AUTHD_VERSION=0.6.1ubuntu0.1
+# 0.6.1ubuntu0.2 (CVE-2026-123879, daemon-side only): against 0.6.1ubuntu0.1 the source differs only in internal/, the
+# authd.service unit and a new vendored go-systemd/dbus; pam/, cmd/, debian/pam-configs/authd.in and the vendored
+# bubbletea / termenv are byte-identical, so authd-pam and its CI=1 behaviour are unchanged.
+AUTHD_VERSION=0.6.1ubuntu0.2
 T=$'\t'
 SP=' ' # pam-auth-update 生成的 pam_gnome_keyring 那一行末尾有一个空格（VM 165 上的原文件），期望文本里显式写出来
 OLD='pam_authd_exec.so /usr/libexec/authd-pam'
@@ -39,7 +42,7 @@ die() {
 	exit 1
 }
 
-# authd 0.6.1ubuntu0.1 的 /usr/share/pam-configs/authd（Task 9 Step 1 从 deb 里取出，sha256 f2d88bf4…c441c8a9）
+# authd 0.6.1ubuntu0.1 的 /usr/share/pam-configs/authd，0.6.1ubuntu0.2 的与它相同（Task 9 Step 1 从 deb 里取出，sha256 f2d88bf4…c441c8a9）
 upstream_profile() {
 	cat <<EOF
 Name: authd authentication

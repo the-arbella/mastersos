@@ -1278,8 +1278,11 @@ fi
 #     release, lab and retired pre-ceremony public keys are pairwise different (a reused key means nothing was retired)
 r=0
 k=$rel/keys
-if ! openssl x509 -inform DER -in "$k/mastersos-mok.der" -noout -checkend $((20 * 365 * 86400 - 30 * 86400)) >/dev/null 2>&1; then
-	bad 30 "$k/mastersos-mok.der is not a DER certificate valid for about 20 more years"
+# An absolute date, not "20 years from now": the certificate was issued for 20 years, so a relative window fails as time passes
+mok_end=$(openssl x509 -inform DER -in "$k/mastersos-mok.der" -noout -enddate 2>/dev/null | sed -n 's/^notAfter=//p' || true)
+if [ -z "$mok_end" ] || ! openssl x509 -inform DER -in "$k/mastersos-mok.der" -noout -checkend 0 >/dev/null 2>&1 ||
+	[ "$(date -ud "$mok_end" +%s)" -lt "$(date -ud 2046-01-01 +%s)" ]; then
+	bad 30 "$k/mastersos-mok.der is not a DER certificate that is valid now and until past 2046"
 	r=1
 elif [ "$(openssl x509 -inform DER -in "$k/mastersos-mok.der" -noout -subject -nameopt RFC2253 2>/dev/null)" != "subject=CN=MastersOS Secure Boot 2026" ]; then
 	bad 30 "$k/mastersos-mok.der is not CN=MastersOS Secure Boot 2026"
