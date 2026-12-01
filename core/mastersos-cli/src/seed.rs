@@ -270,7 +270,7 @@ async fn self_verifying(
 /// where it points; a seed made by someone else need not be 0600), at most
 /// [`MAX_SEED_BYTES`], UTF-8. The text is wiped when dropped.
 pub fn read_seed_file(path: &Path) -> Result<Zeroizing<String>, CliError> {
-    let local = |what: String| CliError::new("local_file", &safe::text(&what));
+    let local = |what: String| CliError::new("local_file", &what);
     let meta = std::fs::metadata(path)
         .map_err(|e| local(format!("cannot read {}: {e}", path.display())))?;
     if !meta.is_file() {
@@ -579,6 +579,21 @@ mod tests {
              [[group]]\nid = \"staff\"\nname = \"Staff\"\nconfig = \"staff\"\n"
         );
         Manifest::parse(&text).unwrap()
+    }
+
+    #[test]
+    fn missing_seed_file_names_its_path_as_it_is() {
+        // A Windows path (here a file name with backslashes) is shown once, not escaped: the
+        // printed error escapes control characters itself (`safe::line`).
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(r"a\b.toml");
+        let e = read_seed_file(&path).unwrap_err();
+        assert!(
+            e.message
+                .starts_with(&format!("cannot read {}: ", path.display())),
+            "{}",
+            e.message
+        );
     }
 
     #[test]
