@@ -61,6 +61,14 @@ jobs:
   cli-windows:
     if: github.repository == 'the-arbella/mastersos' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
+    # As in cli-release.yml: the image tree has file names NTFS refuses (systemd's \x2d escapes), so git must not
+    # refuse the checkout over them (only core and skills are written), and files keep their line endings
+    env:
+      GIT_CONFIG_COUNT: 2
+      GIT_CONFIG_KEY_0: core.protectNTFS
+      GIT_CONFIG_VALUE_0: "false"
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: "false"
     defaults:
       run:
         working-directory: core
@@ -68,9 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The image tree has file names Windows cannot hold (systemd's \x2d escapes): only core and skills,
-          # checked out by commit as cli-release.yml does (a branch checkout still refuses those names)
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ inputs.ref }}
           persist-credentials: false
           sparse-checkout: |
             core
