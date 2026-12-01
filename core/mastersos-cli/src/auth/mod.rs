@@ -217,15 +217,18 @@ pub async fn login(
     no_browser: bool,
     json: bool,
 ) -> Result<String, CliError> {
+    // With arbella installed, [`resolve`] uses only its sign-in: a login saved here would never be used.
+    if arbella::find().is_some() {
+        return Err(CliError::usage(
+            "arbella is installed and mastersos uses its sign-in: run `arbella login` instead",
+        ));
+    }
     let flag = server_flag.ok_or_else(|| {
         CliError::usage("mastersos login needs --server <URL>, for example https://server.example")
     })?;
     let origin = server::check_origin(flag)?;
     let origin_s = origin.origin().ascii_serialization();
     let path = store::path()?;
-    if arbella::find().is_some() {
-        eprintln!("Note: arbella is installed; mastersos uses arbella's sign-in before this one.");
-    }
     let cfg = server::auth_config(&origin).await?;
     let d = oidc::discover(&cfg.issuer).await?;
     // With --json, stdout holds only the result.

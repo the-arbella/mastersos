@@ -49,7 +49,7 @@ newest one. macOS builds are not notarized yet; installed this way they run with
 
 ### 2. Sign in to your school
 
-If the `arbella` command line is installed and signed in, `mastersos` uses its sign-in and there is nothing to do. Otherwise:
+If the `arbella` command line is installed, `mastersos` uses only its sign-in: run `arbella login` (once). Otherwise:
 
 ```bash
 mastersos login --server https://<your school's server address>
