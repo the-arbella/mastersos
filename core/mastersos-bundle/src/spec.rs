@@ -88,6 +88,7 @@ pub const ISSUE_CODES: &[&str] = &[
     "admins_without_sso",
     "allowed_domain_invalid",
     "allowed_domains_too_many",
+    "allowed_domains_with_mastersos_claims",
     "assign_device_group_unknown",
     "assign_empty_list",
     "assign_id_invalid",
