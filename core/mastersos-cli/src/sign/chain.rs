@@ -108,12 +108,13 @@ fn cancel(msg: &str) -> anyhow::Error {
 
 /// A chain error as the command line reports it: a server or transport error keeps its code;
 /// [`Tampered`] is `chain_tampered`, [`Cancelled`] `cancelled`, anything else (the pin files) is
-/// `local_file`. Strings from the server are escaped.
+/// `local_file`. Strings from the server were escaped where they entered ([`crate::safe::field`]);
+/// the printed line escapes control characters ([`crate::safe::line`]).
 pub fn to_cli_error(e: anyhow::Error) -> CliError {
     if let Some(c) = e.downcast_ref::<CliError>() {
         return c.clone();
     }
-    let text = crate::safe::text(&format!("{e:#}"));
+    let text = format!("{e:#}");
     if e.downcast_ref::<Tampered>().is_some() {
         CliError::new("chain_tampered", &text)
     } else if e.downcast_ref::<Cancelled>().is_some() {
@@ -899,6 +900,13 @@ mod tests {
     /// The verified contents hold the filled manifest (Wi-Fi keys, the IT password hash): Debug
     /// never shows them.
     #[test]
+    fn local_path_in_an_error_is_shown_once() {
+        // A Windows path keeps single backslashes; server strings are escaped where they enter.
+        let e = to_cli_error(anyhow::anyhow!(r"cannot lock C:\pins\h.toml.lock"));
+        assert_eq!(e.message, r"cannot lock C:\pins\h.toml.lock");
+    }
+
+    #[test]
     fn verified_debug_hides_the_contents() {
         let mut files = std::collections::BTreeMap::new();
         files.insert("files/a.txt".to_owned(), b"SECRET-FILE".to_vec());
@@ -1330,7 +1338,8 @@ mod tests {
             assert!(out.contains(&fp1()), "{out}");
             assert!(out.contains("--trust-fingerprint"), "{out}");
             assert!(out.contains(SCHOOL), "{out}");
-            assert_eq!(pin_files(pins.path()).len(), 2); // the pin and its lock
+            // The pin, and its lock where pins are locked (`lock_pin` is a no-op off Unix).
+            assert_eq!(pin_files(pins.path()).len(), if cfg!(unix) { 2 } else { 1 });
         }
 
         #[tokio::test]

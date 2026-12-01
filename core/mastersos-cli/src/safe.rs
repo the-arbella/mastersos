@@ -56,9 +56,9 @@ fn push_escaped(out: &mut String, c: char) {
 }
 
 /// `escape_backslash`: write `\` as `\\`, so an escaped `\u{202e}` and a literal `\u{202e}` stay
-/// apart. Only [`field`] / [`text`] / [`escape_lines`], which clean the server's strings, turn it
-/// on; [`SafeWriter`] handles output that is already clean and carries our own escapes, which a
-/// second pass would break.
+/// apart. Only [`field`] / [`text`] / [`escape_lines`], which clean the server's strings where they
+/// enter, turn it on; [`line`] and [`SafeWriter`] handle text that is already clean and carries our
+/// own escapes and local paths (`C:\Users\...` on Windows), which a second pass would break.
 fn escape_into(out: &mut String, s: &str, keep_newline: bool, escape_backslash: bool) {
     for c in s.chars() {
         if c == '\\' && escape_backslash {
@@ -92,10 +92,11 @@ pub fn field(s: &str) -> String {
 
 /// One line, not cut: every control and invisible format character escaped, `\n` too, so text
 /// from outside (a server answer, a name inside a package) can never start a line of its own.
-/// For the command line's error messages, whose last words say what to do next.
+/// For the command line's error messages, whose last words say what to do next; server strings in
+/// them were escaped where they entered ([`field`]), so backslashes are kept.
 pub fn line(s: &str) -> String {
     let mut out = String::new();
-    escape_into(&mut out, s, false, true);
+    escape_into(&mut out, s, false, false);
     out
 }
 
@@ -280,6 +281,17 @@ mod tests {
         assert!(!l.contains('\n') && !has_raw(&l), "{l:?}");
         assert!(l.contains("\\nmastersos: forged"), "{l}");
         assert!(l.starts_with(&"x".repeat(FIELD_MAX * 3)) && !l.contains("(cut;"));
+    }
+
+    #[test]
+    fn line_keeps_backslashes() {
+        // A Windows path in an error stays a path that can be copied: no line can be forged with
+        // a backslash, so only control and format characters are escaped here.
+        assert_eq!(
+            line(r"cannot read C:\Users\a\seed.toml"),
+            r"cannot read C:\Users\a\seed.toml"
+        );
+        assert_eq!(line("a\u{202e}b\nc"), "a\\u{202e}b\\nc");
     }
 
     #[test]
