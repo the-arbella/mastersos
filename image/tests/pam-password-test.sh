@@ -20,7 +20,7 @@ cat >"$tmp/bin/dpkg-query" <<'SH'
 printf '%s' "$FAKE_AUTHD_VERSION"
 SH
 chmod +x "$tmp/bin/dpkg-query"
-export PATH="$tmp/bin:$PATH" FAKE_AUTHD_VERSION=0.6.1ubuntu0.1
+export PATH="$tmp/bin:$PATH" FAKE_AUTHD_VERSION=0.6.1ubuntu0.2
 fails=0 n=0
 T=$'\t'
 OLD='pam_authd_exec.so /usr/libexec/authd-pam'

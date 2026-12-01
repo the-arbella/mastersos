@@ -92,7 +92,7 @@ PAM 与口令（4a Task 12、4b Task 9；`mkosi.postinst.chroot` 调 `pam-passwo
   不回答查询的 pty 里 `su`、给了口令，30 秒内完成」（实测 1.1 秒，改之前 11.2 秒）。
 - GDM 发起的改口令（SSO 用户口令过期之类，`gdm-authd` 最后 `@include common-password`）对 SSO 用户同样经 authd 的口令模块
   （4a 时直接落到 `pam_unix`）；Task 9 没有在 VM 上走过这条路。
-- 构建时 `pam-password.sh` 先核对装的 authd 恰好是 `AUTHD_VERSION`（现在 `0.6.1ubuntu0.1`，`dpkg-query`）、profile 与它的原文
+- 构建时 `pam-password.sh` 先核对装的 authd 恰好是 `AUTHD_VERSION`（`dpkg-query`）、profile 与它的原文
   逐行相同——profile 的文本在 0.6.1、0.6.4、0.7.1 里一字不差，只核文本挡不住换版本，而 `CI=1` 管不管用取决于二进制。authd 或
   broker 要升版本就改这一处：先重验 `CI=1`、重读 profile，再改版本号与期望文本；不改就构建失败。然后
   核对生成的 `common-password` 与期望文本逐行相同、`common-auth` 与 `common-account` 里 authd 恰好一行且带 `--exec-env`；
