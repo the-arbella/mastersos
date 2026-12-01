@@ -2726,11 +2726,11 @@ grep -qxF "import {nextStop} from './setup-focus.js';" "$ld/setup.js" || {
 }
 # The shell moves the focus on Tab while the stage captures the key (20261127.31): a handler on the screen's own actor
 # never runs, so the screen takes Tab in the stage's capture phase and lets go of it when it is destroyed.
-grep -qF "this._tabHandler = global.stage.connect('captured-event'" "$ld/setup.js" &&
-	awk '/^    destroy\(\) \{/ {on = 1} on {print} on && /^    \}$/ {exit}' "$ld/setup.js" | grep -qF 'global.stage.disconnect(this._tabHandler)' || {
+if ! { grep -qF "this._tabHandler = global.stage.connect('captured-event'" "$ld/setup.js" &&
+	awk '/^    destroy\(\) \{/ {on = 1} on {print} on && /^    \}$/ {exit}' "$ld/setup.js" | grep -qF 'global.stage.disconnect(this._tabHandler)'; }; then
 	bad 58 "setup.js should take Tab in the stage's captured-event and disconnect it in destroy()"
 	r=1
-}
+fi
 grep -qxF '      - run: bash image/tests/setup-focus-test.sh' .github/workflows/mastersos.yml || {
 	bad 58 "CI (mastersos.yml image-lint) does not run image/tests/setup-focus-test.sh"
 	r=1
