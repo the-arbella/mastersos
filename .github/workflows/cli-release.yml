@@ -74,7 +74,8 @@ jobs:
           - { target: x86_64-apple-darwin, os: macos-latest, tool: cargo }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, tool: cross }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-latest, tool: cross }
-          - { target: x86_64-pc-windows-msvc, os: windows-latest, tool: cargo, test: true }
+          # Its tests run in the regression run's cli-windows job
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, tool: cargo }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
