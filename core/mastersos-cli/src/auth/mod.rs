@@ -115,6 +115,14 @@ impl Credentials {
         }
     }
 
+    /// A fresh sign-in an earlier command saved, while it is recent enough to use.
+    pub async fn kept_step_up(&self) -> Option<String> {
+        match self {
+            Credentials::Stored(s) => s.kept_step_up(chrono::Utc::now()).await,
+            Credentials::Fixed { .. } | Credentials::Arbella { .. } => None,
+        }
+    }
+
     /// A token from a fresh sign-in, for a call the server wants stepped up.
     pub async fn step_up(&self) -> Result<String, CliError> {
         match self {
@@ -278,6 +286,7 @@ mod tests {
             access_token: "SECRET-A".into(),
             expires_at: "x".into(),
             refresh_token: Some("SECRET-R".into()),
+            step_up: None,
         };
         let all = [
             Credentials::fixed_with_step_up("SECRET-1", "SECRET-2"),
@@ -311,6 +320,7 @@ mod tests {
                 access_token: "stored-token".into(),
                 expires_at: "2999-01-01T00:00:00Z".into(),
                 refresh_token: None,
+                step_up: None,
             }
         }
 

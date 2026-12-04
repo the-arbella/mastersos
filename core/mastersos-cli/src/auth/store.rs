@@ -39,6 +39,22 @@ pub struct StoredLogin {
     pub access_token: String,
     pub expires_at: String,
     pub refresh_token: Option<String>,
+    /// The last fresh sign-in (step-up), kept so the next command within [`STEP_UP_REUSE`] needs
+    /// no new one. Absent in files from before 2026-12.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step_up: Option<SavedStepUp>,
+}
+
+/// How long a fresh sign-in is reused: the server accepts one up to 300 s old; a minute is left for
+/// the call itself and clocks that differ.
+pub(crate) const STEP_UP_REUSE: std::time::Duration = std::time::Duration::from_secs(4 * 60);
+
+/// A token from a fresh sign-in and when that sign-in was made.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct SavedStepUp {
+    pub access_token: String,
+    pub signed_in_at: String,
+    pub expires_at: String,
 }
 
 /// The tokens never show in Debug output.
@@ -54,6 +70,13 @@ impl std::fmt::Debug for StoredLogin {
             .field(
                 "refresh_token",
                 &self.refresh_token.as_ref().map(|_| "<redacted>"),
+            )
+            .field(
+                "step_up",
+                &self
+                    .step_up
+                    .as_ref()
+                    .map(|u| (&u.signed_in_at, "<redacted>")),
             )
             .finish_non_exhaustive()
     }
@@ -78,6 +101,7 @@ impl StoredLogin {
             access_token: t.access_token.clone(),
             expires_at: timestamp(t.expires_at),
             refresh_token: t.refresh_token.clone(),
+            step_up: None,
         }
     }
 
@@ -235,13 +259,39 @@ impl Session {
         Ok(login.access_token.clone())
     }
 
-    /// A fresh sign-in in the browser (the loopback step-up). Its token is kept in memory only;
-    /// the saved sign-in (tokens and refresh token) is not changed.
+    /// A fresh sign-in in the browser (the loopback step-up). Its token is saved beside the sign-in
+    /// for the next commands; the saved tokens and refresh token are not changed.
     pub async fn step_up(&self) -> Result<String, CliError> {
         let cfg = self.login.lock().await.auth_config();
         let d = super::oidc::discover(&cfg.issuer).await?;
         let t = super::oidc::loopback_step_up(&cfg, &d, self.open_browser).await?;
+        self.remember_step_up(t, Utc::now()).await
+    }
+
+    /// Save a fresh sign-in's token with the time `now` it was made, for the next commands.
+    pub(crate) async fn remember_step_up(
+        &self,
+        t: TokenSet,
+        now: DateTime<Utc>,
+    ) -> Result<String, CliError> {
+        let mut login = self.login.lock().await;
+        login.step_up = Some(SavedStepUp {
+            access_token: t.access_token.clone(),
+            signed_in_at: timestamp(now),
+            expires_at: timestamp(t.expires_at),
+        });
+        save_to(&self.path, &login)?;
         Ok(t.access_token)
+    }
+
+    /// The saved fresh sign-in's token while it is under [`STEP_UP_REUSE`] old at `now` and does
+    /// not end soon. The server may still refuse it; the caller then signs in afresh.
+    pub async fn kept_step_up(&self, now: DateTime<Utc>) -> Option<String> {
+        let login = self.login.lock().await;
+        let u = login.step_up.as_ref()?;
+        let at = DateTime::parse_from_rfc3339(&u.signed_in_at).ok()?;
+        let age = (now - at.with_timezone(&Utc)).to_std().ok()?; // a time ahead of now: not used
+        (age < STEP_UP_REUSE && !expires_soon(&u.expires_at, now)).then(|| u.access_token.clone())
     }
 }
 
@@ -264,7 +314,41 @@ mod tests {
             access_token: "SECRET-ACCESS".into(),
             expires_at: expires_at.into(),
             refresh_token: Some("SECRET-REFRESH".into()),
+            step_up: None,
         }
+    }
+
+    #[test]
+    fn a_fresh_sign_in_is_saved_with_its_time_and_kept_out_of_debug() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("mastersos").join(FILE_NAME);
+        let l = login(
+            "https://server.example",
+            "https://issuer.example",
+            "2999-01-01T00:00:00Z",
+        );
+        let s = Session::new(p.clone(), l, false);
+        let now = Utc::now();
+        let t = TokenSet {
+            access_token: "SECRET-STEPPED".into(),
+            expires_at: now + chrono::Duration::minutes(10),
+            refresh_token: Some("SECRET-IGNORED".into()),
+        };
+        let token = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(s.remember_step_up(t, now))
+            .unwrap();
+        assert_eq!(token, "SECRET-STEPPED");
+        let saved = load_from(&p).unwrap().unwrap();
+        let u = saved.step_up.as_ref().unwrap();
+        assert_eq!(u.access_token, "SECRET-STEPPED");
+        assert_eq!(u.signed_in_at, timestamp(now));
+        assert_eq!(
+            saved.refresh_token.as_deref(),
+            Some("SECRET-REFRESH"),
+            "login unchanged"
+        );
+        assert!(!format!("{saved:?}").contains("SECRET"));
     }
 
     #[test]
