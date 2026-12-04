@@ -13,7 +13,7 @@ No administrator rights.
 Environment (for tests and mirrors):
   MASTERSOS_VERSION        the release to install, like -Version
   MASTERSOS_RELEASE_BASE   download base; assets are read from <base>/<version>/<asset>
-  MASTERSOS_RELEASES_API   the release list (GitHub API JSON) used to find the newest cli-* release
+  MASTERSOS_LATEST_API     the latest release (GitHub API JSON); image releases are prereleases, so it is a cli-* one
 
 .PARAMETER Version
 The release tag, such as cli-0123456789ab. Default: the newest cli-* release.
@@ -38,7 +38,7 @@ function Install-MastersOS([string]$Version) {
 
     $repo = 'the-arbella/mastersos'
     $base = if ($env:MASTERSOS_RELEASE_BASE) { $env:MASTERSOS_RELEASE_BASE } else { "https://github.com/$repo/releases/download" }
-    $api = if ($env:MASTERSOS_RELEASES_API) { $env:MASTERSOS_RELEASES_API } else { "https://api.github.com/repos/$repo/releases?per_page=100" }
+    $api = if ($env:MASTERSOS_LATEST_API) { $env:MASTERSOS_LATEST_API } else { "https://api.github.com/repos/$repo/releases/latest" }
     # HTTPS only; plain http only for a release served by a test (MASTERSOS_RELEASE_BASE set)
     foreach ($url in @($base, $api)) {
         if ($url -notlike 'https://*' -and -not $env:MASTERSOS_RELEASE_BASE) {
@@ -62,23 +62,15 @@ function Install-MastersOS([string]$Version) {
 
     $version = $Version
     if (-not $version) {
-        # The list is newest first, 100 to a page; the first cli-* tag is the newest command line release.
-        # Image releases come in between, so read further pages until one has a cli-* tag or the list ends.
-        $sep = if ($api.Contains('?')) { '&' } else { '?' }
-        for ($page = 1; $page -le 30 -and -not $version; $page++) {
-            try {
-                $releases = @(Invoke-RestMethod -UseBasicParsing -Uri "$api${sep}page=$page")
-            } catch {
-                Stop-Install "could not read the list of releases from $api ($($_.Exception.Message)). GitHub limits anonymous lookups; try again later or pass -Version cli-<commit>"
-            }
-            # Windows PowerShell 5.1 hands a JSON array over as one object
-            $releases = @($releases | ForEach-Object { $_ })
-            if ($releases.Count -eq 0) { break }
-            $newest = @($releases | Where-Object { $_.tag_name -like 'cli-*' }) | Select-Object -First 1
-            if ($newest) { $version = [string]$newest.tag_name }
+        # The release list is not in publish order; GitHub's latest release is the newest cli-* release.
+        try {
+            $latest = Invoke-RestMethod -UseBasicParsing -Uri $api
+        } catch {
+            Stop-Install "could not read the latest release from $api ($($_.Exception.Message)). GitHub limits anonymous lookups; try again later or pass -Version cli-<commit>"
         }
+        $version = [string]$latest.tag_name
         if (-not $version) {
-            Stop-Install "no cli-* release found at $api"
+            Stop-Install "no release found at $api"
         }
     }
     # \A…\z: `$` would also match before a trailing newline

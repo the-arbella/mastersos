@@ -41,20 +41,10 @@ Get-Content -LiteralPath (Join-Path $www "$Tag\SHA256SUMS") |
     ForEach-Object { "$zeros  " + ($_.Trim() -split '\s+')[1] } |
     Set-Content -LiteralPath (Join-Path $tampered 'SHA256SUMS') -Encoding Ascii
 
-# The newest-release lookup pages through the GitHub API's list: page 1 holds only image releases
-@"
-[
-  {"tag_name": "image-release-20261102.1", "draft": false},
-  {"tag_name": "image-release-20261101.1", "draft": false}
-]
-"@ | Set-Content -LiteralPath (Join-Path $www 'releases-1.json') -Encoding Ascii
-@"
-[
-  {"tag_name": "image-release-20261031.1", "draft": false},
-  {"tag_name": "$Tag", "draft": false},
-  {"tag_name": "cli-000000000000", "draft": false}
-]
-"@ | Set-Content -LiteralPath (Join-Path $www 'releases-2.json') -Encoding Ascii
+# The latest release, as GitHub's API serves it. GitHub's release list is not in publish order (an older cli-*
+# release can come before the newest), so the installer reads only this.
+"{""tag_name"": ""$Tag"", ""draft"": false, ""prerelease"": false}" |
+    Set-Content -LiteralPath (Join-Path $www 'latest.json') -Encoding Ascii
 
 # `python` first: on a fresh Windows `python3` may be the Microsoft Store stub
 $python = $null
@@ -79,7 +69,7 @@ function Invoke-Installer {
         [string]$Name,
         [AllowEmptyString()][string]$ReleaseBase,
         [string[]]$Arguments = @(),
-        [string]$Api = "$base/releases?per_page=100",
+        [string]$Api = "$base/releases/latest",
         [string]$VersionEnv = '',
         [switch]$Piped
     )
@@ -89,7 +79,7 @@ function Invoke-Installer {
     $log = Join-Path $tmp "$Name.log"
     $env:LOCALAPPDATA = $home_
     $env:MASTERSOS_RELEASE_BASE = $ReleaseBase
-    $env:MASTERSOS_RELEASES_API = $Api
+    $env:MASTERSOS_LATEST_API = $Api
     $env:MASTERSOS_VERSION = $VersionEnv
     try {
         if ($Piped) {
@@ -155,7 +145,7 @@ try {
     if ("$out" -notmatch $VersionPattern) { Fail "upgraded mastersos --version printed: $out" $log }
     Pass 'reinstall over an existing copy'
 
-    # 3. No version, piped into Invoke-Expression: the newest cli-* release, on the list's second page
+    # 3. No version, piped into Invoke-Expression: the latest release
     $code = Invoke-Installer -Name 'case3' -ReleaseBase $base -Piped
     $log = Join-Path $tmp 'case3.log'
     if ($code -ne 0) { Fail "piped install of the newest exited $code" $log }
@@ -188,16 +178,16 @@ try {
     Assert-Refused 'case8' $code 'only https://'
     Pass 'plain http refused without MASTERSOS_RELEASE_BASE'
 
-    # 9. The release list cannot be read (GitHub's anonymous rate limit answers 403)
-    $code = Invoke-Installer -Name 'case9' -ReleaseBase $base -Api "$base/no-such-list"
+    # 9. The latest release cannot be read (GitHub's anonymous rate limit answers 403)
+    $code = Invoke-Installer -Name 'case9' -ReleaseBase $base -Api "$base/no-such-release"
     Assert-Refused 'case9' $code 'GitHub limits anonymous lookups'
-    Pass 'unreadable release list explained'
+    Pass 'unreadable latest release explained'
 
     Write-Host 'all install.ps1 tests passed'
 } finally {
     $env:LOCALAPPDATA = $savedLocalAppData
     $env:MASTERSOS_RELEASE_BASE = $null
-    $env:MASTERSOS_RELEASES_API = $null
+    $env:MASTERSOS_LATEST_API = $null
     if ($null -ne $savedPath) {
         $envKey.SetValue('Path', $savedPath, $savedKind)
     } else {
