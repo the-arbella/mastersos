@@ -275,7 +275,8 @@ fn gib(bytes: u64) -> u64 {
     bytes / (1024 * 1024 * 1024)
 }
 
-/// The confirm screen: target disk model and size, and whether there is a seed (with a seed: `server_url` and the group). Only `y` continues.
+/// The confirm screen: target disk model and size, and whether there is a seed (with a seed: `server_url` and the group,
+/// `default` when the seed names none, as on the Device). Only `y` continues.
 pub fn confirm_text(target: &Disk, seed: &SeedFound) -> String {
     let model = target.model.as_deref().unwrap_or("(unknown model)");
     let mut t = format!(
@@ -293,7 +294,12 @@ pub fn confirm_text(target: &Disk, seed: &SeedFound) -> String {
             t.push_str(&format!(
                 "Managed computer\n  Server: {}\n  Group: {}\n  School: {}\n  Wi-Fi: {wifi}\n",
                 display_fit(&seed.server_url, 60),
-                display_fit(seed.group.as_deref().unwrap_or("-"), 60),
+                display_fit(
+                    seed.group
+                        .as_deref()
+                        .unwrap_or(mastersos_bundle::DEFAULT_GROUP),
+                    60
+                ),
                 display_fit(seed.school_name.as_deref().unwrap_or("-"), 60),
             ));
         }
