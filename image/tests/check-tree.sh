@@ -3695,6 +3695,7 @@ case $pl in *--latest=false*) ;; *)
 	r=1
 	;;
 esac
+# shellcheck disable=SC2016 # $TAG is the workflow's text, not an expansion
 grep -A1 -E 'gh release create "\$TAG"' "$w/cli-release.yml" | grep -qE -- '--latest( |$)' || {
 	bad 82 "$w/cli-release.yml should create the command line release with --latest"
 	r=1
