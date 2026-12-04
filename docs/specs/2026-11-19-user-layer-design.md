@@ -219,8 +219,10 @@ never match, and `check` warns when a rule uses them.
   `org`, which must equal `[school] id`. The broker checks it **before grant**, from an expected-org file
   the agent writes next to the allowed-domains file.
 - **Login name**: the ID token carries `login_name` for every person: lowercase, exactly one `@`, local
-  part `[a-z0-9._-]{1,64}`, domain in `allowed_domains`. It is admin-controlled, unique within the issuer
-  and never reused. It is the Device's local user name. The broker takes the user name from
+  part `[a-z0-9._-]{1,64}`, domain in `allowed_domains`. It is the membership's address: set with the
+  membership and never changed on its own, unique within the issuer and never reused. `email` (with
+  `email_verified`) is issued for everyone and equals it. A membership whose address does not fit this
+  format gets no `org:<id>` token. It is the Device's local user name. The broker takes the user name from
   `login_name` instead of `email`, drops the `email_verified` requirement for it, and its "returned
   account = requested account" check compares `login_name`. `login_hint=<login_name>`. Everything keyed
   on the name ("contains @" = SSO, allowed domains, `admin_users`, sign-in hand-off) is unchanged.
