@@ -2367,6 +2367,20 @@ fn confirm_screen_shows_school_and_wifi() {
 }
 
 #[test]
+fn confirm_screen_names_the_default_group_for_a_seed_without_one() {
+    // `mastersos seed make` writes no group: the Device starts in the default Group
+    let mut s = Seed::parse(&seed_toml()).unwrap();
+    s.group = None;
+    let text = s.to_toml();
+    let seed = SeedFound::Valid {
+        seed: Box::new(Seed::parse(&text).unwrap()),
+        text,
+    };
+    let t = confirm_text(&target(), &seed);
+    assert!(t.contains("Group: default\n"), "{t}");
+}
+
+#[test]
 fn screen_text_is_ascii_only() {
     // A hand-edited seed may carry anything in these fields; the console has no glyphs for it.
     let text = seed_with(
