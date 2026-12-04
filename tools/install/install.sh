@@ -133,6 +133,10 @@ if [ -z "$version" ]; then
   version=$(tr ',' '\n' <"$tmp/latest.json" \
     | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
   [ -n "$version" ] || die "no release found at $api"
+  case $version in
+    cli-*) ;;
+    *) die "the latest release is $version, not a command line release: pass --version cli-<commit> (see the releases page)" ;;
+  esac
 fi
 # A pattern on the whole value: a line-based grep would let "cli-x<newline>anything" through
 case $version in

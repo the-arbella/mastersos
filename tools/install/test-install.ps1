@@ -183,6 +183,15 @@ try {
     Assert-Refused 'case9' $code 'GitHub limits anonymous lookups'
     Pass 'unreadable latest release explained'
 
+    # 10. GitHub's latest release is not a command line release (an image took latest)
+    $imageLatest = Join-Path $www 'image-latest\releases'
+    New-Item -ItemType Directory -Force -Path $imageLatest | Out-Null
+    '{"tag_name": "image-release-20261201.1", "draft": false, "prerelease": false}' |
+        Set-Content -LiteralPath (Join-Path $imageLatest 'latest') -Encoding Ascii
+    $code = Invoke-Installer -Name 'case10' -ReleaseBase $base -Api "$base/image-latest/releases/latest"
+    Assert-Refused 'case10' $code 'the latest release is image-release-20261201.1, not a command line release'
+    Pass 'an image release as latest refused'
+
     Write-Host 'all install.ps1 tests passed'
 } finally {
     $env:LOCALAPPDATA = $savedLocalAppData

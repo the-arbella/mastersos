@@ -72,6 +72,9 @@ function Install-MastersOS([string]$Version) {
         if (-not $version) {
             Stop-Install "no release found at $api"
         }
+        if (-not $version.StartsWith('cli-')) {
+            Stop-Install "the latest release is $version, not a command line release: pass -Version cli-<commit> (see the releases page)"
+        }
     }
     # \A…\z: `$` would also match before a trailing newline
     if ($version -cnotmatch '\Acli-[0-9a-z]+\z') {

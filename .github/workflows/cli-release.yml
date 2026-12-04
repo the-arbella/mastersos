@@ -233,5 +233,5 @@ jobs:
             exit 1
           fi
           (cd release && sha256sum -c SHA256SUMS)
-          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" \
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" --latest \
             --notes "MastersOS command line (mastersos) built from commit $SHA, run $GITHUB_RUN_ID. Install: tools/install/install.sh or install.ps1."

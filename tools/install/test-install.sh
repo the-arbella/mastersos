@@ -181,4 +181,16 @@ fi
 grep -q 'GitHub limits anonymous lookups' "$tmp/9.log" || { cat "$tmp/9.log"; fail "latest error: no rate-limit hint"; }
 pass "unreadable latest release explained"
 
+# 10. GitHub's latest release is not a command line release (an image took latest): refused, naming the cause
+mkdir -p "$www/image-latest/releases"
+printf '{"tag_name": "image-release-20261201.1", "draft": false, "prerelease": false}\n' >"$www/image-latest/releases/latest"
+home=$tmp/home10
+if latest_api=$base/image-latest/releases/latest run_install "$home" "$tmp/10.log"; then
+  fail "an image release as latest accepted"
+fi
+grep -qF 'the latest release is image-release-20261201.1, not a command line release' "$tmp/10.log" \
+  || { cat "$tmp/10.log"; fail "image as latest: no clear message"; }
+[ ! -e "$home/.local/bin/mastersos" ] || fail "image as latest: something installed"
+pass "an image release as latest refused"
+
 echo "all install.sh tests passed"
