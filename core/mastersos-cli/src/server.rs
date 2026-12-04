@@ -14,11 +14,10 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::auth::store::STEP_UP_REUSE;
 use crate::auth::Credentials;
 use crate::safe;
 
-/// How long a step-up token is reused by later calls of the same process.
-const STEP_UP_REUSE: Duration = Duration::from_secs(4 * 60);
 /// The most characters of a server's error message or code kept.
 const MAX_ERROR_CHARS: usize = 300;
 /// The most bytes read from an error body.
@@ -337,7 +336,10 @@ impl Server {
                 ((self.now)().saturating_duration_since(*at) < STEP_UP_REUSE).then(|| t.clone())
             })
         };
-        match cached {
+        if let Some(t) = cached {
+            return Ok(t);
+        }
+        match self.creds.kept_step_up().await {
             Some(t) => Ok(t),
             None => self.creds.token().await,
         }
@@ -821,6 +823,83 @@ mod tests {
             .unwrap_err();
         assert_eq!(e.code, "not_logged_in");
         assert_eq!(mock.received_requests().await.unwrap().len(), 1);
+    }
+
+    /// A stored sign-in whose last fresh sign-in was `age` seconds ago, in a fresh directory.
+    fn stored_with_step_up(server: &str, age: i64) -> (tempfile::TempDir, Credentials) {
+        use crate::auth::store::{timestamp, SavedStepUp, Session, StoredLogin};
+        let now = chrono::Utc::now();
+        let cfg = AuthConfig {
+            issuer: "https://issuer.invalid".into(),
+            client_id: "mastersos-cli".into(),
+            audience: "devices".into(),
+            scopes: vec!["openid".into()],
+            step_up_acr: String::new(),
+        };
+        let t = crate::auth::oidc::TokenSet {
+            access_token: "plain".into(),
+            expires_at: now + chrono::Duration::hours(1),
+            refresh_token: None,
+        };
+        let mut l = StoredLogin::new(server, &cfg, &t);
+        l.step_up = Some(SavedStepUp {
+            access_token: "stepped".into(),
+            signed_in_at: timestamp(now - chrono::Duration::seconds(age)),
+            expires_at: timestamp(now + chrono::Duration::minutes(10)),
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mastersos").join("credentials.json");
+        let creds = Credentials::Stored(Arc::new(Session::new(path, l, false)));
+        (dir, creds)
+    }
+
+    async fn plain_401_stepped_200(mock: &MockServer) {
+        Mock::given(method("POST"))
+            .and(header("authorization", "Bearer plain"))
+            .respond_with(envelope(401, "step_up_required"))
+            .mount(mock)
+            .await;
+        Mock::given(method("POST"))
+            .and(header("authorization", "Bearer stepped"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"ok": true})))
+            .mount(mock)
+            .await;
+    }
+
+    /// One fresh sign-in serves several commands: `key register` twice, `publish` and `seed`
+    /// each run as their own process within four minutes.
+    #[tokio::test]
+    async fn a_fresh_sign_in_saved_by_an_earlier_command_is_used_within_four_minutes() {
+        let mock = MockServer::start().await;
+        plain_401_stepped_200(&mock).await;
+        let (_dir, creds) = stored_with_step_up(&mock.uri(), 230);
+        local(&mock, creds)
+            .post_empty::<Value>("seed")
+            .await
+            .unwrap();
+        let reqs = mock.received_requests().await.unwrap();
+        assert_eq!(reqs.len(), 1, "no new sign-in, one request");
+        assert_eq!(
+            reqs[0].headers.get("authorization").unwrap(),
+            "Bearer stepped"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_saved_fresh_sign_in_older_than_four_minutes_is_not_used() {
+        let mock = MockServer::start().await;
+        plain_401_stepped_200(&mock).await;
+        let (_dir, creds) = stored_with_step_up(&mock.uri(), 241);
+        // The plain token is refused; the new sign-in cannot reach issuer.invalid.
+        local(&mock, creds)
+            .post_empty::<Value>("seed")
+            .await
+            .unwrap_err();
+        let reqs = mock.received_requests().await.unwrap();
+        assert_eq!(
+            reqs[0].headers.get("authorization").unwrap(),
+            "Bearer plain"
+        );
     }
 
     #[tokio::test]

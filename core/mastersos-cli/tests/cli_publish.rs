@@ -45,6 +45,7 @@ fn signed_in(uri: &str) -> tempfile::TempDir {
         access_token: "SECRET-ACCESS".into(),
         expires_at: "2099-01-01T00:00:00Z".into(),
         refresh_token: None,
+        step_up: None,
     };
     save_to(&config_dir(home.path()).join("credentials.json"), &login).unwrap();
     home
