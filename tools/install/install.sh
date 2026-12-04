@@ -10,12 +10,12 @@
 # Environment (for tests and mirrors):
 #   MASTERSOS_VERSION        the release to install, like --version
 #   MASTERSOS_RELEASE_BASE   download base; assets are read from <base>/<version>/<asset>
-#   MASTERSOS_RELEASES_API   the release list (GitHub API JSON) used to find the newest cli-* release
+#   MASTERSOS_LATEST_API     the latest release (GitHub API JSON); image releases are prereleases, so it is a cli-* one
 set -eu
 
 repo=the-arbella/mastersos
 base=${MASTERSOS_RELEASE_BASE:-https://github.com/$repo/releases/download}
-api=${MASTERSOS_RELEASES_API:-https://api.github.com/repos/$repo/releases?per_page=100}
+api=${MASTERSOS_LATEST_API:-https://api.github.com/repos/$repo/releases/latest}
 version=${MASTERSOS_VERSION:-}
 
 say() { printf '%s\n' "$*"; }
@@ -127,22 +127,16 @@ trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 
 if [ -z "$version" ]; then
-  # The list is newest first, 100 to a page; the first cli-* tag is the newest command line release. Image
-  # releases come in between, so read further pages until one has a cli-* tag or the list ends.
-  case $api in
-    *\?*) sep='&' ;;
-    *) sep='?' ;;
+  # The release list is not in publish order; GitHub's latest release is the newest cli-* release.
+  fetch "$api" "$tmp/latest.json" \
+    || die "could not read the latest release from $api. GitHub limits anonymous lookups; try again later or pass --version cli-<commit>"
+  version=$(tr ',' '\n' <"$tmp/latest.json" \
+    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+  [ -n "$version" ] || die "no release found at $api"
+  case $version in
+    cli-*) ;;
+    *) die "the latest release is $version, not a command line release: pass --version cli-<commit> (see the releases page)" ;;
   esac
-  page=1
-  while [ -z "$version" ] && [ "$page" -le 30 ]; do
-    fetch "$api${sep}page=$page" "$tmp/releases.json" \
-      || die "could not read the list of releases from $api. GitHub limits anonymous lookups; try again later or pass --version cli-<commit>"
-    grep -q '"tag_name"' "$tmp/releases.json" || break
-    version=$(tr ',' '\n' <"$tmp/releases.json" \
-      | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\(cli-[0-9a-z]*\)".*/\1/p' | head -n 1)
-    page=$((page + 1))
-  done
-  [ -n "$version" ] || die "no cli-* release found at $api"
 fi
 # A pattern on the whole value: a line-based grep would let "cli-x<newline>anything" through
 case $version in

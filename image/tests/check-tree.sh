@@ -3680,4 +3680,26 @@ for d in image/mkosi.extra/usr/lib/systemd/system/authd-oidc.service.d/*.conf; d
 done
 [ "$r" = 0 ] && ok 81 "broker may write /run/mastersos/facts (root 0700 via tmpfiles, optional via ReadWritePaths=-), and no other drop-in opens a writable path"
 
+# 82. GitHub's latest release is always a command line release (2026-12-05): install.sh and install.ps1 install
+#     releases/latest. Image releases are made as prereleases, and promote makes them stable without taking latest;
+#     cli-release takes latest explicitly.
+r=0
+w=.github/workflows
+grep -qE 'gh release create "image-.*--prerelease' "$w/mastersos-image.yml" || {
+	bad 82 "$w/mastersos-image.yml should create image releases with --prerelease"
+	r=1
+}
+pl=$(grep -E 'gh release edit "image-' "$w/mastersos-promote.yml")
+case $pl in *--latest=false*) ;; *)
+	bad 82 "$w/mastersos-promote.yml should mark the image release --latest=false (latest is the command line's)"
+	r=1
+	;;
+esac
+# shellcheck disable=SC2016 # $TAG is the workflow's text, not an expansion
+grep -A1 -E 'gh release create "\$TAG"' "$w/cli-release.yml" | grep -qE -- '--latest( |$)' || {
+	bad 82 "$w/cli-release.yml should create the command line release with --latest"
+	r=1
+}
+[ "$r" = 0 ] && ok 82 "GitHub's latest release is always a command line release (image releases never take latest)"
+
 exit $fail

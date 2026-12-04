@@ -60,20 +60,9 @@ else
   exit 2
 fi
 
-# The newest-release lookup pages through the GitHub API's list: page 1 holds only image releases
-cat >"$www/releases-1.json" <<EOF
-[
-  {"tag_name": "image-release-20261102.1", "draft": false},
-  {"tag_name": "image-release-20261101.1", "draft": false}
-]
-EOF
-cat >"$www/releases-2.json" <<EOF
-[
-  {"tag_name": "image-release-20261031.1", "draft": false},
-  {"tag_name": "$tag", "draft": false},
-  {"tag_name": "cli-000000000000", "draft": false}
-]
-EOF
+# The latest release, as GitHub's API serves it. GitHub's release list is not in publish order (an older cli-*
+# release can come before the newest), so the installer reads only this.
+printf '{"tag_name": "%s", "draft": false, "prerelease": false}\n' "$tag" >"$www/latest.json"
 
 # The tampered copy: every line of SHA256SUMS names another hash
 mkdir -p "$www/tampered/$tag"
@@ -91,12 +80,12 @@ done
 base=http://127.0.0.1:$(cat "$tmp/port")
 
 # run_install <home> <log> [installer args...]: the installer as IT runs it (`curl … | sh -s -- …`);
-# release_base=<url> serves another copy of the release (empty: none, as for IT), releases_api=<url> another list
+# release_base=<url> serves another copy of the release (empty: none, as for IT), latest_api=<url> another latest release
 run_install() {
   local home=$1 log=$2
   shift 2
   mkdir -p "$home"
-  HOME=$home MASTERSOS_RELEASE_BASE=${release_base-$base} MASTERSOS_RELEASES_API=${releases_api:-$base/releases?per_page=100} \
+  HOME=$home MASTERSOS_RELEASE_BASE=${release_base-$base} MASTERSOS_LATEST_API=${latest_api:-$base/releases/latest} \
     sh -s -- "$@" <"$installer" >"$log" 2>&1
 }
 
@@ -128,7 +117,7 @@ printf '%s\n' "$installed" | grep -Eq "$expect" || fail "upgrade: installed mast
 if grep -q 'mastersos-sign' "$tmp/2.log"; then cat "$tmp/2.log"; fail "installer names mastersos-sign with nothing to remove"; fi
 pass "upgrade over an older copy"
 
-# 3. No version: the newest cli-* release in the list, on its second page
+# 3. No version: the latest release
 home=$tmp/home3
 run_install "$home" "$tmp/3.log" || { cat "$tmp/3.log"; fail "install the newest"; }
 grep -qF "$tag" "$tmp/3.log" || { cat "$tmp/3.log"; fail "newest release was not $tag"; }
@@ -184,12 +173,24 @@ fi
 grep -q 'only https://' "$tmp/8.log" || { cat "$tmp/8.log"; fail "http: no https message"; }
 pass "plain http refused without MASTERSOS_RELEASE_BASE"
 
-# 9. The release list cannot be read (GitHub's anonymous rate limit answers 403): a clear message
+# 9. The latest release cannot be read (GitHub's anonymous rate limit answers 403): a clear message
 home=$tmp/home9
-if releases_api=$base/no-such-list run_install "$home" "$tmp/9.log"; then
-  fail "unreadable release list accepted"
+if latest_api=$base/no-such-release run_install "$home" "$tmp/9.log"; then
+  fail "unreadable latest release accepted"
 fi
-grep -q 'GitHub limits anonymous lookups' "$tmp/9.log" || { cat "$tmp/9.log"; fail "list error: no rate-limit hint"; }
-pass "unreadable release list explained"
+grep -q 'GitHub limits anonymous lookups' "$tmp/9.log" || { cat "$tmp/9.log"; fail "latest error: no rate-limit hint"; }
+pass "unreadable latest release explained"
+
+# 10. GitHub's latest release is not a command line release (an image took latest): refused, naming the cause
+mkdir -p "$www/image-latest/releases"
+printf '{"tag_name": "image-release-20261201.1", "draft": false, "prerelease": false}\n' >"$www/image-latest/releases/latest"
+home=$tmp/home10
+if latest_api=$base/image-latest/releases/latest run_install "$home" "$tmp/10.log"; then
+  fail "an image release as latest accepted"
+fi
+grep -qF 'the latest release is image-release-20261201.1, not a command line release' "$tmp/10.log" \
+  || { cat "$tmp/10.log"; fail "image as latest: no clear message"; }
+[ ! -e "$home/.local/bin/mastersos" ] || fail "image as latest: something installed"
+pass "an image release as latest refused"
 
 echo "all install.sh tests passed"

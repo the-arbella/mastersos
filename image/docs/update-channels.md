@@ -139,7 +139,7 @@ part of it that it changes from the S3 mirror (`image/ci-publish.sh`), checks it
   `promote.sh <v>` (inputs `allow_bootloader_change` / `allow_shim_change` pass the two gates), then takes the installer
   image and Ventoy package from the version's GitHub Release (`image-release-<v>`; its `build-info.txt` must be byte for
   byte the one beta signed) into `publish.sh <v> installer`, then one `sync-s3.sh`, then marks the GitHub Release as the
-  latest non-prerelease one. Nothing is rebuilt: stable gets the bytes beta had.
+  stable (non-prerelease) one, without taking latest: GitHub's latest release is the command line's (install.sh). Nothing is rebuilt: stable gets the bytes beta had.
 - **Signed release assets**: the GitHub Release's `SHA256SUMS` is signed in the build job with the update source's gpg key
   (`ci-publish.sh sign-release`, `SHA256SUMS.gpg` among the assets); promote verifies it, every asset against it and that
   nothing unlisted is there before `publish.sh <v> installer` re-signs anything. Editing a Release cannot get other bytes

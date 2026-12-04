@@ -80,4 +80,4 @@ jobs:
       - name: Mark the GitHub Release as the stable one
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "image-release-$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+        run: gh release edit "image-release-$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest=false
