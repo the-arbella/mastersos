@@ -380,7 +380,7 @@ Settings shared by every Device, whatever its Group.
 | `name` | string | written by the server | 1-100 characters | `name = "Example International School"` | The school's display name, shown on Devices ("Managed by …"). Do not write it by hand (`format = 2`); a name that is empty, over 100 characters or holds control characters is `school_name_invalid`. |
 | `logo_sha256` | string | written by IT | 64 lowercase hex digits | — | The SHA-256 of the sign-in screen logo (a PNG 96 pixels high, at most 480 wide) Devices download from the school's server at `/logos/<sha256>.png` and show only when it matches; written, with `logo_icon_sha256`, by IT. The server does not host logos yet (phase 4), so no command makes these values today. Do not invent it (`format = 2`); anything else is `logo_sha256_invalid`, and one of the two keys without the other is `logo_incomplete`. |
 | `logo_icon_sha256` | string | written by IT | 64 lowercase hex digits | — | The SHA-256 of the quick menu icon (a PNG of 40 x 40 pixels), downloaded and checked like `logo_sha256`. Written together with `logo_sha256`; do not write it by hand (`format = 2`). |
-| `escrow_recipients` | list of strings | optional; no escrow | 1 to 8 age X25519 public keys (`age1…`) in canonical lowercase form, none twice; never an empty list | — | Devices encrypt their disk recovery key to these keys before sending it to the cloud. Written by `mastersos init` and `mastersos key add`; each must belong to a Recovery kit in trust (`escrow_recipient_unregistered`). Write the key with entries or leave it out: `escrow_recipients = []` is `invalid_value`. |
+| `escrow_recipients` | list of strings | optional; no escrow | 1 to 8 age X25519 public keys (`age1…`) in canonical lowercase form, none twice; never an empty list | — | Devices encrypt their disk recovery key to these keys before sending it to the cloud. Written by `mastersos init` and `mastersos key add`; each must belong to a school key in trust (`escrow_recipient_unregistered`). Write the key with entries or leave it out: `escrow_recipients = []` is `invalid_value`. |
 
 ```toml check=ok
 [school]
@@ -536,30 +536,31 @@ that uses SSO has it on a new Device before the first settings pull. If the `def
 
 ### `[[trust]]`
 
-The signing keys Devices trust. A Version is accepted only when signed by one of them. The Keys page
-rewrites this list from the registered keys; do not type keys by hand, and never put a private key
-here (only public keys). Changing trust needs a Recovery kit signature.
+The school keys Devices trust. A Version is accepted only when approved (signed) by one of them.
+`mastersos init`, `mastersos key add` and `mastersos key remove` write this list from the school key
+files IT holds; do not type keys by hand, and never put a private key here (only public keys). Any
+school key in trust can approve a change to trust. Devices still verify an older Passkey key
+(`webauthn-es256`), but nothing makes one any more and it cannot approve a change to trust.
 
 | Key | Type | Required / default | Allowed values | Example | Notes |
 |---|---|---|---|---|---|
 | `id` | string | required | any name, unique within trust | `id = "recovery-2026"` | Signatures name the key by it. |
-| `alg` | string | required | `"ed25519"` (Recovery kit key), `"webauthn-es256"` (Passkey) | `alg = "webauthn-es256"` | |
+| `alg` | string | required | `"ed25519"` (school key), `"webauthn-es256"` (older Passkey, verified only) | `alg = "ed25519"` | |
 | `public_key` | string | required | standard base64: 32 bytes for `ed25519`; 65 bytes starting with `0x04` (an uncompressed P-256 point) for `webauthn-es256` | `public_key = "AAAA…="` | |
-| `rp_id` | string | required for `webauthn-es256`; not allowed for `ed25519` | a lowercase ASCII host name without scheme, port or path | `rp_id = "sign.os.khundavid.com"` | The host the Passkey was registered on. |
+| `rp_id` | string | required for `webauthn-es256`; not allowed for `ed25519` | a lowercase ASCII host name without scheme, port or path | `rp_id = "sign.school.example"` | The host an older Passkey was registered on. |
 
 The values below are format placeholders, not real keys:
 
 ```toml check=ok
 [[trust]]
-id = "recovery-2026"
+id = "rk-11d903eb"
 alg = "ed25519"
 public_key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
 [[trust]]
-id = "it-passkey"
-alg = "webauthn-es256"
-public_key = "BCoqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKio="
-rp_id = "sign.os.khundavid.com"
+id = "rk-5e2a90c4"
+alg = "ed25519"
+public_key = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
 
 [[config]]
 id = "standard"
@@ -1850,7 +1851,7 @@ last Version), so only the server's check at `mastersos publish` reports them.
 | `escrow_recipients_missing` | error (server) | escrow keys dropped or not written |
 | `feature_unsupported` | error (server) | Devices too old for a key |
 | `feature_unsupported_in_use` | warning (server) | Devices too old, key already in use |
-| `few_recovery_keys` | warning (server) | fewer than two Recovery kits in trust |
+| `few_recovery_keys` | warning (server) | fewer than two school keys in trust |
 | `file_missing` | error | file not in the bundle |
 | `file_outside_dir` | error | file outside `files/` / `scripts/` |
 | `flatpak_id_invalid` | error | `apps.flatpak` entry |
@@ -3062,7 +3063,7 @@ config = "standard"
 ### `escrow_recipient_unregistered`
 
 **Level:** error (server). **Meaning:** a key in `[school] escrow_recipients` is not registered with
-a binding signature of a Recovery kit key in this trust.
+a binding signature of a school key in this trust.
 
 <!-- prompt:omit -->
 **Why:** Devices would encrypt their disk recovery keys to a key the school never proved it holds.
@@ -3102,7 +3103,7 @@ config = "standard"
 ### `escrow_recipients_missing`
 
 **Level:** error (server). **Meaning:** `[school] escrow_recipients` is empty while the last Version
-had recipients, or while the school registered recipients for the Recovery kits in this trust.
+had recipients, or while the school registered recipients for the school keys in this trust.
 
 <!-- prompt:omit -->
 **Why:** Devices would stop sending (or never send) their disk recovery keys, so a forgotten disk
@@ -3184,14 +3185,15 @@ reports, so there is no standalone example.
 
 ### `few_recovery_keys`
 
-**Level:** warning (server). **Meaning:** trust has fewer than two registered Recovery kit keys.
+**Level:** warning (server). **Meaning:** trust has fewer than two registered school keys.
 
 <!-- prompt:omit -->
-**Why:** only a Recovery kit can change trust; if the only one is lost, trust can never change again
-(everyday Publish with a Passkey still works).
+**Why:** if the only school key is lost, no new Version can be approved and every Device has to be
+installed again.
 <!-- /prompt:omit -->
 
-**How to fix:** register a second Recovery kit and keep it in a separate place. Needs the registered
+**How to fix:** make a second school key (`mastersos key new`, `mastersos key register`), add it with
+`mastersos key add`, publish, and keep its file and printed copy in a separate place. Needs the registered
 keys, so there is no standalone example.
 
 ### `file_missing`
@@ -4748,8 +4750,8 @@ with the last Version.
 **Why:** whoever holds a trusted key controls every Device.
 <!-- /prompt:omit -->
 
-**How to fix:** check each key's fingerprint on the Keys page before signing; a trust change must be
-signed with a Recovery kit. Needs the last Version, so there is no standalone example.
+**How to fix:** before approving, compare each key's fingerprint with the printed copies you hold
+(not with a server page); a trust change is approved with a school key that stays in trust. Needs the last Version, so there is no standalone example.
 
 ### `trust_duplicate_id`
 
@@ -4759,7 +4761,7 @@ signed with a Recovery kit. Needs the last Version, so there is no standalone ex
 **Why:** signatures name the key by id.
 <!-- /prompt:omit -->
 
-**How to fix:** let the Keys page rewrite trust, or give each key its own id.
+**How to fix:** keep the entries as `mastersos key add` writes them (one per school key), or give each key its own id.
 
 <!-- prompt:omit -->
 ```toml check=trust_duplicate_id
@@ -4824,7 +4826,7 @@ config = "standard"
 **Level:** error. **Meaning:** trust has no keys.
 
 <!-- prompt:omit -->
-**Why:** Devices would accept no signature, and the first Version needs a Recovery kit key.
+**Why:** Devices would accept no signature, and the first Version needs a school key.
 <!-- /prompt:omit -->
 
 **How to fix:** put back the `[[trust]]` entries that `mastersos init` wrote: the school's registered
@@ -4854,7 +4856,7 @@ config = "standard"
 **Why:** no signature could be checked with it.
 <!-- /prompt:omit -->
 
-**How to fix:** let the Keys page rewrite trust; register the Passkey again if needed.
+**How to fix:** add the key again from its file with `mastersos key add` (after `mastersos key remove` of the broken one).
 
 <!-- prompt:omit -->
 ```toml check=trust_key_invalid
@@ -4876,10 +4878,10 @@ config = "standard"
 
 ### `trust_rp_id_forbidden`
 
-**Level:** error. **Meaning:** an `ed25519` (Recovery kit) key has an `rp_id`.
+**Level:** error. **Meaning:** an `ed25519` (school) key has an `rp_id`.
 
 <!-- prompt:omit -->
-**Why:** only Passkeys belong to a site.
+**Why:** only older Passkey keys belong to a site.
 <!-- /prompt:omit -->
 
 **How to fix:** remove `rp_id` from that key.
@@ -4890,7 +4892,7 @@ config = "standard"
 id = "recovery-2026"
 alg = "ed25519"
 public_key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-rp_id = "sign.os.khundavid.com"
+rp_id = "sign.school.example"
 
 [[config]]
 id = "standard"
@@ -4905,15 +4907,16 @@ config = "standard"
 
 ### `trust_rp_id_invalid`
 
-**Level:** error. **Meaning:** a `webauthn-es256` (Passkey) key has no `rp_id`, or it is not a bare
+**Level:** error. **Meaning:** a `webauthn-es256` (older Passkey) key has no `rp_id`, or it is not a bare
 lowercase host name.
 
 <!-- prompt:omit -->
 **Why:** Devices check that the Passkey signature came from that site.
 <!-- /prompt:omit -->
 
-**How to fix:** let the Keys page rewrite trust; the value is a host such as
-`sign.os.khundavid.com`, without `https://`.
+**How to fix:** the value is the bare host the Passkey was registered on, such as
+`sign.school.example`, without `https://`. Nothing makes Passkey keys any more: if the school no
+longer uses it, remove the key and approve with a school key instead.
 
 <!-- prompt:omit -->
 ```toml check=trust_rp_id_invalid
@@ -4926,7 +4929,7 @@ public_key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 id = "it-passkey"
 alg = "webauthn-es256"
 public_key = "BCoqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKio="
-rp_id = "https://sign.os.khundavid.com"
+rp_id = "https://sign.school.example"
 
 [[config]]
 id = "standard"
@@ -5761,9 +5764,8 @@ group = "grade-3-cart"
 | Publish | Turning the directory into a new, signed Version that Devices download (`mastersos publish`). |
 | Version | One published state of the settings, numbered upward. |
 | Issue | A finding of the check, with a level: error (blocks Publish), warning, or info. |
-| Signing key | A key that can sign a Version: a Passkey or a Recovery kit key. |
-| Passkey | A signing key kept on IT's phone or security key, used for everyday Publish. |
-| Recovery kit | An offline signing key, needed for the first Version and for any change to trust. |
+| School key | A small file plus its printed copy (`mastersos key new`) that approves every Version and unlocks the Devices' disks; keep two, apart. |
+| Passkey | An older kind of signing key (`webauthn-es256`): Devices still verify one, but nothing makes it and it cannot approve a change to trust. |
 | Trust | The list of signing keys Devices accept (`[[trust]]`). |
 | Lock | Blocking a lost or stolen Device: only administrators can sign in (`[device.locked]`). |
 | Factory reset | Erasing a Device's data so it starts fresh with the school's settings; sent from the Devices page as an Inbox command. |
