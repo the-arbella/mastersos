@@ -144,3 +144,74 @@ describe("inject wrapper", () => {
     expect(() => w.__mastersos.exit()).not.toThrow();
   });
 });
+
+// The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): mastersos.entryCode() of the inject script
+// asks the background through relay.js and gets the code, or null, on the wrapper's own channel.
+describe("mastersos.entryCode()", () => {
+  const CODE = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE";
+  const withAnswer = (answer) => {
+    const p = page();
+    p.sendMessage.mockImplementation((msg, cb) => cb(answer));
+    return p;
+  };
+
+  it("asks the background once and resolves the code", async () => {
+    const { w, sendMessage, start } = withAnswer({ ok: true, entry_code: CODE });
+    start();
+    await expect(w.__mastersos.entryCode()).resolves.toBe(CODE);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage.mock.calls[0][0]).toEqual({ cmd: "entry_code" });
+    // a second call in the page: null, nothing asked
+    await expect(w.__mastersos.entryCode()).resolves.toBe(null);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refusal, a malformed code or a missing runtime is null", async () => {
+    for (const answer of [{ ok: false }, { ok: true, entry_code: "short" }, { ok: true }, null, undefined]) {
+      const { w, start } = withAnswer(answer);
+      start();
+      await expect(w.__mastersos.entryCode()).resolves.toBe(null);
+    }
+    const { w, start } = page({ throws: true });
+    start();
+    await expect(w.__mastersos.entryCode()).resolves.toBe(null);
+  });
+
+  it("a page script that replaces MessageEvent's data getter afterwards does not see the code", async () => {
+    const { w, start } = withAnswer({ ok: true, entry_code: CODE });
+    start();
+    const desc = Object.getOwnPropertyDescriptor(w.MessageEvent.prototype, "data");
+    const seen = [];
+    Object.defineProperty(w.MessageEvent.prototype, "data", {
+      configurable: true,
+      get() {
+        const v = desc.get.call(this);
+        seen.push(v);
+        return v;
+      },
+    });
+    await expect(w.__mastersos.entryCode()).resolves.toBe(CODE);
+    expect(JSON.stringify(seen)).not.toContain(CODE);
+  });
+
+  it("the code is not posted to the window, so page listeners never get it", async () => {
+    const { w, ch, start } = withAnswer({ ok: true, entry_code: CODE });
+    start();
+    const seen = vi.fn();
+    w.addEventListener("message", seen);
+    await w.__mastersos.entryCode();
+    expect(JSON.stringify(ch.posted.map((p) => p.data))).not.toContain(CODE);
+    expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("in a frame: null, nothing asked", async () => {
+    const { w, sendMessage } = page();
+    w.eval(RELAY);
+    const frame = w.document.createElement("iframe");
+    w.document.body.appendChild(frame);
+    const f = frame.contentWindow;
+    f.eval(wrapInject("window.__mastersos = mastersos;"));
+    await expect(f.__mastersos.entryCode()).resolves.toBe(null);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+});

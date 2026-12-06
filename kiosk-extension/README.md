@@ -109,6 +109,11 @@ manifest 里的静态内容脚本。起始页、伪装与脚本要的权限（`t
 （全新 profile 上托管配置晚几秒到，最多等 15 秒），通过之后与 Exit 按钮同一条路。样例脚本在 `examples/kiosk-inject/`：
 `testnav.js`、`nwea.js`。
 
+Kiosk entry code (`docs/specs/2026-12-06-kiosk-entry-code-design.md`): the inject script's `mastersos.entryCode()` takes the
+same way (`relay.js` → the platform extension's background, only from the top frame of the app's exact origin → this
+extension, only from the `platform_extension` id) and becomes one native message `{cmd:"entry_code"}` to the exit host;
+the answer is `{ok:true, entry_code}` or `{ok:false}`.
+
 **底线**：不伪造任何校验令牌或设备证明（Verified Access 等），只让页面看到的平台像 ChromeOS。
 
 ## 按应用的模拟环境（mock env，弃用）

@@ -10,8 +10,8 @@ const NWEA = ["https://*.nwea.org/*", "https://*.mapnwea.org/*"];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 describe("manifest", () => {
-  it("version 1.5.0, with 1.2.0's permissions and storage", () => {
-    expect(M.version).toBe("1.5.0");
+  it("version 1.6.0, with 1.2.0's permissions and storage", () => {
+    expect(M.version).toBe("1.6.0");
     expect(M.manifest_version).toBe(3);
     expect(M.minimum_chrome_version).toBe("120");
     expect(M.permissions).toEqual(["nativeMessaging", "storage"]);

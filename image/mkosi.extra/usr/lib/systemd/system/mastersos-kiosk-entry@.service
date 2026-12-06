@@ -1,0 +1,47 @@
+# The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): one connection of mastersos-kiosk-entry.socket
+# (Accept=yes) as stdin. Decides who is asking from the peer credentials, marks the account's login session in
+# /run/mastersos-kiosk-entry-issued (once per session; the marks hold no code) and asks the server for a one-time code
+# with this Device's credential (POST <device API>/kiosk-entry). The code goes only onto the connection: never into a
+# file or the journal.
+[Unit]
+Description=MastersOS: kiosk entry code
+Documentation=file:/usr/bin/mastersos-agent
+# Any local user can make it start; a start limit would leave the socket without a service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/mastersos-agent kiosk-entry serve
+StandardInput=socket
+# StandardOutput would follow StandardInput onto the socket otherwise
+StandardOutput=journal
+StandardError=journal
+RuntimeDirectory=mastersos-kiosk-entry-issued
+RuntimeDirectoryMode=0700
+# Each connection is its own instance: the marks must outlive it
+RuntimeDirectoryPreserve=yes
+# The server call has 30 s
+TimeoutStartSec=60
+RuntimeMaxSec=60
+MemoryMax=64M
+
+# Hardening: it reads the Device state and the seed partition, passwd entries (getent), logind (loginctl) and the
+# kiosk records; it writes only its marks and talks to the device API.
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=

@@ -227,6 +227,12 @@ fn main() -> ExitCode {
     // Get help (plan 2026-11-05 Task 5): `support host` behind mastersos-support.socket (root; its log lines go to stderr
     // and the journal) and `support native-host` for the kiosk extension (as the kiosk account; stdout is the message
     // channel). Synchronous entry points with their own runtime and exit codes
+    // The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): `kiosk-entry serve` behind
+    // mastersos-kiosk-entry.socket (root, one connection each; its log lines go to stderr and the journal)
+    if sub.as_deref() == Some(OsStr::new("kiosk-entry")) {
+        let _ = log::set_logger(&StderrLog).map(|()| log::set_max_level(env_level()));
+        return mastersos_agent::kiosk_entry::main(std::env::args_os().skip(2));
+    }
     if sub.as_deref() == Some(OsStr::new("support")) {
         let _ = log::set_logger(&StderrLog).map(|()| log::set_max_level(env_level()));
         return mastersos_agent::support::main(std::env::args_os().skip(2));

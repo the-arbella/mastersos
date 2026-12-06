@@ -236,6 +236,7 @@ fn exit_host_accepts_only_exit() {
                 root: Path::new("/"),
                 managed_dir: Path::new("/nonexistent-managed"),
             },
+            &|| panic!("an exit never asks for an entry code"),
         );
         (ok, out, r.calls(), j.lines())
     };
@@ -1160,4 +1161,61 @@ fn chrome_argv_opens_the_start_page() {
     )
     .unwrap();
     assert_eq!(old.start, None);
+}
+
+#[test]
+fn exit_host_hands_over_an_entry_code_and_ends_nothing() {
+    use crate::fetch::EntryCode;
+    const CODE: &str = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE";
+    let req = |b: Vec<u8>| read_request(&mut std::io::Cursor::new(b));
+    assert_eq!(req(frame(br#"{"cmd":"entry_code"}"#)), Request::EntryCode);
+    assert_eq!(
+        req(frame(br#"{"cmd":"entry_code","x":1}"#)),
+        Request::Invalid
+    );
+
+    let host = |input: Vec<u8>, answer: Option<&str>| {
+        let r = FakeRunner::new();
+        let j = Journal::default();
+        let mut out = Vec::new();
+        let asked = std::cell::Cell::new(0);
+        let env = vars(&[("USER", "kiosk-campus"), ("XDG_SESSION_ID", "c7")]);
+        let ok = exit_host(
+            &mut std::io::Cursor::new(input),
+            &mut out,
+            &Ctx {
+                env: &env,
+                runner: &r,
+                journal: &j.sink(),
+                root: Path::new("/"),
+                managed_dir: Path::new("/nonexistent-managed"),
+            },
+            &|| {
+                asked.set(asked.get() + 1);
+                answer.and_then(EntryCode::parse)
+            },
+        );
+        (ok, out, asked.get(), r.calls(), j.lines())
+    };
+    let (ok, out, asked, calls, lines) = host(frame(br#"{"cmd":"entry_code"}"#), Some(CODE));
+    assert!(ok);
+    assert_eq!(
+        u32::from_le_bytes(out[..4].try_into().unwrap()) as usize,
+        out.len() - 4
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out[4..]).unwrap();
+    assert_eq!(v, serde_json::json!({"ok": true, "entry_code": CODE}));
+    assert_eq!(asked, 1);
+    // the session goes on, and nothing is logged here (the root service logs, without the code)
+    assert!(calls.is_empty() && lines.is_empty());
+
+    let (ok, out, asked, calls, _) = host(frame(br#"{"cmd":"entry_code"}"#), None);
+    assert!(!ok);
+    assert_eq!(out, frame(br#"{"ok":false}"#));
+    assert_eq!(asked, 1);
+    assert!(calls.is_empty());
+
+    // an exit never asks
+    let (_, _, asked, _, _) = host(frame(br#"{"cmd":"exit"}"#), Some(CODE));
+    assert_eq!(asked, 0);
 }

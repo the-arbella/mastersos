@@ -232,7 +232,7 @@ fn unescape_object_path(label: &str) -> Option<String> {
 }
 
 /// Session ids are letters and digits (never taken for an option).
-fn session_id_ok(s: &str) -> bool {
+pub(crate) fn session_id_ok(s: &str) -> bool {
     !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 

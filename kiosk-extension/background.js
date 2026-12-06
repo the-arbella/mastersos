@@ -10,7 +10,10 @@
 // has one more extension, built by the agent, with the start page, the ChromeOS disguise and the inject script; this
 // extension has none of its permissions. Its {cmd:"exit"} (start page Exit, or the inject script's mastersos.exit()) comes
 // here as an external message, and is taken only from the id the agent's policy puts in this extension's managed storage
-// (platform_extension, schema.json); from any other extension it is refused.
+// (platform_extension, schema.json); from any other extension it is refused. Its {cmd:"entry_code"} (the inject
+// script's mastersos.entryCode(), docs/specs/2026-12-06-kiosk-entry-code-design.md) is taken from the same id only and
+// becomes one native message {cmd:"entry_code"} to the exit host, whose root service decides; the answer goes back as
+// {ok:true, entry_code} or {ok:false}.
 // Get help (plan 2026-11-05 Task 7): the content script's {cmd:"help-enabled" | "help-submit" | "help-status"} become
 // one native message each to org.mastersos.support (/usr/lib/mastersos/mastersos-support-host → mastersos-agent
 // support native-host, which forwards one JSON line to /run/mastersos-support/support.sock and answers one line). The host
@@ -64,6 +67,26 @@ function requestExit(respond) {
     port.postMessage({ cmd: "exit" });
   } catch {
     finish(false);
+  }
+}
+
+/** Exactly {cmd:"entry_code"}: the kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md). */
+function isEntryCode(msg) {
+  return isObj(msg) && Object.keys(msg).length === 1 && msg.cmd === "entry_code";
+}
+
+const ENTRY_CODE_RE = /^[A-Za-z0-9_-]{43}$/;
+
+/** One native message to the exit host; {ok:true, entry_code} only for a code of the right shape. */
+function requestEntryCode(respond) {
+  try {
+    chrome.runtime.sendNativeMessage(EXIT_HOST, { cmd: "entry_code" }, (r) => {
+      if (chrome.runtime.lastError) return respond({ ok: false });
+      const c = isObj(r) && r.ok === true ? r.entry_code : null;
+      respond(typeof c === "string" && ENTRY_CODE_RE.test(c) ? { ok: true, entry_code: c } : { ok: false });
+    });
+  } catch {
+    respond({ ok: false });
   }
 }
 
@@ -163,10 +186,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
-  if (!isExit(msg) || !sender || typeof sender.id !== "string" || !EXT_ID_RE.test(sender.id)) return false;
+  const entry = isEntryCode(msg);
+  if ((!isExit(msg) && !entry) || !sender || typeof sender.id !== "string" || !EXT_ID_RE.test(sender.id)) return false;
   platformExtension().then((id) => {
-    if (id !== null && id === sender.id) requestExit(sendResponse);
-    else sendResponse({ ok: false });
+    if (id === null || id !== sender.id) sendResponse({ ok: false });
+    else if (entry) requestEntryCode(sendResponse);
+    else requestExit(sendResponse);
   });
   return true;
 });

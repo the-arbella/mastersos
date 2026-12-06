@@ -9,6 +9,9 @@
 //   - {cmd:"exit"} from the start page's Exit button or from relay.js (the inject script's mastersos.exit()): passed on
 //     to the exam extension, which checks that it comes from this app's platform extension (its managed storage says
 //     which) and asks the exit host. The answer goes back unchanged.
+//   - {cmd:"entry_code"} from relay.js in the top frame of the app's own origin (the exact origin of its url): passed on
+//     to the exam extension like exit; its answer, {ok:true, entry_code} or {ok:false}, goes back unchanged in shape
+//     (docs/specs/2026-12-06-kiosk-entry-code-design.md). From anywhere else: {ok:false}, nothing asked.
 //   - On install: reload the start page tab, opened before this extension existed.
 "use strict";
 
@@ -99,6 +102,30 @@ function mayExit(sender) {
   return CFG.hosts.some((h) => host === h || host.endsWith(`.${h}`));
 }
 
+/** relay.js in the top frame of a page of the app's own origin (the exact origin of its url). */
+function mayAskEntry(sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return false;
+  try {
+    return new URL(sender.url).origin === new URL(CFG.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+const ENTRY_CODE_RE = /^[A-Za-z0-9_-]{43}$/;
+
+function forwardEntryCode(respond) {
+  try {
+    chrome.runtime.sendMessage(CFG.exam, { cmd: "entry_code" }, (r) => {
+      if (chrome.runtime.lastError) return respond({ ok: false });
+      const c = isObj(r) && r.ok === true ? r.entry_code : null;
+      respond(typeof c === "string" && ENTRY_CODE_RE.test(c) ? { ok: true, entry_code: c } : { ok: false });
+    });
+  } catch {
+    respond({ ok: false });
+  }
+}
+
 async function launch(tabId) {
   // Only a platform = "chromeos" app has the declarativeNetRequest permission (and so the API).
   if (CFG.platform === "chromeos") {
@@ -131,6 +158,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (only(msg, "exit") && mayExit(sender)) {
     forwardExit(sendResponse);
+    return true;
+  }
+  if (only(msg, "entry_code")) {
+    if (!mayAskEntry(sender)) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    forwardEntryCode(sendResponse);
     return true;
   }
   return false;

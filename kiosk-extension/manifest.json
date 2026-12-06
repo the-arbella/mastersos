@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MastersOS 考试扩展 / MastersOS Exam",
   "description": "锁定会话的「求助」「退出」菜单与按应用的模拟环境 / Get help and Exit menu and per-app mock environments for MastersOS locked sessions",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "minimum_chrome_version": "120",
   "permissions": ["nativeMessaging", "storage"],
   "host_permissions": ["https://*.nwea.org/*", "https://*.mapnwea.org/*"],

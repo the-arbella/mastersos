@@ -1,0 +1,20 @@
+# The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): the exit host (`mastersos-kiosk exit-host`,
+# as a kiosk app's account) connects here once when the app's inject script calls mastersos.entryCode();
+# mastersos-kiosk-entry@.service answers on the connection. 0666: anyone may connect, who is asking comes from the peer
+# credentials, and only a kiosk app's account, once per login session, gets a code
+# (core/mastersos-agent/src/kiosk_entry.rs). Accept=yes: one short service per connection. Its own 0755 directory:
+# /run/mastersos is root 0700.
+[Unit]
+Description=MastersOS: kiosk entry code socket
+Documentation=file:/usr/bin/mastersos-agent
+
+[Socket]
+ListenStream=/run/mastersos-kiosk-entry/entry.sock
+SocketMode=0666
+DirectoryMode=0755
+Accept=yes
+# A kiosk session asks once; more than this at a time is not a kiosk session
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

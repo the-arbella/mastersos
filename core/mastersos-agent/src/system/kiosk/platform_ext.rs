@@ -819,7 +819,7 @@ mod tests {
         assert!(files.iter().all(|(n, _)| n != "managed.js"));
         assert_eq!(
             p.digest,
-            "764e68af537c56ac1f344132a302de49991ebdf4152d2ed0113727a21ed488b1"
+            "18f2bf3752fefb56370c2f8aec483df22e33f894f956907a4cb1c23b7238dd4f"
         );
     }
 

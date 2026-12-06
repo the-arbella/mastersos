@@ -182,3 +182,47 @@ describe("platform extension: install", () => {
     expect(chrome.tabs.reload.mock.calls.map((c) => c[0])).toEqual([7, 9]);
   });
 });
+
+// The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): only relay.js in the top frame of the app's
+// exact origin may ask; the exam extension's answer goes back as {ok:true, entry_code} or {ok:false}.
+describe("platform extension: entry code", () => {
+  const CODE = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE";
+
+  it("from relay.js on the app's own origin: passed on to the exam extension", async () => {
+    const { chrome, send } = load({ exam: () => ({ ok: true, entry_code: CODE }) });
+    const { keep, sendResponse } = send({ cmd: "entry_code" }, RELAY);
+    expect(keep).toBe(true);
+    await answered(sendResponse);
+    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(EXAM, { cmd: "entry_code" }, expect.any(Function));
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true, entry_code: CODE });
+  });
+
+  it("a refusal, silence or a malformed code: {ok:false}", async () => {
+    for (const exam of [() => ({ ok: false }), () => undefined, () => ({ ok: true, entry_code: "x" }), () => ({ ok: true })]) {
+      const { send } = load({ exam });
+      const { sendResponse } = send({ cmd: "entry_code" }, RELAY);
+      await answered(sendResponse);
+      expect(sendResponse).toHaveBeenCalledWith({ ok: false });
+    }
+  });
+
+  it("not from another allowed host, a subdomain, a frame, http, the start page or another extension", () => {
+    const { chrome, send } = load();
+    for (const sender of [
+      { ...RELAY, url: "https://act.org/" },
+      { ...RELAY, url: "https://x.home.testnav.com/" },
+      { ...RELAY, url: "https://home.testnav.com:8443/" },
+      { ...RELAY, url: "http://home.testnav.com/" },
+      { ...RELAY, frameId: 3 },
+      { ...RELAY, tab: undefined },
+      { ...RELAY, id: EXAM },
+      START,
+    ]) {
+      const { keep, sendResponse } = send({ cmd: "entry_code" }, sender);
+      expect(keep).toBe(false);
+      expect(sendResponse).toHaveBeenCalledWith({ ok: false });
+    }
+    expect(send({ cmd: "entry_code", x: 1 }, RELAY).keep).toBe(false);
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
+  });
+});

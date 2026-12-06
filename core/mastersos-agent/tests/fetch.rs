@@ -1444,3 +1444,119 @@ async fn logo_over_128_kib_is_an_error() {
         logo_server(ResponseTemplate::new(200).set_body_bytes(vec![0u8; 128 * 1024 + 1])).await;
     assert!(fetch_logo(&url, None).await.is_err());
 }
+
+// --- kiosk entry code (`POST kiosk-entry`) ---------------------------------------------------------------------------
+
+const ENTRY_CODE: &str = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE";
+
+#[tokio::test]
+async fn kiosk_entry_posts_with_device_headers_and_no_body() {
+    use mastersos_agent::fetch::KioskEntry;
+    let srv = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/device/v1/kiosk-entry"))
+        .and(header("authorization", "Bearer tok"))
+        .and(header("x-mastersos-device", "dev-1"))
+        .and(header("x-mastersos-device-secret", "S".repeat(43).as_str()))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({"entry_code": ENTRY_CODE})),
+        )
+        .expect(1)
+        .mount(&srv)
+        .await;
+    let f = Fetcher::from_seed(&seed(&srv.uri(), Some("tok")));
+    let KioskEntry::Code(c) = f.kiosk_entry(&cred(), true).await.unwrap() else {
+        panic!("expected a code");
+    };
+    assert_eq!(c.expose(), ENTRY_CODE);
+    let reqs = srv.received_requests().await.unwrap();
+    assert!(reqs[0].body.is_empty(), "no body");
+}
+
+#[tokio::test]
+async fn kiosk_entry_code_debug_hides_the_code() {
+    use mastersos_agent::fetch::KioskEntry;
+    let srv = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({"entry_code": ENTRY_CODE})),
+        )
+        .mount(&srv)
+        .await;
+    let f = Fetcher::from_seed(&seed(&srv.uri(), Some("tok")));
+    let e = f.kiosk_entry(&cred(), true).await.unwrap();
+    assert!(!format!("{e:?}").contains(ENTRY_CODE), "{e:?}");
+    assert!(matches!(e, KioskEntry::Code(_)));
+}
+
+#[tokio::test]
+async fn kiosk_entry_404_not_available_is_not_available() {
+    use mastersos_agent::fetch::KioskEntry;
+    let srv = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(serde_json::json!({
+            "error": {"code": "not_available", "message": "this laptop has no kiosk entry"}
+        })))
+        .mount(&srv)
+        .await;
+    let f = Fetcher::from_seed(&seed(&srv.uri(), Some("tok")));
+    assert!(matches!(
+        f.kiosk_entry(&cred(), true).await.unwrap(),
+        KioskEntry::NotAvailable
+    ));
+}
+
+#[tokio::test]
+async fn kiosk_entry_refuses_a_malformed_code_without_echoing_it() {
+    for bad in [
+        serde_json::json!({"entry_code": "short"}),
+        serde_json::json!({"entry_code": format!("{}=", &ENTRY_CODE[..42])}),
+        serde_json::json!({"entry_code": format!("{ENTRY_CODE}A")}),
+        serde_json::json!({"code": ENTRY_CODE}),
+        serde_json::json!({"entry_code": ENTRY_CODE, "more": 1}),
+    ] {
+        let srv = MockServer::start().await;
+        let body = bad.to_string();
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(body.clone()))
+            .mount(&srv)
+            .await;
+        let f = Fetcher::from_seed(&seed(&srv.uri(), Some("tok")));
+        let e = f.kiosk_entry(&cred(), true).await.unwrap_err();
+        let text = format!("{e:#}");
+        assert!(
+            !text.contains(ENTRY_CODE) && !text.contains("short"),
+            "{body}: {text}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn kiosk_entry_other_answers_are_errors() {
+    for t in [
+        ResponseTemplate::new(500),
+        ResponseTemplate::new(404),
+        ResponseTemplate::new(401),
+        ResponseTemplate::new(204),
+    ] {
+        let srv = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(t)
+            .mount(&srv)
+            .await;
+        let f = Fetcher::from_seed(&seed(&srv.uri(), Some("tok")));
+        assert!(f.kiosk_entry(&cred(), true).await.is_err());
+    }
+}
+
+#[tokio::test]
+async fn kiosk_entry_never_sends_the_secret_over_http_on_a_release_image() {
+    let srv = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(0)
+        .mount(&srv)
+        .await;
+    let f = Fetcher::from_seed(&seed(&srv.uri(), Some("tok")));
+    assert!(f.kiosk_entry(&cred(), false).await.is_err());
+}

@@ -38,6 +38,19 @@ suites:
     cpus: 4
     timeout: 30m
     paths: [image/**, skills/**, tools/**, core/**, .github/**, docs/**]
+  extension:
+    # vitest + jsdom tests of kiosk-extension/ (they also cover kiosk-platform/ and examples/kiosk-inject/); the
+    # repository carries no JS dependencies, so setup installs them outside the tree (kiosk-extension/README.md, Tests).
+    setup: d=$HOME/.cache/mastersos-vitest && rm -rf $d && mkdir -p $d && cd $d && npm init -y >/dev/null && npm install --no-audit --no-fund vitest jsdom
+    setup_key: [.labtest.yml]
+    run: >-
+      d=$HOME/.cache/mastersos-vitest; w=$(pwd -P); t=$(mktemp -d) && trap 'rm -rf -- "$t"' EXIT &&
+      printf 'export default { root: "%s/kiosk-extension", cacheDir: "%s/cache", server: { fs: { allow: ["%s"] } }, test: { environment: "jsdom", globals: true, include: ["tests/**/*.test.js"] } };\n' "$w" "$t" "$w" > "$d/vitest.config.mjs"
+      && cd "$d" && npx vitest run --config vitest.config.mjs ${LABTEST_ARGS:-}
+    mem: 512M
+    cpus: 4
+    timeout: 10m
+    paths: [kiosk-extension/**, kiosk-platform/**, examples/kiosk-inject/**, .labtest.yml]
   e2e-mock:
     # tools/e2e/protocol-v1.sh against the mock server (tools/e2e/mock/run.sh) with our debug binaries; runner only,
     # not in GitHub CI. setup unpacks mawk and gawk (and gawk's libraries) for the script's --self-test under each.

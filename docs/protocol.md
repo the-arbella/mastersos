@@ -166,6 +166,17 @@ whatever `support.enabled` says; the agent release that implements phase 3 turns
 Every `not_available` answer is `404` with body code `not_available`; the agent recognises it only by that
 code. A 404 with any other code keeps its current meaning.
 
+### 3.10 `POST kiosk-entry` (addition, 2026-12-06)
+
+A one-time code that lets a kiosk session's start page sign the Device in to the server's kiosk entry
+(design `docs/specs/2026-12-06-kiosk-entry-code-design.md`).
+- Bearer fetch token and both device headers (§3.1); no body.
+- `200 {"entry_code":"<43 base64url characters>"}`: good once, for 60 seconds; a new fetch voids the previous code.
+- `404 not_available`: this Device has no kiosk entry (or its credential was refused). Not a reason to register
+  again, and no back-off: the next kiosk session asks again.
+- Other errors as §3.4. The agent asks once per kiosk login session, when the app's inject script asks for the
+  code, and hands it only to that session; it never writes or logs it.
+
 ## 4. CLI API (`/api/cli/v1/schools/{school}/mastersos/`)
 
 ### 4.1 Auth

@@ -502,10 +502,12 @@ fn spawn_wait(argv: &[String]) -> std::io::Result<()> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
     Exit,
+    /// The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md).
+    EntryCode,
     Invalid,
 }
 
-/// 读一条 native messaging 消息：4 字节小端长度 + JSON。只认恰好 `{"cmd":"exit"}`（不多一个键）；长度超过
+/// 读一条 native messaging 消息：4 字节小端长度 + JSON。只认恰好 `{"cmd":"exit"}` 或 `{"cmd":"entry_code"}`（不多一个键）；长度超过
 /// [`MAX_MESSAGE`] 的不读内容，头或内容读不满、不是这个形状的都是 `Invalid`。
 pub fn read_request(r: &mut dyn Read) -> Request {
     let mut len = [0u8; 4];
@@ -522,10 +524,12 @@ pub fn read_request(r: &mut dyn Read) -> Request {
     }
     // 按 Value 看：反序列化成结构体的话，serde 也收 `["exit"]` 这样的数组
     match serde_json::from_slice::<serde_json::Value>(&body) {
-        Ok(serde_json::Value::Object(m))
-            if m.len() == 1 && m.get("cmd").and_then(|c| c.as_str()) == Some("exit") =>
-        {
-            Request::Exit
+        Ok(serde_json::Value::Object(m)) if m.len() == 1 => {
+            match m.get("cmd").and_then(|c| c.as_str()) {
+                Some("exit") => Request::Exit,
+                Some("entry_code") => Request::EntryCode,
+                _ => Request::Invalid,
+            }
         }
         _ => Request::Invalid,
     }
@@ -545,9 +549,33 @@ pub fn reply(ok: bool) -> Vec<u8> {
 
 /// `mastersos-kiosk exit-host`：读一条消息，是 `exit` 而且结束得了会话（[`terminate_target`]）就先回 `{"ok":true}`
 /// （结束会话之后就回不了了）、写 journald 的「退出」、再结束会话；否则回 `{"ok":false}`。返回回的是不是 true。
-pub fn exit_host(input: &mut dyn Read, output: &mut dyn Write, ctx: &Ctx) -> bool {
+///
+/// `{"cmd":"entry_code"}` asks the root service for the session's kiosk entry code through `ask_entry`
+/// ([`crate::kiosk_entry::request`]) and answers `{"ok":true,"entry_code":"…"}`, or `{"ok":false}` when there is none;
+/// it ends nothing and logs nothing.
+pub fn exit_host(
+    input: &mut dyn Read,
+    output: &mut dyn Write,
+    ctx: &Ctx,
+    ask_entry: &dyn Fn() -> Option<crate::fetch::EntryCode>,
+) -> bool {
     let target = match read_request(input) {
         Request::Exit => terminate_target(ctx),
+        Request::EntryCode => {
+            let frame = match ask_entry() {
+                Some(c) => {
+                    let body =
+                        serde_json::json!({ "ok": true, "entry_code": c.expose() }).to_string();
+                    let mut v = (body.len() as u32).to_le_bytes().to_vec();
+                    v.extend_from_slice(body.as_bytes());
+                    v
+                }
+                None => reply(false),
+            };
+            let ok = frame != reply(false);
+            let _ = output.write_all(&frame).and_then(|()| output.flush());
+            return ok;
+        }
         Request::Invalid => None,
     };
     let ok = target.is_some();
@@ -759,6 +787,7 @@ pub fn main(args: impl Iterator<Item = OsString>) -> ExitCode {
             &mut std::io::stdin().lock(),
             &mut std::io::stdout().lock(),
             &ctx,
+            &|| crate::kiosk_entry::request(Path::new(crate::kiosk_entry::SOCKET_PATH)),
         ),
         Sub::Enter(id) => match enter(&ctx, &id, &mut zenity_confirm, &mut zenity_error) {
             Ok(()) => true,

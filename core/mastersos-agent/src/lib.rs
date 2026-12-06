@@ -16,6 +16,7 @@ pub mod ident;
 pub mod inbox;
 pub mod integrity;
 pub mod jobs;
+pub mod kiosk_entry;
 pub mod kiosk_session;
 pub mod login_queue;
 pub mod luks;

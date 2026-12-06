@@ -819,6 +819,54 @@ impl Fetcher {
         }
     }
 
+    /// `POST /api/device/v1/kiosk-entry` with the device headers and no body
+    /// (docs/specs/2026-12-06-kiosk-entry-code-design.md): `200 {"entry_code"}` is
+    /// [`KioskEntry::Code`], `404 not_available` (this laptop has no kiosk entry, or the server
+    /// refused its credential) [`KioskEntry::NotAvailable`]; anything else is an error. An answer
+    /// that is not exactly `{"entry_code": <43 base64url characters>}` is an error that says
+    /// nothing of the body.
+    pub async fn kiosk_entry(&self, cred: &DeviceCred, lab: bool) -> Result<KioskEntry> {
+        let used = self.current_token();
+        let req = self.device_request(reqwest::Method::POST, "kiosk-entry", cred, &used, lab)?;
+        let resp = self
+            .send(req)
+            .await
+            .map_err(reqwest::Error::without_url)
+            .context("request to kiosk-entry failed")?;
+        self.observe(&resp, &used);
+        match resp.status() {
+            StatusCode::OK => {
+                #[derive(serde::Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Answer {
+                    entry_code: String,
+                }
+                let body = read_capped(resp, MAX_ENTRY_BODY_BYTES)
+                    .await
+                    .map_err(|why| anyhow!("kiosk-entry: {why}"))?;
+                serde_json::from_slice::<Answer>(&body)
+                    .ok()
+                    .and_then(|a| EntryCode::parse(&a.entry_code))
+                    .map(KioskEntry::Code)
+                    .ok_or_else(|| anyhow!("kiosk-entry: the answer is not an entry code"))
+            }
+            StatusCode::NOT_FOUND => {
+                let body = read_error_body(resp).await;
+                if is_not_available(404, &body) {
+                    Ok(KioskEntry::NotAvailable)
+                } else {
+                    Err(ServerRefused {
+                        status: 404,
+                        code: body.map(|b| b.code),
+                    }
+                    .into())
+                }
+            }
+            StatusCode::UNAUTHORIZED => Err(unauthorized_kind(resp).await),
+            _ => Err(refusal(resp).await),
+        }
+    }
+
     /// The device secret travels only over https (`lab` images may use http), same rule as
     /// [`Fetcher::escrow`]. Runs before any request is built.
     fn secret_transport(&self, lab: bool) -> Result<()> {
@@ -1051,6 +1099,44 @@ impl Fetcher {
         }
         Ok(a)
     }
+}
+
+/// The largest `kiosk-entry` answer read (the code and its JSON: under 100 bytes).
+const MAX_ENTRY_BODY_BYTES: usize = 1024;
+
+/// A one-time kiosk entry code: exactly 43 base64url characters (32 random bytes, no padding).
+/// No `Display`, and `Debug` hides it: it goes only to the kiosk session that asked, never to a log.
+#[derive(Clone, PartialEq, Eq)]
+pub struct EntryCode(String);
+
+impl EntryCode {
+    pub const LEN: usize = 43;
+
+    /// `None` unless `s` has the code's exact shape.
+    pub fn parse(s: &str) -> Option<EntryCode> {
+        (s.len() == Self::LEN
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
+        .then(|| EntryCode(s.to_string()))
+    }
+
+    /// The code, for the one place it is handed over.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for EntryCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("EntryCode(<redacted>)")
+    }
+}
+
+/// The answer of [`Fetcher::kiosk_entry`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KioskEntry {
+    Code(EntryCode),
+    NotAvailable,
 }
 
 /// A ticket is shown to the student ("Ticket #1042"): letters, digits, `-` and `_`, at most 32.

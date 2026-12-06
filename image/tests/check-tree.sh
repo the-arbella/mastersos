@@ -3702,4 +3702,47 @@ grep -A1 -E 'gh release create "\$TAG"' "$w/cli-release.yml" | grep -qE -- '--la
 }
 [ "$r" = 0 ] && ok 82 "GitHub's latest release is always a command line release (image releases never take latest)"
 
+# 83. The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): mastersos-kiosk-entry.socket (0666,
+#     Accept=yes, its own 0755 directory, enabled) starts one mastersos-kiosk-entry@.service per connection, which runs
+#     the agent's `kiosk-entry serve` with the connection as stdin, its output in the journal and its session marks in a
+#     preserved runtime directory; the paths are the agent's; main.rs dispatches `kiosk-entry`.
+r=0
+ks=$sd/mastersos-kiosk-entry.socket
+kv=$sd/mastersos-kiosk-entry@.service
+km=$core/mastersos-agent/src/kiosk_entry.rs
+for l in 'ListenStream=/run/mastersos-kiosk-entry/entry.sock' 'SocketMode=0666' 'DirectoryMode=0755' 'Accept=yes' 'WantedBy=sockets.target'; do
+	grep -qxF -- "$l" "$ks" 2>/dev/null || {
+		bad 83 "$ks should have the line: $l"
+		r=1
+	}
+done
+if [ "$(readlink "$sd/sockets.target.wants/mastersos-kiosk-entry.socket" 2>/dev/null)" != ../mastersos-kiosk-entry.socket ]; then
+	bad 83 "$sd/sockets.target.wants/mastersos-kiosk-entry.socket should be a link to ../mastersos-kiosk-entry.socket"
+	r=1
+fi
+for l in 'ExecStart=/usr/bin/mastersos-agent kiosk-entry serve' 'StandardInput=socket' 'StandardOutput=journal' \
+	'RuntimeDirectory=mastersos-kiosk-entry-issued' 'RuntimeDirectoryMode=0700' 'RuntimeDirectoryPreserve=yes' \
+	'ProtectSystem=strict' 'StartLimitIntervalSec=0'; do
+	grep -qxF -- "$l" "$kv" 2>/dev/null || {
+		bad 83 "$kv should have the line: $l"
+		r=1
+	}
+done
+if [ "$(grep -c '^ExecStart=' "$kv" 2>/dev/null)" != 1 ] || grep -qxF '[Install]' "$kv" 2>/dev/null; then
+	bad 83 "$kv should have exactly one ExecStart= and no [Install] (the socket starts it)"
+	r=1
+fi
+for want in 'pub const SOCKET_PATH: &str = "/run/mastersos-kiosk-entry/entry.sock";' \
+	'pub const ISSUED_DIR: &str = "/run/mastersos-kiosk-entry-issued";'; do
+	grep -qxF -- "$want" "$km" || {
+		bad 83 "$km should have: $want"
+		r=1
+	}
+done
+grep -qF 'Some(OsStr::new("kiosk-entry"))' "$core/mastersos-agent/src/main.rs" || {
+	bad 83 "main.rs should dispatch kiosk-entry"
+	r=1
+}
+[ "$r" = 0 ] && ok 83 "kiosk entry code: socket (0666, Accept=yes, enabled) starts kiosk-entry serve per connection; names match the agent"
+
 exit $fail

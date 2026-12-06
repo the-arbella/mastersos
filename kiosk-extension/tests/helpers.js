@@ -28,7 +28,7 @@ export function channels(w) {
     }
     postMessage(data) {
       const o = this.other;
-      if (o && typeof o.onmessage === "function") o.onmessage({ data });
+      if (o && typeof o.onmessage === "function") o.onmessage(new w.MessageEvent("message", { data }));
     }
   }
   class MessageChannel {

@@ -333,3 +333,57 @@ describe("exit from the platform extension", () => {
     expect(chrome.runtime.sendNativeMessage).not.toHaveBeenCalled();
   });
 });
+
+// The kiosk entry code (docs/specs/2026-12-06-kiosk-entry-code-design.md): taken from the platform extension in managed
+// storage only, one native message to the exit host.
+describe("entry code from the platform extension", () => {
+  const CODE = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE";
+  const answered = (sendResponse) => vi.waitFor(() => expect(sendResponse).toHaveBeenCalled(), { timeout: 3000 });
+
+  it("from the id in managed storage: asks the exit host, the code goes back", async () => {
+    const native = vi.fn((host, msg, cb) => cb({ ok: true, entry_code: CODE }));
+    const { chrome, ports, external } = load({ native });
+    const { keep, sendResponse } = external({ cmd: "entry_code" });
+    expect(keep).toBe(true);
+    await answered(sendResponse);
+    expect(native).toHaveBeenCalledWith("org.mastersos.kiosk_exit", { cmd: "entry_code" }, expect.any(Function), chrome);
+    expect(sendResponse).toHaveBeenCalledWith({ ok: true, entry_code: CODE });
+    expect(ports).toHaveLength(0);
+  });
+
+  it("no code, a malformed one or no host: {ok:false}", async () => {
+    for (const reply of [{ ok: false }, { ok: true, entry_code: "x" }, { ok: true }, undefined]) {
+      const { external } = load({ native: (h, m, cb) => cb(reply) });
+      const { sendResponse } = external({ cmd: "entry_code" });
+      await answered(sendResponse);
+      expect(sendResponse).toHaveBeenCalledWith({ ok: false });
+    }
+    const { external } = load({
+      native: (h, m, cb, chrome) => {
+        chrome.runtime.lastError = { message: "Specified native messaging host not found." };
+        cb(undefined);
+        chrome.runtime.lastError = undefined;
+      },
+    });
+    const { sendResponse } = external({ cmd: "entry_code" });
+    await answered(sendResponse);
+    expect(sendResponse).toHaveBeenCalledWith({ ok: false });
+  });
+
+  it("from any other extension, or of another shape: no host", async () => {
+    const native = vi.fn();
+    const { external } = load({ native });
+    const { sendResponse } = external({ cmd: "entry_code" }, { id: "pppppppppppppppppppppppppppppppp" });
+    await answered(sendResponse);
+    expect(sendResponse).toHaveBeenCalledWith({ ok: false });
+    expect(external({ cmd: "entry_code", x: 1 }).keep).toBe(false);
+    expect(native).not.toHaveBeenCalled();
+  });
+
+  it("the content script's own messages cannot ask for a code", () => {
+    const native = vi.fn();
+    const { send } = load({ native });
+    expect(send({ cmd: "entry_code" }).keep).toBe(false);
+    expect(native).not.toHaveBeenCalled();
+  });
+});
