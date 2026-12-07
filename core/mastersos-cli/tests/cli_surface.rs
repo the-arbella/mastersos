@@ -563,3 +563,19 @@ fn hash_password_without_a_terminal_is_a_usage_error() {
     let message = v["error"]["message"].as_str().unwrap();
     assert!(message.contains("--json"), "{message}");
 }
+
+/// `--version` names the source commit (`unknown` in a build without MASTERSOS_SOURCE_COMMIT).
+#[test]
+fn version_names_the_source_commit() {
+    let home = tempfile::tempdir().unwrap();
+    let out = bare(home.path(), &["--version"]);
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!(
+            "mastersos {} (source {})\n",
+            env!("CARGO_PKG_VERSION"),
+            mastersos_bundle::source::SOURCE_COMMIT
+        )
+    );
+}
