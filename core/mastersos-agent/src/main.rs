@@ -13,7 +13,10 @@ use tokio::signal::unix::{signal, SignalKind};
 use tokio_util::sync::CancellationToken;
 
 #[derive(Parser)]
-#[command(name = "mastersos-agent", version)]
+#[command(
+    name = "mastersos-agent",
+    version = mastersos_bundle::source::version(env!("CARGO_PKG_VERSION"))
+)]
 struct Cli {
     /// 状态目录（种子的副本、state.json、当前设置包都在这里；加密的根分区上）。
     #[arg(long, global = true, default_value = "/var/lib/mastersos")]

@@ -20,6 +20,7 @@ pub mod secret_ref;
 pub mod seed;
 pub mod select;
 pub mod sign;
+pub mod source;
 pub mod spec;
 pub mod stamp;
 pub mod status;
