@@ -3745,4 +3745,18 @@ grep -qF 'Some(OsStr::new("kiosk-entry"))' "$core/mastersos-agent/src/main.rs" |
 }
 [ "$r" = 0 ] && ok 83 "kiosk entry code: socket (0666, Accept=yes, enabled) starts kiosk-entry serve per connection; names match the agent"
 
+# 84. Source commit of the linux-bins binaries (2026-12-06): .source-commit is written per build by
+# tools/e2e/stamp-source.sh and never tracked (a tracked one would name an old commit); the build reads it.
+r=0
+if git ls-files --error-unmatch .source-commit >/dev/null 2>&1; then
+	bad 84 ".source-commit is tracked; it is written per build by tools/e2e/stamp-source.sh"
+	r=1
+fi
+# shellcheck disable=SC2016 # the build's text, not an expansion
+grep -qF 'c=$(cat .source-commit) && cd core && MASTERSOS_SOURCE_COMMIT=$c cargo build' .labtest.yml || {
+	bad 84 ".labtest.yml linux-bins should build with MASTERSOS_SOURCE_COMMIT from .source-commit"
+	r=1
+}
+[ "$r" = 0 ] && ok 84 "linux-bins binaries name their source commit; .source-commit is untracked"
+
 exit $fail

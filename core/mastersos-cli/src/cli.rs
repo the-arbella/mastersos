@@ -26,7 +26,7 @@ With --json every command prints one JSON value on stdout; an error is {\"error\
 #[derive(Parser)]
 #[command(
     name = "mastersos",
-    version,
+    version = mastersos_bundle::source::version(env!("CARGO_PKG_VERSION")),
     about = "MastersOS admin command line: edit a school's settings in a local directory (pull, edit manifest.toml, check, diff) and publish them; inspect Devices.",
     after_help = EXIT_CODES
 )]

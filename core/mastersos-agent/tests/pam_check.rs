@@ -207,3 +207,18 @@ fn pam_check_kiosk_prefixed_sso_is_sso() {
     assert_allowed(&login(&d, "kiosk-x@school.ac.th"));
     assert!(assert_denied(&login(&d, "kiosk-x")).contains("不在这台电脑的设置里"));
 }
+
+/// `--version` names the source commit (`unknown` in a build without MASTERSOS_SOURCE_COMMIT).
+#[test]
+fn version_names_the_source_commit() {
+    let o = Command::new(BIN).arg("--version").output().unwrap();
+    assert_eq!(o.status.code(), Some(0), "{o:?}");
+    assert_eq!(
+        String::from_utf8(o.stdout).unwrap(),
+        format!(
+            "mastersos-agent {} (source {})\n",
+            env!("CARGO_PKG_VERSION"),
+            mastersos_bundle::source::SOURCE_COMMIT
+        )
+    );
+}
