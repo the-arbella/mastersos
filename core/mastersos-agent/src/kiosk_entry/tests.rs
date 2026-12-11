@@ -27,8 +27,8 @@ impl Who for Fake {
     fn is_greeter(&self, _: &Peer) -> bool {
         false
     }
-    fn kiosk_record(&self, id: &str) -> Option<(u32, String)> {
-        (id == "campus").then(|| (KIOSK_UID, "kiosk-campus".to_string()))
+    fn kiosk_uid(&self, id: &str) -> Option<u32> {
+        (id == "campus").then_some(KIOSK_UID)
     }
 }
 

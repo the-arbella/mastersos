@@ -28,8 +28,8 @@ const LOGIN1: &str =
 struct FakeWho {
     accounts: BTreeMap<u32, Account>,
     greeters: Vec<u32>,
-    /// The kiosk step's records: id → (uid, name).
-    kiosk: BTreeMap<String, (u32, String)>,
+    /// The kiosk step's records: id → uid.
+    kiosk: BTreeMap<String, u32>,
     /// How many times anyone asked for an account (identify ran).
     lookups: Arc<std::sync::atomic::AtomicUsize>,
 }
@@ -43,8 +43,8 @@ impl Who for FakeWho {
     fn is_greeter(&self, peer: &Peer) -> bool {
         self.greeters.contains(&peer.uid)
     }
-    fn kiosk_record(&self, id: &str) -> Option<(u32, String)> {
-        self.kiosk.get(id).cloned()
+    fn kiosk_uid(&self, id: &str) -> Option<u32> {
+        self.kiosk.get(id).copied()
     }
 }
 
@@ -63,7 +63,7 @@ fn who() -> FakeWho {
             (SSO, acct("ana@school.example", true)),
         ]),
         greeters: vec![GREETER],
-        kiosk: BTreeMap::from([("nwea".to_string(), (KIOSK, "kiosk-nwea".to_string()))]),
+        kiosk: BTreeMap::from([("nwea".to_string(), KIOSK)]),
         lookups: Arc::default(),
     }
 }
@@ -272,11 +272,9 @@ fn greeter_peer_is_none_guest_uid_is_guest() {
         },
     );
     assert_eq!(identify(&peer(KIOSK + 2), &w).session, "desktop");
-    w.kiosk
-        .insert("other".into(), (KIOSK + 3, "kiosk-other".into()));
+    w.kiosk.insert("other".into(), KIOSK + 3);
     assert_eq!(identify(&peer(KIOSK + 2), &w).session, "desktop");
-    w.kiosk
-        .insert("other".into(), (KIOSK + 2, "kiosk-other".into()));
+    w.kiosk.insert("other".into(), KIOSK + 2);
     assert_eq!(identify(&peer(KIOSK + 2), &w).session, "kiosk:other");
     // No passwd entry: local, no name.
     let id = identify(&peer(4321), &w);
@@ -420,16 +418,51 @@ fn system_who_reads_logind_and_authd() {
     assert_eq!(w.account(OTHER), None);
 
     // The kiosk step's record in system-state.json; none (no file) is no record.
-    assert_eq!(w.kiosk_record("nwea"), None);
+    assert_eq!(w.kiosk_uid("nwea"), None);
     let var = root.path().join("var/lib/mastersos-system");
     std::fs::create_dir_all(&var).unwrap();
     std::fs::write(
         var.join("system-state.json"),
-        json!({"kiosk_accounts": {"nwea": {"uid": KIOSK, "name": "kiosk-nwea"}}}).to_string(),
+        json!({"kiosk_accounts": {"nwea": {"uid": KIOSK, "name": "NWEA MAP"}}}).to_string(),
     )
     .unwrap();
-    assert_eq!(w.kiosk_record("nwea"), Some((KIOSK, "kiosk-nwea".into())));
-    assert_eq!(w.kiosk_record("other"), None);
+    assert_eq!(w.kiosk_uid("nwea"), Some(KIOSK));
+    assert_eq!(w.kiosk_uid("other"), None);
+}
+
+/// A kiosk app's account as the kiosk step really leaves it: login name `kiosk-<id>`, and a record whose name is the
+/// app's display name (the GECOS the cleanup restores), not the login name. 2026-12-11 on a lab VM every kiosk app
+/// was refused ("not a kiosk app's account") because the record's name was compared with the login name.
+#[test]
+fn kiosk_account_is_known_by_its_record_uid_not_its_display_name() {
+    let root = tempfile::tempdir().unwrap();
+    let r = Arc::new(FakeRunner::new());
+    let w = SystemWho::new(r.clone(), root.path().to_path_buf());
+    r.respond("getent -s authd passwd 1900", Output::fail(2, ""));
+    r.respond(
+        "getent passwd 1900",
+        Output::ok("kiosk-nwea:x:1900:1900:NWEA MAP:/home/kiosk-nwea:/bin/bash\n"),
+    );
+    r.respond(
+        "loginctl show-user 1900 -p Sessions --value",
+        Output::ok("5\n"),
+    );
+    r.respond(
+        "loginctl show-session 5 -p Class -p User",
+        Output::ok("Class=user\nUser=1900\n"),
+    );
+    let var = root.path().join("var/lib/mastersos-system");
+    std::fs::create_dir_all(&var).unwrap();
+    std::fs::write(
+        var.join("system-state.json"),
+        json!({"kiosk_accounts": {"nwea": {"uid": KIOSK, "name": "NWEA MAP", "initialized": true}}}).to_string(),
+    )
+    .unwrap();
+    let kiosk = Peer {
+        uid: KIOSK,
+        pid: None,
+    };
+    assert_eq!(identify(&kiosk, &w).session, "kiosk:nwea");
 }
 
 /// Review focus 5: three per hour per machine, counted on disk, so a restarted service still refuses the fourth.
