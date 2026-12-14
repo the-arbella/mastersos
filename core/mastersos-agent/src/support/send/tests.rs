@@ -46,7 +46,7 @@ impl Who for Everyone {
     fn is_greeter(&self, _: &Peer) -> bool {
         false
     }
-    fn kiosk_record(&self, _: &str) -> Option<(u32, String)> {
+    fn kiosk_uid(&self, _: &str) -> Option<u32> {
         None
     }
 }

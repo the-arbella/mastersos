@@ -13,7 +13,7 @@
 //! 2. **The guest → `guest`.** uid 1999 ([`GUEST_UID`]), named from passwd (`guest`).
 //! 3. **A locked app (kiosk) → `none`, session `kiosk:<app id>`.** The kiosk step makes one account per app, named
 //!    `kiosk-<id>` with a uid in [`KIOSK_UIDS`] (`system/kiosk.rs`; `kiosk_session.rs` derives the id from the name the
-//!    same way, [`id_from_user`]) and records each one, id → uid and name, in `system-state.json`
+//!    same way, [`id_from_user`]) and records each one, id → uid (and the app's display name, which is not the login name), in `system-state.json`
 //!    ([`SysState::kiosk_accounts`](crate::system::SysState::kiosk_accounts), written before `useradd`). All three must
 //!    hold: a uid in the range with another name, a `kiosk-*` name outside it, or an account the kiosk step has no
 //!    record of (or whose record cannot be read) is not a locked app. Nobody signs in to a kiosk account, so there is no
@@ -61,9 +61,10 @@ pub trait Who: Send + Sync {
     fn account(&self, uid: u32) -> Option<Account>;
     /// The peer is GDM's login screen by its logind session class (rule 1).
     fn is_greeter(&self, peer: &Peer) -> bool;
-    /// The kiosk step's record of the account for app `id`: its (uid, name). `None` when there is none or the state
-    /// cannot be read (rule 3).
-    fn kiosk_record(&self, id: &str) -> Option<(u32, String)>;
+    /// The uid the kiosk step recorded for app `id`'s account. `None` when there is no record or the state cannot be
+    /// read (rule 3). The record's name is the app's display name, not the login name: the name `kiosk-<id>` is
+    /// checked by [`id_from_user`].
+    fn kiosk_uid(&self, id: &str) -> Option<u32>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,7 +104,7 @@ pub fn identify(peer: &Peer, who: &dyn Who) -> Identity {
     if KIOSK_UIDS.contains(&peer.uid) {
         if let Some(a) = &account {
             if let Ok(id) = id_from_user(&a.name) {
-                if who.kiosk_record(&id) == Some((peer.uid, a.name.clone())) {
+                if who.kiosk_uid(&id) == Some(peer.uid) {
                     return nobody(format!("kiosk:{id}"));
                 }
             }
@@ -245,7 +246,7 @@ impl Who for SystemWho {
             .map(|name| Account { name, authd: false })
     }
 
-    fn kiosk_record(&self, id: &str) -> Option<(u32, String)> {
+    fn kiosk_uid(&self, id: &str) -> Option<u32> {
         // One small JSON file, read only for uids in the kiosk range.
         let state = match SysState::peek(&self.sys) {
             Ok(s) => s?,
@@ -254,8 +255,7 @@ impl Who for SystemWho {
                 return None;
             }
         };
-        let a = state.kiosk_accounts.get(id)?;
-        Some((a.uid, a.name.clone()))
+        state.kiosk_accounts.get(id).map(|a| a.uid)
     }
 
     fn is_greeter(&self, peer: &Peer) -> bool {
