@@ -637,11 +637,13 @@ pub fn feature_path(m: &Manifest, feature: &str) -> String {
         FEATURE_KIOSK_PLATFORM
         | FEATURE_KIOSK_INJECT
         | FEATURE_KIOSK_DEVICE_ATTRIBUTES
-        | FEATURE_KIOSK_MANAGED_CONFIG => {
+        | FEATURE_KIOSK_MANAGED_CONFIG
+        | FEATURE_KIOSK_SIGNED_IN => {
             let key = match feature {
                 FEATURE_KIOSK_PLATFORM => "platform",
                 FEATURE_KIOSK_INJECT => "inject",
                 FEATURE_KIOSK_DEVICE_ATTRIBUTES => "device_attributes",
+                FEATURE_KIOSK_SIGNED_IN => "signed_in",
                 _ => "managed_config",
             };
             m.defaults
@@ -658,6 +660,7 @@ pub fn feature_path(m: &Manifest, feature: &str) -> String {
                             FEATURE_KIOSK_PLATFORM => a.platform.is_some(),
                             FEATURE_KIOSK_INJECT => a.inject.is_some(),
                             FEATURE_KIOSK_DEVICE_ATTRIBUTES => a.device_attributes,
+                            FEATURE_KIOSK_SIGNED_IN => a.signed_in,
                             _ => a.managed_config.is_some(),
                         })
                         .map(|(id, _)| format!("{base}.apps.kiosk.{id}.{key}"))
@@ -948,7 +951,9 @@ fn lint_kiosk(v: &View, present: &BTreeSet<String>, out: &mut Vec<Lint>) {
                 .param("app_name", &app.name),
             ));
         }
-        if !app.login_screen && !app.in_session {
+        // A signed_in app is opened from a school account's app grid (kiosk_signed_in_without_sso covers a Config
+        // that has no such account).
+        if !app.login_screen && !app.in_session && !app.signed_in {
             out.push(v.tag(
                 Lint::new(
                     LintLevel::Warning,
@@ -1735,6 +1740,30 @@ fn lint_formats(
             .param("count", s.allowed_domains.len())
             .param("max", checks::MAX_ALLOWED_DOMAINS),
         );
+    }
+    // A signed_in app opens only in a school account's session: a Config without sso has none.
+    let hits = configs
+        .iter()
+        .filter(|(_, e)| {
+            e.apps.kiosk.values().any(|a| a.signed_in)
+                && !e.login_methods.contains(&LoginMethod::Sso)
+        })
+        .map(|(g, _)| (pick(m, g.login_methods.is_some(), g, "login_methods"), *g))
+        .collect();
+    for (path, cs) in group_hits(hits) {
+        out.push(many(
+            Lint::new(
+                LintLevel::Warning,
+                "kiosk_signed_in_without_sso",
+                format!(
+                    "{} has a signed_in kiosk app but no sso login method: the app opens only in a school account's session, so nobody can open it on the Devices that use it; add sso to login_methods.",
+                    subject(&path, &cs)
+                ),
+            )
+            .at(path.clone()),
+            &path,
+            &cs,
+        ));
     }
     if !s.admin_users.is_empty() {
         let hits = configs
@@ -2590,6 +2619,7 @@ scanners = [{ name = "s", uri = "http://x" }, { name = "s", uri = "http://y" }]"
             ("feature_unsupported_in_use", &["feature", "devices"]),
             ("school_id_mismatch", &["expected"]),
             ("kiosk_no_entry", &["config", "group", "app_name"]),
+            ("kiosk_signed_in_without_sso", &["config", "group"]),
             ("kiosk_flatpak_missing", &["config", "group", "app_name"]),
             ("kiosk_user_agent", &["config", "group", "app_name"]),
             ("kiosk_in_session_only", &["config", "group", "app_name"]),
@@ -2644,6 +2674,7 @@ scanners = [{ name = "s", uri = "http://x" }, { name = "s", uri = "http://y" }]"
             ("kiosk_inject_invalid", &["field"]),
             ("kiosk_device_attributes_invalid", &["field"]),
             ("kiosk_managed_config_invalid", &["field"]),
+            ("kiosk_signed_in_invalid", &["field"]),
             ("deb_id_invalid", &["config", "group", "app_id", "field"]),
             ("deb_name_invalid", &["config", "group", "app_id", "field"]),
             ("deb_url_invalid", &["config", "group", "app_id", "field"]),
@@ -2718,6 +2749,11 @@ flatpak = ["libreoffice"]"#,
         );
         let many: String = (0..=MAX).map(|i| kiosk(&format!("a{i}"), NWEA)).collect();
         run("", &many, "\"local\"");
+        run(
+            "",
+            &kiosk("campus", &format!("{NWEA}\nsigned_in = true")),
+            "\"local\"",
+        );
         let ext =
             "[[group.apps.kiosk.x.extensions]]\nid = \"abc\"\nupdate_url = \"https://v.example/u\"";
         for (id, fields) in [
@@ -2728,6 +2764,7 @@ flatpak = ["libreoffice"]"#,
             ("x", format!("{NWEA}\nallow = [\"org\"]")),
             ("x", format!("{NWEA}\nallow = [\"*.org\"]")),
             ("x", "name = \"n\"\nexec = \"/etc/x\"".to_string()),
+            ("x", format!("{NWEA}\nsigned_in = true\npwa = true")),
             ("x", format!("{NWEA}\n{ext}")),
             ("x", format!("{NWEA}\nuser_agent = \"a\\nb\"")),
             ("x", "name = \"\"\nurl = \"https://a.org/\"".to_string()),
@@ -3817,6 +3854,27 @@ reset = { id = "r-2", requested_at = "2026-10-15T00:00:00Z" }
         // 两处都显示：没有提示。
         let g = kiosk("nwea", &format!("{NWEA}\nin_session = true"));
         assert!(lint(&manifest("", &g, "\"local\""), &present()).is_empty());
+    }
+
+    /// A signed_in app opens as a window of a school account's session: a Config without sso has no such session.
+    #[test]
+    fn lint_kiosk_signed_in_without_sso() {
+        let g = kiosk(
+            "campus",
+            "name = \"Campus\"\nurl = \"https://campus.example/\"\nsigned_in = true",
+        );
+        let l = lint(&manifest(OIDC, &g, "\"local\""), &present());
+        assert_eq!(codes(&l), ["kiosk_signed_in_without_sso"], "{l:?}");
+        assert_eq!(l[0].level, LintLevel::Warning);
+        assert_eq!(l[0].params["group"], "teacher");
+        assert_eq!(l[0].path.as_deref(), Some("config.teacher.login_methods"));
+        assert!(lint(&manifest(OIDC, &g, "\"local\", \"sso\""), &present()).is_empty());
+        // not on the login screen and not in_session, yet it has an entry: the app grid of a school account
+        let g = kiosk(
+            "campus",
+            "name = \"Campus\"\nurl = \"https://campus.example/\"\nsigned_in = true\nlogin_screen = false",
+        );
+        assert!(lint(&manifest(OIDC, &g, "\"sso\""), &present()).is_empty());
     }
 
     /// 终审 I2：只在桌面显示的应用没人进得去——从桌面进入回到登录界面，而那里没有它（自动登录还没做，设计 §9.4）。

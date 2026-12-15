@@ -1213,6 +1213,54 @@ fn desktop_writes_in_session_launcher_only_when_enabled() {
     );
 }
 
+/// A `signed_in` app the kiosk step has made gets `mastersos-kiosk-window-<id>.desktop` (`mastersos-kiosk window <id>`)
+/// in the school accounts' own data dir ([`SCHOOL_XDG_DIR`], which only their sessions read), never in [`XDG_DIR`] and
+/// never in the Dock; it goes when the app stops being `signed_in`.
+#[test]
+fn desktop_writes_window_launcher_for_school_accounts_only() {
+    let root = root();
+    let r = MountSim::new(root.path());
+    let bundle = tempfile::tempdir().unwrap();
+    let mut sys = SysState::default();
+    let mut g = grp(Kind::Full, vec![]);
+    g.apps.kiosk.insert(
+        "campus".into(),
+        kiosk_app("name = \"Campus\"\nurl = \"https://campus.example.org/\"\nsigned_in = true\n"),
+    );
+    g.apps.kiosk.insert(
+        "nwea".into(),
+        kiosk_app("name = \"NWEA\"\nurl = \"https://test.mapnwea.org/\"\nin_session = true\n"),
+    );
+    kiosk_launch(root.path(), "campus");
+    kiosk_launch(root.path(), "nwea");
+    let out = run_step(root.path(), &r, &mut sys, &g, bundle.path(), Phase::Full).out;
+    assert_eq!(item(&out, ITEM), &ok(ITEM));
+    let school = root
+        .path()
+        .join("var/lib/mastersos-public/school-xdg/applications");
+    assert_eq!(names(&school), ["mastersos-kiosk-window-campus.desktop"]);
+    let text = fs::read_to_string(school.join("mastersos-kiosk-window-campus.desktop")).unwrap();
+    assert!(text.contains("\nName=Campus\n"), "{text}");
+    assert!(
+        text.contains("\nExec=/usr/bin/mastersos-kiosk window campus\n"),
+        "{text}"
+    );
+    assert_eq!(icon_line(&text), KIOSK_GENERIC_ICON);
+    let apps = xdg(root.path()).join("applications");
+    assert!(
+        names(&apps).iter().all(|n| !n.contains("campus")),
+        "{:?}",
+        names(&apps)
+    );
+    let k = fs::read_to_string(root.path().join(DCONF_DIR).join(DCONF_FILE)).unwrap();
+    assert!(!k.contains("campus"), "{k}");
+    assert_eq!(SCHOOL_XDG_DIR, "/var/lib/mastersos-public/school-xdg");
+
+    g.apps.kiosk.get_mut("campus").unwrap().signed_in = false;
+    run_step(root.path(), &r, &mut sys, &g, bundle.path(), Phase::Full);
+    assert!(names(&school).is_empty(), "{:?}", names(&school));
+}
+
 /// 复审 M7：`kiosk/` 目录根本不存在（kiosk 步骤还没跑过或失败了）：不写启动器、不报错。
 #[test]
 fn kiosk_launcher_skipped_without_kiosk_dir() {

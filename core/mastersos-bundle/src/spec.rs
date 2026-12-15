@@ -158,6 +158,8 @@ pub const ISSUE_CODES: &[&str] = &[
     "kiosk_platform_invalid",
     "kiosk_policy_invalid",
     "kiosk_policy_locked",
+    "kiosk_signed_in_invalid",
+    "kiosk_signed_in_without_sso",
     "kiosk_too_many",
     "kiosk_url_not_https",
     "kiosk_user_agent",

@@ -555,6 +555,8 @@ fn kiosk_users(config: &Config, user_layer: bool) -> Vec<KioskUser> {
         .apps
         .kiosk
         .iter()
+        // a signed_in app opens in the person's own session and has no account
+        .filter(|(_, app)| !app.signed_in)
         .map(|(id, app)| (id, &app.name))
         // `kiosk = true` .deb apps have a kiosk account too, ready or not (deb-apps design §4.7); a clash with a locked
         // app (refused by the lint) lists the account once
@@ -779,6 +781,18 @@ pub fn issuer_url_filter(issuer: &str) -> Option<String> {
         return Some(format!("{scheme}://{host}:{port}"));
     }
     checks::is_dns_name(host).then(|| format!("{scheme}://.{host}:{port}"))
+}
+
+/// The issuer's host as a host-only cookie's `host_key` names it (lowercase, no scheme, port or dot), for an issuer
+/// [`issuer_url_filter`] accepts.
+pub fn issuer_host(issuer: &str) -> Option<String> {
+    issuer_url_filter(issuer)?;
+    Some(
+        reqwest::Url::parse(issuer)
+            .ok()?
+            .host_str()?
+            .to_ascii_lowercase(),
+    )
 }
 
 /// The issuer's origin as Chrome's per-site policies take it (`https://host:port`): this host only, no subdomain. `None`
@@ -3767,6 +3781,14 @@ client_id = "laptops"
                 kiosk_user("kiosk-zz", "App zz"),
             ]
         );
+        // a signed_in app opens in the person's own session: no kiosk account to admit
+        g.apps.kiosk.get_mut("zz").unwrap().signed_in = true;
+        let p = policy_from_bundle(&School::default(), &g, None);
+        assert!(
+            !p.kiosk_users.iter().any(|u| u.user == "kiosk-zz"),
+            "{:?}",
+            p.kiosk_users
+        );
         // 没有锁定应用：空
         assert!(policy_from_bundle(&School::default(), &config(), None)
             .kiosk_users
@@ -3934,6 +3956,26 @@ client_id = "laptops"
             "file:///etc/passwd",
         ] {
             assert_eq!(issuer_url_filter(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn issuer_host_is_what_a_host_only_cookie_names() {
+        for (issuer, want) in [
+            ("https://SSO.school.ac.th/realms/x", "sso.school.ac.th"),
+            ("https://sso.school.ac.th:8443/", "sso.school.ac.th"),
+            ("http://10.0.0.5:5556", "10.0.0.5"),
+        ] {
+            assert_eq!(issuer_host(issuer).as_deref(), Some(want), "{issuer}");
+        }
+        for bad in [
+            "",
+            "sso.school.ac.th",
+            "https://a@evil.org",
+            "https://*.school.ac.th",
+            "ftp://x",
+        ] {
+            assert_eq!(issuer_host(bad), None, "{bad}");
         }
     }
 

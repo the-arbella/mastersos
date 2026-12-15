@@ -34,6 +34,8 @@ const MAX_RESULTS: usize = 200;
 /// `oidc_mastersos_claims`: `mastersos_claims = true` in `[school.oidc]` (the MastersOS issuer profile, same design §5); the login step reads it.
 /// `oidc_card_navigation`: the `login` step writes an open or a listed card policy, and `signin-import` hands over what
 /// that card could reach.
+/// `kiosk_signed_in`: a `signed_in` kiosk app opens from a school account's desktop as a locked window of that session,
+/// signed in as the person (docs/specs/2026-12-14-signed-in-kiosk-window-design.md).
 pub const SUPPORTED_FEATURES: &[&str] = &[
     mastersos_bundle::FEATURE_UPDATE_MIRROR,
     mastersos_bundle::FEATURE_ESCROW_RECIPIENTS,
@@ -55,6 +57,7 @@ pub const SUPPORTED_FEATURES: &[&str] = &[
     mastersos_bundle::FEATURE_OIDC_CARD_NAVIGATION,
     mastersos_bundle::FEATURE_FORMAT_3,
     mastersos_bundle::FEATURE_OIDC_MASTERSOS_CLAIMS,
+    mastersos_bundle::FEATURE_KIOSK_SIGNED_IN,
 ];
 
 /// 机器的硬件与系统身份。
@@ -394,7 +397,8 @@ mod tests {
                 "kiosk_managed_config",
                 "oidc_card_navigation",
                 "format_3",
-                "oidc_mastersos_claims"
+                "oidc_mastersos_claims",
+                "kiosk_signed_in"
             ]
         );
         assert_eq!(r.manifest_features, SUPPORTED_FEATURES);
@@ -421,6 +425,7 @@ mod tests {
             mastersos_bundle::FEATURE_OIDC_CARD_NAVIGATION,
             mastersos_bundle::FEATURE_FORMAT_3,
             mastersos_bundle::FEATURE_OIDC_MASTERSOS_CLAIMS,
+            mastersos_bundle::FEATURE_KIOSK_SIGNED_IN,
         ];
         assert!(SUPPORTED_FEATURES.iter().all(|f| all.contains(f)));
     }

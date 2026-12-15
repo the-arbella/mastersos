@@ -2114,8 +2114,19 @@ jq -e '.parentMode == "user" and .enabledExtensions == ["ubuntu-appindicators@ub
 	bad 47 "$gs/modes/mastersos.json should have parentMode user and enable exactly ubuntu-appindicators@ubuntu.com and mastersos-managed@mastersos.org"
 	r=1
 }
+# gnome-session 50 starts the desktop's shell as org.gnome.Shell@user.service (gnome.session.conf), whose ExecStart is
+# --mode=%i: only this drop-in puts the shell in the mode mastersos; GNOME_SHELL_SESSION_MODE is not read (VM 123, 2026-12-15).
+udropin=$ex/usr/lib/systemd/user/org.gnome.Shell@user.service.d/50-mastersos-mode.conf
+grep -qxF 'ExecStart=' "$udropin" 2>/dev/null && grep -qxF 'ExecStart=/usr/bin/gnome-shell --mode=mastersos' "$udropin" 2>/dev/null || {
+	bad 47 "$udropin should reset ExecStart and run gnome-shell --mode=mastersos"
+	r=1
+}
 msess=$ex/usr/share/wayland-sessions/mastersos.desktop
-for l in 'Exec=env GNOME_SHELL_SESSION_MODE=mastersos gnome-session --session=gnome' 'DesktopNames=MastersOS;GNOME;' 'TryExec=gnome-session'; do
+if grep -qF 'GNOME_SHELL_SESSION_MODE' "$msess" 2>/dev/null; then
+	bad 47 "$msess should not set GNOME_SHELL_SESSION_MODE (gnome-session 50 does not read it; the drop-in sets the mode)"
+	r=1
+fi
+for l in 'Exec=gnome-session --session=gnome' 'DesktopNames=MastersOS;GNOME;' 'TryExec=gnome-session'; do
 	grep -qxF -- "$l" "$msess" 2>/dev/null || {
 		bad 47 "$msess should have the line: $l"
 		r=1
@@ -2133,7 +2144,7 @@ if ! grep -qF 'for t in standard administrator; do' "$rel/mkosi.postinst.chroot"
 	bad 47 "mkosi.postinst.chroot should name the mastersos session in both AccountsService user templates (GDM's fallback is the login screen's own session)"
 	r=1
 fi
-[ "$r" = 0 ] && ok 47 "gnome-shell extensions: both in /usr (uuid = directory, shell-version 50), greeter mode mastersos-gdm with drop-in, desktop session mastersos with mode mastersos.json, no other sessions"
+[ "$r" = 0 ] && ok 47 "gnome-shell extensions: both in /usr (uuid = directory, shell-version 50), greeter mode mastersos-gdm with drop-in, desktop session mastersos with mode mastersos.json through its drop-in, no other sessions"
 
 # 48. AppArmor waits for /etc (device trial 2026-10-31): /etc/apparmor.d is a tmpfiles symlink into the factory tree, so apparmor.service
 #     must be ordered after systemd-tmpfiles-setup.service — otherwise the first boot loads no profile and the userns restriction kills
@@ -3715,5 +3726,47 @@ grep -qF 'c=$(cat .source-commit) && cd core && MASTERSOS_SOURCE_COMMIT=$c cargo
 	r=1
 }
 [ "$r" = 0 ] && ok 84 "linux-bins binaries name their source commit; .source-commit is untracked"
+
+# 85. The signed-in kiosk window (docs/specs/2026-12-14-signed-in-kiosk-window-design.md): mastersos-kiosk-window.socket
+#     (0666, Accept=yes: one serve per connection, the peer's uid read from the connection) is enabled and starts
+#     mastersos-kiosk-window@.service, which runs the agent's `kiosk-window serve` with the connection as stdin and its own
+#     output in the journal; the socket path is the agent's, in its own 0755 directory; main.rs dispatches kiosk-window.
+r=0
+kw=$sd/mastersos-kiosk-window.socket
+kv=$sd/mastersos-kiosk-window@.service
+for l in 'ListenStream=/run/mastersos-kiosk-window/open.sock' 'SocketMode=0666' 'DirectoryMode=0755' 'Accept=yes' 'WantedBy=sockets.target'; do
+	grep -qxF -- "$l" "$kw" 2>/dev/null || {
+		bad 85 "$kw should have the line: $l"
+		r=1
+	}
+done
+if [ "$(readlink "$sd/sockets.target.wants/mastersos-kiosk-window.socket" 2>/dev/null)" != ../mastersos-kiosk-window.socket ]; then
+	bad 85 "$sd/sockets.target.wants/mastersos-kiosk-window.socket should be a link to ../mastersos-kiosk-window.socket"
+	r=1
+fi
+for l in 'ExecStart=/usr/bin/mastersos-agent kiosk-window serve' 'StandardInput=socket' 'StandardOutput=journal' \
+	'StandardError=journal' 'ProtectSystem=strict' 'NoNewPrivileges=yes'; do
+	grep -qxF -- "$l" "$kv" 2>/dev/null || {
+		bad 85 "$kv should have the line: $l"
+		r=1
+	}
+done
+if [ "$(grep -c '^ExecStart=' "$kv" 2>/dev/null)" != 1 ] || grep -qxF '[Install]' "$kv" 2>/dev/null; then
+	bad 85 "$kv should have exactly one ExecStart= and no [Install] (the socket starts it)"
+	r=1
+fi
+grep -qxF 'pub const SOCKET: &str = "/run/mastersos-kiosk-window/open.sock";' "$core/mastersos-agent/src/kiosk_window.rs" || {
+	bad 85 "kiosk_window.rs should name the socket /run/mastersos-kiosk-window/open.sock"
+	r=1
+}
+grep -qF 'Some(OsStr::new("kiosk-window"))' "$core/mastersos-agent/src/main.rs" || {
+	bad 85 "main.rs should dispatch kiosk-window"
+	r=1
+}
+grep -qxF '      - run: bash image/tests/window-lock-model-test.sh' .github/workflows/mastersos.yml || {
+	bad 85 ".github/workflows/mastersos.yml should run image/tests/window-lock-model-test.sh (the shell lock's logic)"
+	r=1
+}
+[ "$r" = 0 ] && ok 85 "signed-in kiosk window: socket (0666, Accept=yes, enabled) starts kiosk-window serve per connection; names match the agent; the lock logic runs in CI"
 
 exit $fail

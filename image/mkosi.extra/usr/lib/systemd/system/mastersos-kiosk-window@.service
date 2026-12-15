@@ -1,0 +1,41 @@
+# One request for a signed-in kiosk window (core/mastersos-agent/src/kiosk_window.rs): checks the peer and the app, then
+# starts or finds mastersos-kiosk-window-<id>-<uid>.service through systemd-run, and answers one line.
+[Unit]
+Description=MastersOS: signed-in kiosk window request
+Documentation=file:/usr/bin/mastersos-agent
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/bin/mastersos-agent kiosk-window serve
+StandardInput=socket
+# StandardOutput would follow StandardInput onto the connection otherwise
+StandardOutput=journal
+StandardError=journal
+# a stopping window is waited for 10 s at most
+TimeoutStartSec=30
+RuntimeMaxSec=30
+
+# It parses what any local user sends. It writes nothing; it reads passwd entries (getent), logind sessions (loginctl),
+# /var/lib/mastersos-public and the names in /run/user/<uid> (another user's 0700 directory: CAP_DAC_READ_SEARCH), and
+# asks systemd to start the window unit (systemd-run over /run).
+ProtectSystem=strict
+# read-only, not yes: yes hides /run/user too
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH

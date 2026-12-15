@@ -47,7 +47,10 @@ David 裁定：不做对照测试，直接换回上游 GNOME 会话，凭判断�
 ### 会话
 
 - 新增 `/usr/share/wayland-sessions/mastersos.desktop`：
-  `Exec=env GNOME_SHELL_SESSION_MODE=mastersos gnome-session --session=gnome`，`DesktopNames=MastersOS;GNOME;`。
+  `Exec=gnome-session --session=gnome`，`DesktopNames=MastersOS;GNOME;`。
+  - The shell's mode comes from the drop-in `/usr/lib/systemd/user/org.gnome.Shell@user.service.d/50-mastersos-mode.conf`
+    (`--mode=mastersos`): gnome-session 50 starts the shell as `org.gnome.Shell@user.service` and does not read
+    `GNOME_SHELL_SESSION_MODE` (measured 2026-12-15 on image 20261211.4; until then the mode's extensions never loaded).
   - `XDG_SESSION_DESKTOP=mastersos`，`XDG_CURRENT_DESKTOP=MastersOS:GNOME`（仍含 `GNOME`，按 GNOME 判断的应用不受影响）。
   - `--session=gnome` 让 systemd 用户实例走 `gnome-session@gnome.target`，现有的 `gnome-session@gnome.target.d/` 三个
     drop-in（browser-wait、signin-import、update-reminder）照用。

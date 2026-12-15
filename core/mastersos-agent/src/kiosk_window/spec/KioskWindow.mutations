@@ -1,0 +1,121 @@
+# Mutations for mutate.py (formal-verify). Each is a plausible bug in the window's design or its code to come, and
+# names the one check that must fail on it.
+
+mutation the cookies are read from the store the request's bytes name, not the peer's own home
+detects Identity
+only base
+- StoreRead(u) == store[u.user]
++ StoreRead(u) == store[u.claim]
+
+mutation prepare copies every person's store (another home, or a domain cookie of another person)
+detects Identity
+only base
+- StoreRead(u) == store[u.user]
++ StoreRead(u) == UNION {store[q] : q \in People}
+
+mutation cf09420b: the person's home is found by display name, not by the recorded uid
+detects Identity
+only names
+- StoreRead(u) == store[u.user]
++ StoreRead(u) == store[CHOOSE q \in People : Name(q) = Name(u.user)]
+
+mutation the unit has no BindsTo: a window being prepared outlives the logout
+detects NoWindowWithoutItsSession
+only base
+- UnitBinding == "session"          \* BindsTo=session-<id>.scope (not user@<uid>.service)
++ UnitBinding == "none"
+
+mutation BindsTo=user@<uid>.service, the design before fact 13: the unit lives into the next session
+detects NoWindowWithoutItsSession
+only relogin logins=2
+- UnitBinding == "session"          \* BindsTo=session-<id>.scope (not user@<uid>.service)
++ UnitBinding == "user"
+
+mutation the unit gets the session bus (the design before fact 11): Chrome leaves the cgroup and the lock lets go
+detects LockIsTheWindow
+only base
+- UnitHasBus == FALSE               \* no DBUS_SESSION_BUS_ADDRESS in the unit (fact 11)
++ UnitHasBus == TRUE
+
+mutation the shell knows the kiosk window by an app id that any program can set
+detects LockIsTheWindow
+only base
+- Identified(p) == KioskWindowIn(p)
++ Identified(p) == KioskWindowIn(p) \/ fake[p]
+
+mutation the exit host keeps today's terminate_target: exit ends the person's session
+detects ExitIsLocal
+only base
+- ExitEnds(u) == IF u.cg = "unit" THEN "window" ELSE "session"
++ ExitEnds(u) == "session"
+
+mutation the unit is named per request (systemd-run's own name): a second request opens a second window
+detects OneWindow
+only req=2
+- UnitName(p, k) == p               \* mastersos-kiosk-window-<id>-<uid>: one name per person and app
++ UnitName(p, k) == <<p, k>>
+
+mutation the shell does not handle the window's end: the lock stays after the window has gone
+detects LockLetsGo
+only live base
+-   /\ Touch(u.user)
+-   /\ IF how = "exit" /\ ExitEnds(u) = "session" /\ OnSeat(u.user)
++   /\ UNCHANGED pending
++   /\ IF how = "exit" /\ ExitEnds(u) = "session" /\ OnSeat(u.user)
+
+mutation the shell never handles a new window: a shown window never gets the lock
+detects ShownGetsLock
+only live base
+- /\ lock' = [lock EXCEPT ![p] = Identified(p)]
++ /\ lock' = [lock EXCEPT ![p] = lock[p] /\ Identified(p)]
+
+mutation serve starts a unit for a session that has ended since the check
+detects NoWindowWithoutItsSession
+only base
+- /\ (UnitBinding = "session" => (Live /\ sid = r.sess))
++ /\ TRUE
+
+mutation a request is never served twice at once
+detects reach:TwoRequestsInFlight
+- /\ (OnSeat(p) \/ umgr[p]) /\ nreq < MaxReq
++ /\ (OnSeat(p) \/ umgr[p]) /\ nreq < MaxReq /\ reqs = {}
+
+mutation the user manager stops in the step that removes the session (no delay, unlike W4)
+detects reach:ManagerOutlivesSession
+-   /\ UNCHANGED <<sid, umgr, logins, store, nreq, reqs, ended>>
++   /\ umgr' = [q \in People |-> umgr[q] /\ q # seat]
++   /\ UNCHANGED <<sid, logins, store, nreq, reqs, ended>>
+
+mutation a login is counted twice
+detects TypeOK
+only base
+- /\ logins' = [logins EXCEPT ![p] = @ + 1]
++ /\ logins' = [logins EXCEPT ![p] = @ + 2]
+
+mutation the unit runs as the uid the request's bytes name, not the peer's (the design's first listed mutation)
+detects Identity
+only base
+- UnitUser(r) == r.who              \* the peer's uid from SO_PEERCRED; whatever the request's bytes claim is ignored
++ UnitUser(r) == r.claim
+
+mutation the unit gets the session bus: Chrome leaves the cgroup and Exit ends the whole session
+detects ExitIsLocal
+only base
+- UnitHasBus == FALSE               \* no DBUS_SESSION_BUS_ADDRESS in the unit (fact 11)
++ UnitHasBus == TRUE
+
+mutation a process that outlives its person's session is never modelled
+detects reach:LingeringRequest
+- /\ (OnSeat(p) \/ umgr[p]) /\ nreq < MaxReq
++ /\ OnSeat(p) /\ nreq < MaxReq
+
+mutation serve answers "open" to every refusal of systemd-run (fact 16: a stopping unit is refused too)
+detects OpenMeansAWindow
+only relogin logins=2
+- ServeAnswersOpen(u) == u.st # "stopping"
++ ServeAnswersOpen(u) == TRUE
+
+mutation a stopped unit goes at once (no stop job), so a request never meets a stopping unit
+detects reach:RequestMeetsStopping
+- Stopping(u) == [u EXCEPT !.st = "stopping"]
++ Stopping(u) == [u EXCEPT !.st = "preparing", !.ck = {}]

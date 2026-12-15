@@ -21,6 +21,10 @@
 //! `login` 步骤排在前面、已经把它从登录策略的名单里拿掉了，`ephemeral-cleanup` 单元不再认它），最后删 AccountsService
 //! 的记录、`PUBLIC_DIR/<id>` 与 drop-in。账号的 uid 与名字记在 [`super::SysState::kiosk_accounts`]，删的时候靠它。
 //!
+//! A `signed_in` app (design docs/specs/2026-12-14-signed-in-kiosk-window-design.md) gets only `PUBLIC_DIR/<id>/`, without
+//! `accountsservice`: it opens as a window of the person's own session, so it has no account, record, drop-in or
+//! `namespace.conf` line. An app that turns `signed_in` loses its account as if removed and keeps its directory.
+//!
 //! 网页 / PWA 应用的策略要考试扩展的 id 与更新地址：镜像的 [`EXAM_EXT_FILE`]（裁定 R1），读不到或不合规时这些应用
 //! 跳过、回报失败，本地程序不受影响。校验不过的应用（[`kiosk::check`]）同样跳过、回报失败；它已有的账号与文件原样
 //! 留着（上一次的配置），不删。
@@ -96,6 +100,14 @@ pub struct Launch {
     /// docs/specs/2026-11-06-kiosk-platform-inject-design.md §3.3); absent for every other app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<String>,
+    /// The app opens as a window of a school account's session (`signed_in = true`): `mastersos-kiosk-window` serves
+    /// only such an app, and it has no kiosk account.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub signed_in: bool,
+    /// A `signed_in` app's issuer host (`school.oidc.issuer`'s, as a host-only cookie's `host_key` names it): the
+    /// window's profile gets the person's cookies of this host alone (`kiosk-window` prepare). Absent for every other app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub issuer_host: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +186,7 @@ pub fn deb_kiosk_apps(
                 exec: Some(ready.unwrap_or_else(|| DEB_NOT_READY_EXEC.into())),
                 android: None,
                 in_session: false,
+                signed_in: false,
             };
             (id.clone(), k)
         })
@@ -240,6 +253,8 @@ pub fn launch_of(id: &str, app: &KioskApp) -> Result<Launch, KioskError> {
         kind,
         user_agent: app.user_agent.clone(),
         start: None,
+        signed_in: app.signed_in,
+        issuer_host: None,
     })
 }
 
@@ -343,6 +358,13 @@ fn plan(
     let root = paths.root.as_path();
     kiosk::check(id, app).map_err(|e| e.message)?;
     let mut launch = launch_of(id, app).map_err(|e| e.message)?;
+    if app.signed_in {
+        launch.issuer_host = ctx
+            .school
+            .oidc
+            .as_ref()
+            .and_then(|o| super::login::issuer_host(&o.issuer));
+    }
     let mut platform = None;
     // 本地程序也有一份禁止一切的策略（终审 I1：程序里的链接会起 Chrome），但用不到考试扩展：不读 kiosk-ext.json，
     // 镜像里没有它时本地程序照样建（传进去的占位 id 不合规，不会与 extensions 里的撞上）
@@ -413,6 +435,9 @@ fn run(ctx: &ApplyContext, env: &mut Env) -> Vec<ItemResult> {
         Err(e) => return vec![failed(ITEM, format!("open /{PUBLIC_DIR}: {e:#}"))],
     };
     let apps = &wanted_apps(ctx.config, env.paths, ctx.user_layer().is_some());
+    // A signed_in app opens in the person's own session (design docs/specs/2026-12-14-signed-in-kiosk-window-design.md):
+    // its files as for any kiosk app, and no account.
+    let has_account = |id: &String| apps.get(id).is_some_and(|a| !a.signed_in);
     let mut icon_failed = std::mem::take(&mut env.sys.kiosk_icon_failures);
     let mut round = Round {
         base,
@@ -441,7 +466,12 @@ fn run(ctx: &ApplyContext, env: &mut Env) -> Vec<ItemResult> {
                 continue;
             }
         };
-        match ensure(ctx, env, &mut round, id, app, &planned) {
+        let done = if app.signed_in {
+            ensure_window(ctx, &mut round, id, app, &planned)
+        } else {
+            ensure(ctx, env, &mut round, id, app, &planned)
+        };
+        match done {
             Ok(detail) => out.push(ItemResult {
                 item,
                 ok: true,
@@ -456,7 +486,7 @@ fn run(ctx: &ApplyContext, env: &mut Env) -> Vec<ItemResult> {
         .sys
         .kiosk_accounts
         .keys()
-        .filter(|id| apps.contains_key(*id))
+        .filter(|id| has_account(id))
         .map(|id| kiosk::account_name(id))
         .collect();
     if let Err(e) = write_namespace(&env.paths.root, &users) {
@@ -468,11 +498,12 @@ fn run(ctx: &ApplyContext, env: &mut Env) -> Vec<ItemResult> {
         .sys
         .kiosk_accounts
         .iter()
-        .filter(|(id, _)| !apps.contains_key(*id))
+        .filter(|(id, _)| !has_account(id))
         .map(|(id, s)| (id.clone(), s.clone()))
         .collect();
     for (id, st) in gone {
-        match remove(env, &mut round, &id, &st) {
+        // an app that turned signed_in keeps the files step 1 just wrote
+        match remove(env, &mut round, &id, &st, apps.contains_key(&id)) {
             Ok(()) => {
                 env.sys.kiosk_accounts.remove(&id);
             }
@@ -488,7 +519,7 @@ fn run(ctx: &ApplyContext, env: &mut Env) -> Vec<ItemResult> {
     // 状态这一轮没读出来时不扫：不在状态里的不等于不是我们的
     if env.sys.load_failed {
         log::warn!("system-state.json could not be read this round; not cleaning up kiosk directories and drop-ins missing from the state");
-    } else if let Err(e) = sweep(env, &mut round) {
+    } else if let Err(e) = sweep(env, &mut round, apps) {
         errs.push(format!("clean up unused directories and drop-ins: {e:#}"));
     }
 
@@ -507,12 +538,7 @@ fn run(ctx: &ApplyContext, env: &mut Env) -> Vec<ItemResult> {
     }
     // 开机：断电时可能有人在锁定会话里，每个账号都清理一次（第一位进来的人拿到新的 tmpfs）
     if ctx.phase == Phase::Boot {
-        for id in env
-            .sys
-            .kiosk_accounts
-            .keys()
-            .filter(|id| apps.contains_key(*id))
-        {
+        for id in env.sys.kiosk_accounts.keys().filter(|id| has_account(id)) {
             round.kicks.insert(format!(
                 "mastersos-ephemeral-cleanup@{}.service",
                 kiosk::account_name(id)
@@ -590,29 +616,7 @@ fn ensure(
         })?,
     };
 
-    // 策略源与启动描述；平台扩展在它们之前（策略与起始页都指着它）
-    let dir = sub_dir(&round.base, id)?;
-    match &planned.platform {
-        Some(p) => platform_ext::place(&dir, p).context("write the platform extension")?,
-        None => platform_ext::unplace(&dir).context("remove the platform extension")?,
-    }
-    safefs::write_at(
-        &dir,
-        LAUNCH_FILE,
-        &serde_json::to_vec_pretty(&planned.launch)?,
-        0o644,
-    )
-    .context("write launch.json")?;
-    // 每种应用都有（终审 I1）：namespace.init 把它拷进会话的托管策略目录
-    let pd = sub_dir(&dir, POLICIES_DIR)?;
-    safefs::write_at(
-        &pd,
-        POLICY_FILE,
-        &serde_json::to_vec_pretty(&planned.policy)?,
-        0o644,
-    )
-    .context("write the Chrome policy")?;
-    let (has_icon, detail) = place_icon(ctx, &dir, app, &mut round.icons);
+    let (dir, has_icon, detail) = write_files(ctx, round, id, app, planned)?;
 
     // AccountsService 的记录与模板（先于 useradd：accounts-daemon 看到新账号时就读得到）、drop-in
     let icon = has_icon.then(|| format!("/{PUBLIC_DIR}/{id}/{ICON_FILE}"));
@@ -696,6 +700,56 @@ fn ensure(
         round.init.insert(unit, id.to_string());
     }
     Ok(detail)
+}
+
+/// A signed_in app: its files as for any kiosk app (the desktop launcher shows its icon, the window unit binds its
+/// policy directory), and no AccountsService template, which only a kiosk account uses.
+fn ensure_window(
+    ctx: &ApplyContext,
+    round: &mut Round,
+    id: &str,
+    app: &KioskApp,
+    planned: &Planned,
+) -> Result<Option<String>> {
+    let (dir, _, detail) = write_files(ctx, round, id, app, planned)?;
+    safefs::remove_at(&dir, ACCOUNTS_TEMPLATE)
+        .context("remove the AccountsService record template")?;
+    Ok(detail)
+}
+
+/// `PUBLIC_DIR/<id>`: the platform extension, `launch.json`, the Chrome policy and the icon. Returns the directory,
+/// whether there is an icon, and what to report when there is none.
+fn write_files(
+    ctx: &ApplyContext,
+    round: &mut Round,
+    id: &str,
+    app: &KioskApp,
+    planned: &Planned,
+) -> Result<(OwnedFd, bool, Option<String>)> {
+    // 策略源与启动描述；平台扩展在它们之前（策略与起始页都指着它）
+    let dir = sub_dir(&round.base, id)?;
+    match &planned.platform {
+        Some(p) => platform_ext::place(&dir, p).context("write the platform extension")?,
+        None => platform_ext::unplace(&dir).context("remove the platform extension")?,
+    }
+    safefs::write_at(
+        &dir,
+        LAUNCH_FILE,
+        &serde_json::to_vec_pretty(&planned.launch)?,
+        0o644,
+    )
+    .context("write launch.json")?;
+    // 每种应用都有（终审 I1）：namespace.init 把它拷进会话的托管策略目录
+    let pd = sub_dir(&dir, POLICIES_DIR)?;
+    safefs::write_at(
+        &pd,
+        POLICY_FILE,
+        &serde_json::to_vec_pretty(&planned.policy)?,
+        0o644,
+    )
+    .context("write the Chrome policy")?;
+    let (has_icon, detail) = place_icon(ctx, &dir, app, &mut round.icons);
+    Ok((dir, has_icon, detail))
 }
 
 /// 放好图标缓存 `icon`：返回有没有图标，以及用不上时给回报的话。用不上时删掉旧的缓存（用通用的头像）。
@@ -831,7 +885,13 @@ fn write_namespace(root: &Path, users: &[String]) -> Result<()> {
 
 /// 删掉清单里没有了的应用 `id`（账号 `kiosk-<id>`、uid 与名字取自状态）。顺序见模块文档：会话结束、slice 停下之后才
 /// userdel 与清理，清理在本进程里跑（登录策略已经没有它，`ephemeral-cleanup` 单元不认）。
-fn remove(env: &mut Env, round: &mut Round, id: &str, st: &KioskAccountState) -> Result<()> {
+fn remove(
+    env: &mut Env,
+    round: &mut Round,
+    id: &str,
+    st: &KioskAccountState,
+    keep_files: bool,
+) -> Result<()> {
     let r = env.runner;
     let user = kiosk::account_name(id);
     let acct = ephemeral::kiosk(id, st.uid, &st.name);
@@ -867,21 +927,25 @@ fn remove(env: &mut Env, round: &mut Round, id: &str, st: &KioskAccountState) ->
     // 账号已不在：清理只卸掉家目录、清 /tmp 等处属于这个 uid 的东西、删按名字留下的与标记，不挂、不写标记
     cleanup(&eenv).context("cleanup")?;
     remove_named(&eenv, ACCOUNTS_DIR, &user)?;
-    safefs::remove_tree_at(&round.base, id)?;
     round.units_changed |= remove_dropin(&env.paths.root, st.uid)?;
-    platform_ext::remove_keys_except(&env.paths.var_dir, &|k| k != id)?;
+    if !keep_files {
+        safefs::remove_tree_at(&round.base, id)?;
+        platform_ext::remove_keys_except(&env.paths.var_dir, &|k| k != id)?;
+    }
     Ok(())
 }
 
 /// 不在状态里的 `PUBLIC_DIR/<id>` 与 1900–1989 的 drop-in（状态丢过、或写到一半失败）：删掉。
-fn sweep(env: &mut Env, round: &mut Round) -> Result<()> {
+fn sweep(env: &mut Env, round: &mut Round, apps: &BTreeMap<String, KioskApp>) -> Result<()> {
     let keep: &BTreeMap<String, KioskAccountState> = &env.sys.kiosk_accounts;
+    // a signed_in app has files and no account
+    let used = |id: &str| keep.contains_key(id) || apps.get(id).is_some_and(|a| a.signed_in);
     for name in safefs::list_at(&round.base)? {
-        if !keep.contains_key(&name) {
+        if !used(&name) {
             safefs::remove_tree_at(&round.base, &name)?;
         }
     }
-    platform_ext::remove_keys_except(&env.paths.var_dir, &|k| keep.contains_key(k))?;
+    platform_ext::remove_keys_except(&env.paths.var_dir, &|k| used(k))?;
     let uids: BTreeSet<u32> = keep.values().map(|s| s.uid).collect();
     let units = match safefs::open_dir(&env.paths.root, Path::new(UNIT_DIR), false) {
         Ok(d) => d,

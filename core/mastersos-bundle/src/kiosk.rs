@@ -478,6 +478,18 @@ pub fn check(id: &str, app: &KioskApp) -> Result<(), KioskError> {
             "device_attributes is only for web apps (url) without pwa = true".into(),
         );
     }
+    if app.signed_in {
+        let why = if !web_only {
+            Some("signed_in is only for web apps (url) without pwa = true")
+        } else if app.in_session {
+            Some("signed_in and in_session cannot both be set: a signed_in app opens as a window of the person's session, in_session ends the session (remove in_session)")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            return fail("kiosk_signed_in_invalid", "signed_in", why.into());
+        }
+    }
     if let Some(f) = &app.managed_config {
         if !web_only {
             return fail(
@@ -623,7 +635,9 @@ pub fn chrome_policy(
         ("BrowserSignin", json!(0)),
         ("SyncDisabled", json!(true)),
         ("DownloadRestrictions", json!(3)),
-        ("AllowFileSelectionDialogs", json!(false)),
+        // A signed_in app is a window of the person's own session: the person's own files may be chosen (rule 5 of
+        // docs/specs/2026-12-14-signed-in-kiosk-window-design.md); a login-screen kiosk app chooses none.
+        ("AllowFileSelectionDialogs", json!(app.signed_in)),
         ("PasswordManagerEnabled", json!(false)),
         ("AutofillAddressEnabled", json!(false)),
         ("AutofillCreditCardEnabled", json!(false)),
@@ -1962,6 +1976,64 @@ url = "https://test.mapnwea.org/"
             ("kiosk_device_attributes_invalid", "device_attributes")
         );
         assert_eq!(code(check("x", &calc("false"))), "ok");
+    }
+
+    #[test]
+    fn signed_in_rules() {
+        assert!(!web("").signed_in);
+        assert_eq!(code(check("x", &web("signed_in = true"))), "ok");
+        assert_eq!(
+            code(check("x", &web("signed_in = false\npwa = true"))),
+            "ok"
+        );
+        let field = |r: Result<(), KioskError>| r.err().map(|e| (e.code, e.field));
+        let bad = Some(("kiosk_signed_in_invalid", "signed_in"));
+        // only a web app without pwa: a PWA or a local program cannot be opened as the person's window
+        assert_eq!(field(check("x", &web("signed_in = true\npwa = true"))), bad);
+        let calc = app("name = \"Calc\"\nexec = \"/usr/bin/gnome-calculator\"\nsigned_in = true");
+        assert_eq!(field(check("x", &calc)), bad);
+        // in_session means "end this session and enter from the login screen": nothing for a window of the session
+        assert_eq!(
+            field(check("x", &web("signed_in = true\nin_session = true"))),
+            bad
+        );
+        // login_screen does not apply (the app is never on the login screen); its default is fine
+        assert_eq!(
+            code(check("x", &web("signed_in = true\nlogin_screen = false"))),
+            "ok"
+        );
+    }
+
+    /// Signed-in kiosk window design, rule 5 and acceptance 3: the window is a focus mode in the person's own session, so
+    /// an `<input type=file>` opens the person's own files; everything else of the kiosk policy stays (downloads too).
+    #[test]
+    fn signed_in_app_keeps_file_selection() {
+        assert_eq!(
+            policy(&web("signed_in = true"))["AllowFileSelectionDialogs"],
+            true
+        );
+        assert_eq!(policy(&web("signed_in = true"))["DownloadRestrictions"], 3);
+        assert_eq!(policy(&web(""))["AllowFileSelectionDialogs"], false);
+    }
+
+    #[test]
+    fn signed_in_is_a_feature_and_round_trips() {
+        use crate::FEATURE_KIOSK_SIGNED_IN;
+        let used = |extra: &str| {
+            features_used(&parse(&format!(
+                "[group.apps.kiosk.x]\nname = \"X\"\nurl = \"https://x.example/\"\n{extra}"
+            )))
+        };
+        assert!(used("signed_in = true").contains(&FEATURE_KIOSK_SIGNED_IN));
+        assert_eq!(used("signed_in = false"), [FEATURE_KIOSK]);
+        assert_eq!(FEATURE_KIOSK_SIGNED_IN, "kiosk_signed_in");
+        let a = web("signed_in = true");
+        let back: KioskApp = toml::from_str(&toml::to_string(&a).unwrap()).unwrap();
+        assert_eq!(back, a);
+        assert!(
+            !toml::to_string(&web("")).unwrap().contains("signed_in"),
+            "the default is not written"
+        );
     }
 
     #[test]

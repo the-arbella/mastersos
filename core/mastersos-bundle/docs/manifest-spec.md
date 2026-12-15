@@ -1452,6 +1452,7 @@ Write exactly one of `url` (a web page or PWA) and `exec` (a local program).
 | `android` | any | reserved | — | — | Android apps are not supported; writing it is `kiosk_launch_invalid`. |
 | `login_screen` | boolean | `true` | `true`, `false` | `login_screen = true` | Listed on the login screen, where the app is started. |
 | `in_session` | boolean | `false` | `true` (needs `login_screen = true`), `false` | `in_session = true` | Also listed in the Dock of normal sessions; choosing it ends the session and returns to the login screen. |
+| `signed_in` | boolean | `false` | `true` only with `url`, not with `pwa = true` or `in_session = true` | `signed_in = true` | Listed in the app grid of a school account's session (`sso`), never on the login screen (`login_screen` does not apply). Choosing it opens the app as a locked window of that session, signed in at the school's issuer as the person: no second sign-in. Leaving the app returns to the desktop, still signed in. Devices whose agent does not know it reject the version (`feature_unsupported`). |
 
 ```toml check=ok files=files/nwea.png
 [[config]]
@@ -1881,6 +1882,8 @@ last Version), so only the server's check at `mastersos publish` reports them.
 | `kiosk_platform_invalid` | error | kiosk `platform` |
 | `kiosk_policy_invalid` | error | kiosk `chrome_policy` value |
 | `kiosk_policy_locked` | error | kiosk `chrome_policy` locked key |
+| `kiosk_signed_in_invalid` | error | kiosk `signed_in` |
+| `kiosk_signed_in_without_sso` | warning | `signed_in` app in a Config without `sso` |
 | `kiosk_too_many` | error | more than 32 kiosk apps |
 | `kiosk_url_not_https` | error | kiosk `url` |
 | `kiosk_user_agent` | info | kiosk `user_agent` set |
@@ -3157,7 +3160,7 @@ with Configs counts as using it, `wifi_ext`: any `[[school.wifi]]`, or a Wi-Fi e
 `wpa3_only` (either value), `eap` or an enterprise key, or `oidc_card`: `client_secret` or
 `card_hosts` in `[school.oidc]`, or `support`: `[config.support]` or `support` in `[defaults]`, or
 `config_update_channel`: `update_channel` in `[defaults]` or a `[[config]]`, or `oidc_idp_hint`:
-`idp_hint` in `[school.oidc]`, or `oidc_card_navigation`: `card_navigation` in `[school.oidc]`, or `deb_apps`: `apps.deb` or `ubuntu_mirror` in `[defaults]` or a `[[config]]`, or `device_annotations`: `asset_id` or `location` in a `[[device]]`, or `kiosk_platform`, `kiosk_inject`, `kiosk_device_attributes`, `kiosk_managed_config`: the kiosk app keys `platform`, `inject`, `device_attributes = true` and `managed_config`, or `format_3`: `format = 3`, or `oidc_mastersos_claims`: `mastersos_claims = true` in `[school.oidc]`),
+`idp_hint` in `[school.oidc]`, or `oidc_card_navigation`: `card_navigation` in `[school.oidc]`, or `deb_apps`: `apps.deb` or `ubuntu_mirror` in `[defaults]` or a `[[config]]`, or `device_annotations`: `asset_id` or `location` in a `[[device]]`, or `kiosk_platform`, `kiosk_inject`, `kiosk_device_attributes`, `kiosk_managed_config`, `kiosk_signed_in`: the kiosk app keys `platform`, `inject`, `device_attributes = true`, `managed_config` and `signed_in = true`, or `format_3`: `format = 3`, or `oidc_mastersos_claims`: `mastersos_claims = true` in `[school.oidc]`),
 and some Devices seen in the last 30 days have not reported that they understand it.
 
 <!-- prompt:omit -->
@@ -3969,6 +3972,72 @@ name = "Standard"
 name = "NWEA MAP Growth"
 url = "https://test.mapnwea.org/"
 chrome_policy = { URLAllowlist = ["nwea.org"] }
+
+[[group]]
+id = "default"
+name = "Unassigned"
+config = "standard"
+```
+<!-- /prompt:omit -->
+
+### `kiosk_signed_in_invalid`
+
+**Level:** error. **Meaning:** `signed_in = true` is set on a local program (`exec`), on a PWA
+(`pwa = true`), or together with `in_session = true`.
+
+<!-- prompt:omit -->
+**Why:** only a Chrome web window can carry the person's sign-in, and `in_session` ends the session
+the window belongs to.
+<!-- /prompt:omit -->
+
+**How to fix:** remove `signed_in` from `exec` and PWA apps, and remove `in_session` from a
+`signed_in` app.
+
+<!-- prompt:omit -->
+```toml check=kiosk_signed_in_invalid
+[[config]]
+id = "standard"
+name = "Standard"
+
+[config.apps.kiosk.campus]
+name = "Campus"
+url = "https://campus.school.ac.th/"
+signed_in = true
+in_session = true
+
+[[group]]
+id = "default"
+name = "Unassigned"
+config = "standard"
+```
+<!-- /prompt:omit -->
+
+### `kiosk_signed_in_without_sso`
+
+**Level:** warning. **Meaning:** a Config has a `signed_in` kiosk app but its `login_methods` has no
+`sso`.
+
+<!-- prompt:omit -->
+**Why:** a `signed_in` app opens only in a school account's session, and without `sso` the Config's
+Devices have none, so nobody can open it there.
+<!-- /prompt:omit -->
+
+**How to fix:** add `"sso"` to the Config's `login_methods`, or remove the app from that Config.
+
+<!-- prompt:omit -->
+```toml check=kiosk_signed_in_without_sso
+[school]
+oidc = { issuer = "https://sso.school.ac.th", client_id = "mastersos" }
+
+[[config]]
+id = "standard"
+name = "Standard"
+login_methods = ["local"]
+
+[config.apps.kiosk.campus]
+name = "Campus"
+url = "https://campus.school.ac.th/"
+signed_in = true
 
 [[group]]
 id = "default"

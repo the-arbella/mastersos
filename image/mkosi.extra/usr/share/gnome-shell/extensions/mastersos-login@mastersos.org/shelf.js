@@ -24,7 +24,8 @@ const NOTICE_GAP = 16;
 const NOTICE_END = 88;
 
 // One entry per app the login screen should show. An app the school keeps off the login screen has
-// SystemAccount=true in its AccountsService record (kiosk.rs render_accounts).
+// SystemAccount=true in its AccountsService record (kiosk.rs render_accounts); a signed_in app has no record at all
+// (kiosk.rs ensure_window) and is left out the same way, with a log line.
 export function readApps(dir = KIOSK_DIR) {
     const apps = [];
     try {

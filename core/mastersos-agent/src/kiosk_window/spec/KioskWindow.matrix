@@ -1,0 +1,23 @@
+# Matrix for tlc-matrix.sh (formal-verify). Two people, one seat. Invariant runs turn on at most two options together:
+# a second login (the user manager's delay), a second request in a session (two requests in flight), a shared display name.
+# Not run: two logins with two requests together (stopped past 26 million distinct states and still growing).
+spec KioskWindow.tla
+check INVARIANTS TypeOK Identity NoWindowWithoutItsSession LockIsTheWindow ExitIsLocal OneWindow OpenMeansAWindow
+reach WindowShown | base
+reach TwoRequestsInFlight | req=2
+reach ManagerOutlivesSession | base
+reach PreparingAtLogout | base
+reach FakeOnly | base
+reach WindowShownAfterRelogin | relogin
+reach LingeringRequest | base
+reach RequestMeetsStopping | relogin
+run base logins=1 req=1 | People={a,b} MaxLogins=1 MaxReq=1 SharedName=FALSE
+run req=2 logins=1 | People={a,b} MaxLogins=1 MaxReq=2 SharedName=FALSE
+run relogin logins=2 req=1 | People={a,b} MaxLogins=2 MaxReq=1 SharedName=FALSE
+run names logins=1 req=1 | People={a,b} MaxLogins=1 MaxReq=1 SharedName=TRUE
+
+spec KioskWindow.tla
+check PROPERTIES ShownGetsLock LockLetsGo
+# One option per run: the shell's lock follows the windows under weak fairness of its event handling.
+run live base | People={a,b} MaxLogins=1 MaxReq=1 SharedName=FALSE
+run live relogin | People={a,b} MaxLogins=2 MaxReq=1 SharedName=FALSE

@@ -221,6 +221,12 @@ fn main() -> ExitCode {
     }
     // The sign-in handoff (docs/specs/2026-11-05-browser-signin-handoff-design.md): the card unit's ExecStartPre/ExecStopPost
     // as root, and the user unit as the user; synchronous, quick, their own exit codes
+    // The signed-in kiosk window's request (docs/specs/2026-12-14-signed-in-kiosk-window-design.md): one connection on
+    // stdin, as root; synchronous, its log lines on stderr (the journal)
+    if sub.as_deref() == Some(OsStr::new("kiosk-window")) {
+        let _ = log::set_logger(&StderrLog).map(|()| log::set_max_level(env_level()));
+        return mastersos_agent::kiosk_window::serve_main(std::env::args_os().skip(2));
+    }
     if sub.as_deref() == Some(OsStr::new("signin-handoff")) {
         return mastersos_agent::signin_handoff::handoff_main(std::env::args_os().skip(2));
     }

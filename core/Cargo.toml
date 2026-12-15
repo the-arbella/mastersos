@@ -51,7 +51,7 @@ rustls-native-certs = "0.8"
 nix = { version = "0.29", features = ["signal"] }
 # Confined writes with openat step by step (safefs); only its safe API (process only for
 # geteuid/getegid; termios lets the installer and the first-boot program read a passphrase without echo)
-rustix = { version = "1", features = ["fs", "process", "time", "termios", "mount"] }
+rustix = { version = "1", features = ["fs", "process", "time", "termios", "mount", "net"] }
 # The sign-in handoff reads and writes Chrome's cookie database (SQLite built in: no system library to match)
 rusqlite = { version = "0.41", features = ["bundled", "serialize"] }
 schemars = "1"

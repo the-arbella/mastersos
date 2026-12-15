@@ -180,6 +180,24 @@ pub fn read_card(path: &Path) -> Result<Cookies> {
             | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .context("opening the card's cookie database")?;
+    read_rows(conn)
+}
+
+/// Reads a running browser's own cookie database at `path` (read-only, not immutable: its journal is read, as Chrome
+/// writes it meanwhile; design docs/specs/2026-12-14-signed-in-kiosk-window-design.md fact 17).
+pub fn read_store(path: &Path) -> Result<Cookies> {
+    let conn = Connection::open_with_flags(
+        format!("{}?mode=ro", uri_path(path)),
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .context("opening the browser's cookie database")?;
+    conn.busy_timeout(Duration::from_secs(1))?;
+    read_rows(conn)
+}
+
+fn read_rows(conn: Connection) -> Result<Cookies> {
     harden(&conn)?;
     let version = version(&conn)?;
     let columns = columns(&conn)?;
@@ -399,6 +417,21 @@ pub fn prepare(cookies: &mut Cookies, hosts: &CardHosts, now_unix: i64) -> Resul
     }
     p.kept = cookies.rows.len();
     Ok(p)
+}
+
+/// Keeps only the persistent rows of exactly `host` (host-only: never a domain cookie) that have not expired at
+/// `now_unix`. Returns how many are left.
+pub fn keep_host_only(cookies: &mut Cookies, host: &str, now_unix: i64) -> Result<usize> {
+    let h = col(cookies, "host_key")?;
+    let persistent = col(cookies, "is_persistent")?;
+    let expires = col(cookies, "expires_utc")?;
+    let now = chrome_time(now_unix);
+    cookies.rows.retain(|r| {
+        matches!(&r[h], Value::Text(t) if t == host)
+            && r[persistent] == Value::Integer(1)
+            && matches!(r[expires], Value::Integer(t) if t > now)
+    });
+    Ok(cookies.rows.len())
 }
 
 fn insert(conn: &Connection, cookies: &Cookies) -> Result<usize> {

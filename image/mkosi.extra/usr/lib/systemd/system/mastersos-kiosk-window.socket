@@ -1,0 +1,17 @@
+# The signed-in kiosk window (docs/specs/2026-12-14-signed-in-kiosk-window-design.md): an app's launcher in a school account's
+# session asks here for the app's window (one app id per connection); mastersos-kiosk-window@.service answers. 0666: who
+# is asking comes from the connection's peer credentials, never from the request. Accept=yes: one short process per
+# connection. Its own 0755 directory: /run/mastersos is root 0700.
+[Unit]
+Description=MastersOS: signed-in kiosk window socket
+Documentation=file:/usr/bin/mastersos-agent
+
+[Socket]
+ListenStream=/run/mastersos-kiosk-window/open.sock
+SocketMode=0666
+DirectoryMode=0755
+Accept=yes
+MaxConnections=16
+
+[Install]
+WantedBy=sockets.target

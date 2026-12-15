@@ -1,0 +1,12 @@
+#!/bin/bash
+# The school accounts' own data directory in the session's XDG_DATA_DIRS, in front: the launchers of signed-in kiosk
+# windows (docs/specs/2026-12-14-signed-in-kiosk-window-design.md), which open as the person and only for a school account.
+# A school account is an authd account, whose name has an @; local accounts, the guest, the IT account and kiosk-* accounts
+# have none and get nothing. Runs after 60-flatpak and keeps what the generators before it made.
+# Tested by image/tests/user-env-test.sh.
+set -euo pipefail
+school_dir=/var/lib/mastersos-public/school-xdg
+user=$(id -un 2>/dev/null) || exit 0
+case "$user" in
+*@*) printf 'XDG_DATA_DIRS=%s:%s\n' "$school_dir" "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" ;;
+esac

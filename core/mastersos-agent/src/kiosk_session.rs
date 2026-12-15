@@ -24,6 +24,9 @@
 //! 账号只有这一个会话），别的账号什么都不结束（控制者裁定 3、复审 I1）。`$USER` 是会话自己的环境，改了它也只能结束
 //! 自己的会话。
 //!
+//! Inside a signed-in kiosk window (its process is in `mastersos-kiosk-window-<id>-<uid>.service`, [`window_unit`]) the
+//! exit host ends that unit's Chrome (`kill -TERM` its MainPID) and never calls loginctl: the person's session stays.
+//!
 //! 进入、退出、异常结束各写一行 journald（`MASTERSOS_KIOSK=<id>`，[`journal_record`]），不上报（设计 §1）。
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -140,13 +143,13 @@ impl Supervisor {
 // 命令行
 // ---------------------------------------------------------------------------
 
-/// `--kiosk --no-first-run --user-data-dir=<home>/.kiosk-chrome`：网页、PWA 与错误页同一个 profile。
-fn chrome_base(home: &Path) -> Vec<String> {
+/// `--kiosk --no-first-run --user-data-dir=<profile>`: web, PWA and the error page in one profile.
+fn chrome_base(profile: &Path) -> Vec<String> {
     vec![
         CHROME_BIN.into(),
         "--kiosk".into(),
         "--no-first-run".into(),
-        format!("--user-data-dir={}", home.join(CHROME_PROFILE).display()),
+        format!("--user-data-dir={}", profile.display()),
     ]
 }
 
@@ -157,12 +160,19 @@ fn chrome_base(home: &Path) -> Vec<String> {
 /// page puts the disguise and the script in place, then goes to `url` (design
 /// docs/specs/2026-11-06-kiosk-platform-inject-design.md §3.3).
 pub fn chrome_argv(l: &Launch, home: &Path) -> Vec<String> {
+    browser_argv(l, &home.join(CHROME_PROFILE), &[])
+}
+
+/// [`chrome_argv`] with the profile `profile` and the switches `extra` before the user agent and the target (a signed_in
+/// app's window, `kiosk_window`).
+pub fn browser_argv(l: &Launch, profile: &Path, extra: &[&str]) -> Vec<String> {
     let target = match &l.kind {
         LaunchKind::Web { url } => l.start.clone().unwrap_or_else(|| url.clone()),
         LaunchKind::Pwa { url } => format!("--app={url}"),
         LaunchKind::Exec { target } => return exec_argv(target),
     };
-    let mut v = chrome_base(home);
+    let mut v = chrome_base(profile);
+    v.extend(extra.iter().map(|s| s.to_string()));
     if let Some(ua) = &l.user_agent {
         v.push(format!("--user-agent={ua}"));
     }
@@ -189,7 +199,7 @@ pub fn app_argv(l: &Launch, home: &Path) -> Vec<String> {
 
 /// 错误页：同一个 profile 以 `--kiosk` 打开 [`ERROR_PAGE`]（策略的放行名单里有它）。
 pub fn error_argv(home: &Path) -> Vec<String> {
-    let mut v = chrome_base(home);
+    let mut v = chrome_base(&home.join(CHROME_PROFILE));
     v.push(ERROR_PAGE.into());
     v
 }
@@ -253,6 +263,8 @@ pub fn session_is_kiosk(ctx: &Ctx, user: &str) -> bool {
 pub enum Terminate {
     Session(String),
     User(String),
+    /// A signed-in kiosk window's unit: its Chrome is ended, the person's session stays.
+    Window(String),
 }
 
 /// 像账号名：不空、不以 `-` 开头（不会被 loginctl 当成选项）、只有字母数字与 `-_.@`。
@@ -266,7 +278,27 @@ fn user_name_ok(u: &str) -> bool {
 
 /// 控制者裁定 3 与复审 I1：有 `XDG_SESSION_ID` 就结束这个会话；没有就问 logind 这个账号的图形会话（`Display`）；
 /// 还没有时只有 `kiosk-*` 账号结束整个账号；否则不结束。
+/// The signed-in kiosk window unit this process runs in (`/proc/self/cgroup` under the root:
+/// `0::/system.slice/mastersos-kiosk-window-<id>-<uid>.service`), if any. A person cannot move a process into a system
+/// unit's cgroup (design docs/specs/2026-12-14-signed-in-kiosk-window-design.md fact 10).
+pub fn window_unit(ctx: &Ctx) -> Option<String> {
+    let text = std::fs::read_to_string(ctx.root.join("proc/self/cgroup")).ok()?;
+    let unit = text
+        .lines()
+        .find_map(|l| l.strip_prefix("0::/system.slice/"))?;
+    let (id, uid) = unit
+        .strip_prefix(crate::kiosk_window::UNIT_PREFIX)?
+        .strip_suffix(".service")?
+        .rsplit_once('-')?;
+    (kiosk::check_id(id).is_ok() && !uid.is_empty() && uid.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| unit.to_string())
+}
+
 pub fn terminate_target(ctx: &Ctx) -> Option<Terminate> {
+    // inside a signed-in kiosk window: end the window, never the person's session
+    if let Some(unit) = window_unit(ctx) {
+        return Some(Terminate::Window(unit));
+    }
     if let Some(s) = (ctx.env)("XDG_SESSION_ID").filter(|s| session_id_ok(s)) {
         return Some(Terminate::Session(s));
     }
@@ -293,6 +325,22 @@ pub fn terminate(runner: &dyn Runner, t: &Terminate) -> Result<()> {
     let (verb, arg) = match t {
         Terminate::Session(s) => ("terminate-session", s),
         Terminate::User(u) => ("terminate-user", u),
+        Terminate::Window(unit) => {
+            let pid = run_ok(
+                runner,
+                Cmd::new("systemctl", &["show", "-p", "MainPID", "--value", unit])
+                    .timeout(LOGINCTL_TIMEOUT),
+            )?;
+            let pid = pid.trim();
+            if !pid.parse::<u32>().is_ok_and(|p| p > 1) {
+                bail!("{unit} has no main process ({pid:?})");
+            }
+            return run_ok(
+                runner,
+                Cmd::new("kill", &["-TERM", pid]).timeout(LOGINCTL_TIMEOUT),
+            )
+            .map(|_| ());
+        }
     };
     run_ok(
         runner,
@@ -718,6 +766,8 @@ pub enum Sub {
     ExitHost,
     Enter(String),
     Guard,
+    Window(String),
+    WindowPrepare(String),
 }
 
 /// `run [<id>]`、`exit-host [Chrome 追加的参数…]`、`enter <id>`。
@@ -728,7 +778,9 @@ pub fn parse(args: &[String]) -> Result<Sub, String> {
         [s, ..] if s == "exit-host" => Ok(Sub::ExitHost),
         [s, id] if s == "enter" => Ok(Sub::Enter(id.clone())),
         [s] if s == "guard" => Ok(Sub::Guard),
-        _ => Err("usage: mastersos-kiosk run [<id>] | exit-host | enter <id> | guard".into()),
+        [s, id] if s == "window" => Ok(Sub::Window(id.clone())),
+        [s, id] if s == "window-prepare" => Ok(Sub::WindowPrepare(id.clone())),
+        _ => Err("usage: mastersos-kiosk run [<id>] | exit-host | enter <id> | guard | window <id> | window-prepare <id>".into()),
     }
 }
 
@@ -768,6 +820,8 @@ pub fn main(args: impl Iterator<Item = OsString>) -> ExitCode {
             }
         },
         Sub::Guard => guard(&ctx, rustix::process::getuid().as_raw()),
+        Sub::Window(id) => crate::kiosk_window::open_main(&id),
+        Sub::WindowPrepare(id) => crate::kiosk_window::prepare_main(&id),
     };
     if done {
         ExitCode::SUCCESS

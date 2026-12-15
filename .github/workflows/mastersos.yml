@@ -146,6 +146,8 @@ jobs:
       - run: bash image/tests/login-people-test.sh
       # Get help: the request it sends to the support socket, what it accepts, what it says (help-model.js, plan 2026-11-05 Task 6)
       - run: bash image/tests/help-model-test.sh
+      # The signed-in kiosk window's lock: which window it is, new windows, focus, blocked keybindings (window-lock-model.js)
+      - run: bash image/tests/window-lock-model-test.sh
       # The sign-in card's authorization URL: [school.oidc] idp_hint added to it (card-url.js)
       - run: bash image/tests/card-url-test.sh
       # The language screen's Tab order: one stop per list, then the buttons (setup-focus.js)

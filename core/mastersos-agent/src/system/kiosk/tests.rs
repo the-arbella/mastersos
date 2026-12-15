@@ -123,6 +123,18 @@ fn run_with(
     phase: Phase,
     bundle: &Path,
 ) -> Vec<ItemResult> {
+    run_as_school(r, root, sys, g, phase, bundle, &School::default())
+}
+
+fn run_as_school(
+    r: &dyn Runner,
+    root: &Path,
+    sys: &mut SysState,
+    g: &mastersos_bundle::Config,
+    phase: Phase,
+    bundle: &Path,
+    school: &School,
+) -> Vec<ItemResult> {
     let p = paths(root);
     let mut env = Env {
         paths: &p,
@@ -130,10 +142,9 @@ fn run_with(
         sys,
     };
     let flag = AtomicBool::new(false);
-    let school = School::default();
     let ctx = ApplyContext {
         seed: &crate::system::tests::test_seed(),
-        school: &school,
+        school,
         group: &group(),
         config: g,
         lock: None,
@@ -492,6 +503,8 @@ fn writes_launch_and_policy() {
             },
             user_agent: Some("UA/1".into()),
             start: None,
+            signed_in: false,
+            issuer_host: None,
         }
     );
     assert_eq!(
@@ -504,6 +517,8 @@ fn writes_launch_and_policy() {
             },
             user_agent: None,
             start: None,
+            signed_in: false,
+            issuer_host: None,
         }
     );
     // 策略文件就是 Task 2 合成的那份，别的什么都没有
@@ -562,6 +577,117 @@ fn writes_launch_and_policy() {
             target: "/usr/bin/map".into()
         }
     );
+}
+
+/// A signed_in app (design docs/specs/2026-12-14-signed-in-kiosk-window-design.md, "What changes"): its policy directory,
+/// launch description and icon as for any kiosk app, and no account, AccountsService record, drop-in or namespace line.
+#[test]
+fn signed_in_app_gets_files_and_no_account() {
+    let root = root();
+    let p = root.path();
+    let g = grp(&format!(
+        "{}signed_in = true\n",
+        web_app("campus", "Campus")
+    ));
+    let r = FakeRunner::new();
+    let mut sys = SysState::default();
+    let school = School {
+        oidc: Some(mastersos_bundle::manifest::Oidc {
+            issuer: "https://SSO.school.ac.th/realms/x".into(),
+            client_id: "laptops".into(),
+            ..Default::default()
+        }),
+        ..School::default()
+    };
+    for _ in 0..2 {
+        let bundle = tempfile::tempdir().unwrap();
+        let out = run_as_school(&r, p, &mut sys, &g, Phase::Full, bundle.path(), &school);
+        assert_eq!(out, vec![ok_item("campus")]);
+    }
+    let dir = p.join(PUBLIC_DIR).join("campus");
+    assert_eq!(
+        read_launch_of(p, "campus"),
+        Launch {
+            id: "campus".into(),
+            name: "Campus".into(),
+            kind: LaunchKind::Web {
+                url: "https://campus.example.org/".into()
+            },
+            user_agent: None,
+            start: None,
+            signed_in: true,
+            issuer_host: Some("sso.school.ac.th".into()),
+        }
+    );
+    let got: serde_json::Value =
+        serde_json::from_slice(&fs::read(dir.join(POLICIES_DIR).join(POLICY_FILE)).unwrap())
+            .unwrap();
+    let want = kiosk::chrome_policy(&g.apps.kiosk["campus"], &exam(), None).unwrap();
+    assert_eq!(got, serde_json::Value::Object(want));
+    assert!(!dir.join(ACCOUNTS_TEMPLATE).exists());
+    assert!(!p.join(ACCOUNTS_DIR).join("kiosk-campus").exists());
+    assert!(sys.kiosk_accounts.is_empty(), "{:?}", sys.kiosk_accounts);
+    let calls = r.calls();
+    for c in [
+        "getent passwd kiosk-campus",
+        "useradd",
+        "systemctl daemon-reload",
+        "systemctl start",
+    ] {
+        assert_eq!(count(&calls, c), 0, "{c}: {calls:?}");
+    }
+    let ns = fs::read_to_string(p.join(NAMESPACE_CONF)).unwrap_or_default();
+    assert!(!ns.contains("kiosk-campus"), "{ns}");
+}
+
+/// An app that turns signed_in loses its kiosk account (as if removed) and keeps its files, without the AccountsService
+/// template.
+#[test]
+fn app_turning_signed_in_loses_account_keeps_files() {
+    let root = root();
+    let p = root.path();
+    let r = FakeRunner::new();
+    absent(&r, "kiosk-campus");
+    absent(&r, "1900");
+    let mut sys = SysState::default();
+    let out = run_step(
+        &r,
+        p,
+        &mut sys,
+        &grp(&web_app("campus", "Campus")),
+        Phase::Full,
+    );
+    assert_eq!(out, vec![ok_item("campus")]);
+    let uid = sys.kiosk_accounts["campus"].uid;
+    let dir = p.join(PUBLIC_DIR).join("campus");
+    assert!(dir.join(ACCOUNTS_TEMPLATE).exists());
+
+    let r = FakeRunner::new();
+    removal_answers(&r, "kiosk-campus", uid);
+    let g = grp(&format!(
+        "{}signed_in = true\n",
+        web_app("campus", "Campus")
+    ));
+    let out = run_step(&r, p, &mut sys, &g, Phase::Full);
+    assert_eq!(out, vec![ok_item("campus")]);
+    assert_eq!(
+        count(&r.calls(), "userdel kiosk-campus"),
+        1,
+        "{:?}",
+        r.calls()
+    );
+    assert!(sys.kiosk_accounts.is_empty());
+    assert!(!p.join(ACCOUNTS_DIR).join("kiosk-campus").exists());
+    assert!(!p
+        .join(UNIT_DIR)
+        .join(format!("user@{uid}.service.d"))
+        .join(DROPIN_FILE)
+        .exists());
+    assert!(dir.join(LAUNCH_FILE).exists());
+    assert!(dir.join(POLICIES_DIR).join(POLICY_FILE).exists());
+    assert!(!dir.join(ACCOUNTS_TEMPLATE).exists());
+    let ns = fs::read_to_string(p.join(NAMESPACE_CONF)).unwrap_or_default();
+    assert!(!ns.contains("kiosk-campus"), "{ns}");
 }
 
 #[test]
@@ -1303,6 +1429,8 @@ fn ready_deb_kiosk_app_gets_account() {
             },
             user_agent: None,
             start: None,
+            signed_in: false,
+            issuer_host: None,
         }
     );
     let a = fs::read_to_string(root.path().join(ACCOUNTS_DIR).join("kiosk-testnav")).unwrap();

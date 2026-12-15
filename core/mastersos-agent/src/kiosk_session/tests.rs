@@ -15,6 +15,8 @@ fn web(url: &str, ua: Option<&str>) -> Launch {
         kind: LaunchKind::Web { url: url.into() },
         user_agent: ua.map(String::from),
         start: None,
+        signed_in: false,
+        issuer_host: None,
     }
 }
 
@@ -167,6 +169,8 @@ fn exec_argv_flatpak_vs_path() {
         },
         user_agent: None,
         start: None,
+        signed_in: false,
+        issuer_host: None,
     };
     assert_eq!(
         app_argv(&l, Path::new("/home/kiosk-calc")),
@@ -466,6 +470,8 @@ fn run_refuses_app_when_policy_not_isolated() {
         },
         user_agent: None,
         start: None,
+        signed_in: false,
+        issuer_host: None,
     };
     for launch in [web("https://test.mapnwea.org/", None), calc] {
         policy_not_isolated_cases(&launch);
@@ -680,6 +686,8 @@ fn run_exec_app_ends_on_exit() {
         },
         user_agent: None,
         start: None,
+        signed_in: false,
+        issuer_host: None,
     };
     write_launch(root.path(), &calc);
     let env = vars(&[
@@ -769,6 +777,8 @@ fn run_exec_spawn_failure_ends_session() {
             },
             user_agent: None,
             start: None,
+            signed_in: false,
+            issuer_host: None,
         },
     );
     let env = vars(&[
@@ -997,6 +1007,8 @@ fn run_falls_back_to_logind_desktop() {
         },
         user_agent: None,
         start: None,
+        signed_in: false,
+        issuer_host: None,
     };
     write_launch(root.path(), &calc);
     let env = vars(&[("USER", "kiosk-calc")]);
@@ -1079,6 +1091,17 @@ fn dispatch_rejects_unknown_subcommands() {
     assert!(parse(&[]).is_err());
     assert!(parse(&["shell".into()]).is_err());
     assert!(parse(&["run".into(), "a".into(), "b".into()]).is_err());
+    // the signed_in window: the launcher's request and the unit's ExecStartPre
+    assert_eq!(
+        parse(&["window".into(), "campus".into()]),
+        Ok(Sub::Window("campus".into()))
+    );
+    assert_eq!(
+        parse(&["window-prepare".into(), "campus".into()]),
+        Ok(Sub::WindowPrepare("campus".into()))
+    );
+    assert!(parse(&["window".into()]).is_err());
+    assert!(parse(&["window-prepare".into()]).is_err());
 }
 
 /// Session guard (review I1): pam-session can only see the session GDM saved to AccountsService; the guard runs in the
@@ -1149,6 +1172,8 @@ fn chrome_argv_opens_the_start_page() {
     let start = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/start.html";
     let l = Launch {
         start: Some(start.into()),
+        signed_in: false,
+        issuer_host: None,
         ..web("https://home.testnav.com/", None)
     };
     let a = chrome_argv(&l, Path::new("/home/kiosk-tn"));
@@ -1160,4 +1185,55 @@ fn chrome_argv_opens_the_start_page() {
     )
     .unwrap();
     assert_eq!(old.start, None);
+}
+
+/// The exit host inside a signed-in kiosk window (design docs/specs/2026-12-14-signed-in-kiosk-window-design.md): it runs
+/// in the window's system unit with the person's `USER` and no `XDG_SESSION_ID`, so today's way would end the person's
+/// whole session through `Display`. It ends the unit's Chrome and never calls loginctl.
+#[test]
+fn exit_host_in_a_window_ends_only_the_window() {
+    let root = tempfile::tempdir().unwrap();
+    let proc_self = root.path().join("proc/self");
+    std::fs::create_dir_all(&proc_self).unwrap();
+    std::fs::write(
+        proc_self.join("cgroup"),
+        "0::/system.slice/mastersos-kiosk-window-campus-1154201.service\n",
+    )
+    .unwrap();
+    let r = FakeRunner::new();
+    r.respond("loginctl show-user ", Output::ok("6\n"));
+    r.respond(
+        "systemctl show -p MainPID --value mastersos-kiosk-window-campus-1154201.service",
+        Output::ok("4242\n"),
+    );
+    let j = Journal::default();
+    let env = vars(&[("USER", "alice@school.ac.th")]);
+    let mut out = Vec::new();
+    let ctx = Ctx {
+        env: &env,
+        runner: &r,
+        journal: &j.sink(),
+        root: root.path(),
+        managed_dir: &root.path().join("managed"),
+    };
+    assert!(exit_host(
+        &mut std::io::Cursor::new(frame(br#"{"cmd":"exit"}"#)),
+        &mut out,
+        &ctx
+    ));
+    assert_eq!(
+        r.calls(),
+        [
+            "systemctl show -p MainPID --value mastersos-kiosk-window-campus-1154201.service",
+            "kill -TERM 4242"
+        ]
+    );
+    // a cgroup line that only looks like a window unit is not one
+    for line in [
+        "0::/user.slice/user-1154201.slice/user@1154201.service/app.slice/mastersos-kiosk-window-campus-1154201.service\n",
+        "0::/system.slice/mastersos-kiosk-window-.service\n",
+    ] {
+        std::fs::write(proc_self.join("cgroup"), line).unwrap();
+        assert_eq!(window_unit(&ctx), None, "{line}");
+    }
 }

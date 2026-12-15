@@ -6,6 +6,7 @@
 // A "Get help" row under it opens the Get help dialog (help.js, the same file as the login screen's), when the school allows it
 // (support.json) and the screen is not locked. Its text comes from the login extension's catalogues (gettext domain
 // mastersos-login, one translation of every Get help text for both screens); the managed line keeps its own two languages.
+// In a school account's session it also holds the session to a signed-in kiosk window while one is open (window-lock.js).
 
 import Gettext from 'gettext';
 import St from 'gi://St';
@@ -20,6 +21,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {LockToGreeter, isSchoolAccount, syncKeyboard} from './session.js';
 import {HelpDialog, readSupportEnabled} from './help.js';
 import {COPY} from './help-model.js';
+import {WindowLock} from './window-lock.js';
 
 const BRANDING = '/var/lib/mastersos-public/branding/branding.json';
 // mkosi.build compiles login-i18n/*.po there; the login extension is installed (not enabled) in every session.
@@ -105,6 +107,9 @@ export default class MastersosManagedExtension extends Extension {
         if (isSchoolAccount(GLib.get_user_name())) {
             this._lock = new LockToGreeter();
             this._lock.enable();
+            // a signed-in kiosk window holds the session to itself while it is open (window-lock.js)
+            this._windowLock = new WindowLock();
+            this._windowLock.enable();
         }
         // Every account keeps this extension while locked: the lock screen shows the MastersOS mark (_syncLook)
         this._stayWhileLocked();
@@ -245,6 +250,8 @@ export default class MastersosManagedExtension extends Extension {
         }
         this._lock?.disable();
         this._lock = null;
+        this._windowLock?.disable();
+        this._windowLock = null;
         if (this._helpMenuId) {
             Main.panel?.statusArea?.quickSettings?.menu?.disconnect(this._helpMenuId);
             this._helpMenuId = 0;

@@ -203,8 +203,9 @@ done
 
 # gnome-shell extensions (phase B, Task 13): the quick-settings "managed by" line must load under the locked learning profile, where
 # disable-user-extensions=true switches the ordinary user-extension path off. Extensions listed in the session mode's JSON are not
-# affected. The desktop is our session mastersos (design 2026-11-10, upstream GNOME): mastersos.desktop runs gnome-shell in the mode
-# mastersos, whose JSON (ours, in mkosi.extra) lists the tray and the managed extensions. Check it as the shell will read it.
+# affected. The desktop is our session mastersos (design 2026-11-10, upstream GNOME): the drop-in
+# org.gnome.Shell@user.service.d/50-mastersos-mode.conf runs gnome-shell in the mode mastersos, whose JSON (ours, in mkosi.extra)
+# lists the tray and the managed extensions. Check it as the shell will read it.
 mu=mastersos-managed@mastersos.org
 lu=mastersos-login@mastersos.org
 um=/usr/share/gnome-shell/modes/mastersos.json
@@ -281,6 +282,13 @@ for u in "$mu" "$lu" ubuntu-appindicators@ubuntu.com; do
 done
 jq -e --arg u "$lu" '.parentMode == "gdm" and .allowExtensions == true and (.enabledExtensions | index($u))' /usr/share/gnome-shell/modes/mastersos-gdm.json >/dev/null
 grep -qxF 'ExecStart=/usr/bin/gnome-shell --mode=mastersos-gdm' '/usr/lib/systemd/user/org.gnome.Shell@gdm.service.d/50-mastersos-mode.conf'
+# The desktop's shell: gnome-session 50 starts it as org.gnome.Shell@user.service and ignores GNOME_SHELL_SESSION_MODE, so only
+# our drop-in sets the mode. A GNOME that names another instance or unit would leave the drop-in unused: fail the build then.
+grep -qxF 'Requires=org.gnome.Shell@user.service' /usr/lib/systemd/user/gnome-session@gnome.target.d/gnome.session.conf || {
+	echo "postinst: gnome.session.conf no longer requires org.gnome.Shell@user.service (the mode drop-in would not apply)" >&2
+	exit 1
+}
+grep -qxF 'ExecStart=/usr/bin/gnome-shell --mode=mastersos' '/usr/lib/systemd/user/org.gnome.Shell@user.service.d/50-mastersos-mode.conf'
 echo "postinst: gnome-shell $gsmajor: session mastersos with $mu in mastersos.json, $lu in mode mastersos-gdm"
 
 # 锁定应用（计划 9 Task 8）：kiosk 会话（DCONF_PROFILE=mastersos-kiosk）的 dconf 数据库在构建时编好，放在只读的 /usr 里

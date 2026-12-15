@@ -1617,6 +1617,17 @@ pub struct KioskApp {
     /// returns to the login screen).
     #[serde(default, skip_serializing_if = "is_false")]
     pub in_session: bool,
+    /// Only for web apps (not PWA), not with `in_session`: opened from the app grid of a school
+    /// account's session as a locked window of that session, signed in at the school's issuer as
+    /// the person; never on the login screen ([`FEATURE_KIOSK_SIGNED_IN`]).
+    #[serde(default, skip_serializing_if = "is_false")]
+    #[cfg_attr(
+        feature = "schema",
+        schemars(
+            description = "Only for web apps without pwa, not with in_session: true opens the app from the app grid of a school account's session as a locked window of that session, signed in at the school's issuer as the person. Not listed on the login screen. Default false."
+        )
+    )]
+    pub signed_in: bool,
 }
 
 /// A Chrome extension a kiosk app force-installs.
@@ -1882,6 +1893,9 @@ pub const FEATURE_DEB_APPS: &str = "deb_apps";
 pub const FEATURE_KIOSK_DEVICE_ATTRIBUTES: &str = "kiosk_device_attributes";
 /// See [`FEATURE_UPDATE_MIRROR`]: `managed_config` in a kiosk app (same design §3.1).
 pub const FEATURE_KIOSK_MANAGED_CONFIG: &str = "kiosk_managed_config";
+/// See [`FEATURE_UPDATE_MIRROR`]: `signed_in = true` in a kiosk app (design
+/// docs/specs/2026-12-14-signed-in-kiosk-window-design.md, Settings).
+pub const FEATURE_KIOSK_SIGNED_IN: &str = "kiosk_signed_in";
 /// See [`FEATURE_UPDATE_MIRROR`]: `asset_id` or `location` in a `[[device]]` (design
 /// docs/specs/2026-11-10-kiosk-managed-apis-design.md §3.2).
 pub const FEATURE_DEVICE_ANNOTATIONS: &str = "device_annotations";
@@ -2013,6 +2027,9 @@ pub fn features_used(m: &Manifest) -> Vec<&'static str> {
     }
     if kiosk_apps().any(|a| a.managed_config.is_some()) {
         out.push(FEATURE_KIOSK_MANAGED_CONFIG);
+    }
+    if kiosk_apps().any(|a| a.signed_in) {
+        out.push(FEATURE_KIOSK_SIGNED_IN);
     }
     let deb_used = |a: &Apps| !a.deb.is_empty() || a.ubuntu_mirror.is_some();
     if defaults.is_some_and(|d| deb_used(&d.apps)) || m.configs.iter().any(|c| deb_used(&c.apps)) {
