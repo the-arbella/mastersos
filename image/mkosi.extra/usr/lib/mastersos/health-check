@@ -130,21 +130,21 @@ main() {
 	problems=$(run_checks) || problems="${problems:-}；health-check 自身出错"
 	problems=${problems//$'\n'/；}
 	if [ -z "$problems" ]; then
-		echo "health ok: MastersOS $version"
+		echo "health ok: Arbella OS $version"
 		return 0
 	fi
 	state=$(fallback_state "$(esp_linux_dir)" "$(loader_count_path)")
 	case "$state" in
 	"no counter" | "no fallback")
-		echo "health failed, ${state}（MastersOS $version 是唯一可用的版本，留在这个版本、不重启）：$problems"
+		echo "health failed, ${state}（Arbella OS $version 是唯一可用的版本，留在这个版本、不重启）：$problems"
 		return 0
 		;;
 	unknown:*)
-		echo "health failed, ${state}：MastersOS $version 不标好、也不重启（不知道有没有可退回的版本）：$problems"
+		echo "health failed, ${state}：Arbella OS $version 不标好、也不重启（不知道有没有可退回的版本）：$problems"
 		return 1
 		;;
 	*)
-		echo "health failed: MastersOS ${version}，重启后由启动计数退回（${state}）：$problems"
+		echo "health failed: Arbella OS ${version}，重启后由启动计数退回（${state}）：$problems"
 		systemctl --no-block reboot
 		return 1
 		;;

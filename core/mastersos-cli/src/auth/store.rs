@@ -1,4 +1,4 @@
-//! The sign-in of `mastersos login`: `~/.config/mastersos/credentials.json` (Windows
+//! The sign-in of `arbella-os login`: `~/.config/mastersos/credentials.json` (Windows
 //! `%APPDATA%\mastersos\credentials.json`), for this user only (protocol §6).
 //!
 //! - Written only through [`platform::write_private`] (0600, a new file renamed over the old one)
@@ -26,7 +26,7 @@ const MAX_FILE: u64 = 64 * 1024;
 /// A token that ends within this many seconds is refreshed first.
 const REFRESH_BEFORE: i64 = 60;
 
-/// What `mastersos login` saved.
+/// What `arbella-os login` saved.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct StoredLogin {
     pub version: u32,
@@ -152,7 +152,7 @@ fn dir_of(path: &Path) -> Result<&Path, CliError> {
 fn unreadable() -> CliError {
     CliError::new(
         "not_logged_in",
-        "the saved sign-in cannot be read: run `mastersos login --server <URL>` again",
+        "the saved sign-in cannot be read: run `arbella-os login --server <URL>` again",
     )
 }
 
@@ -236,7 +236,7 @@ impl Session {
             return Ok(login.access_token.clone());
         }
         let again = format!(
-            "run `mastersos login --server {}` again",
+            "run `arbella-os login --server {}` again",
             crate::safe::field(&login.server_url)
         );
         let ended = |why: &str| CliError::new("not_logged_in", &format!("{why}: {again}"));
@@ -562,7 +562,7 @@ mod tests {
         );
         let e = s.token().await.unwrap_err();
         assert_eq!(e.code, "not_logged_in");
-        assert!(e.message.contains("mastersos login"), "{e:?}");
+        assert!(e.message.contains("arbella-os login"), "{e:?}");
         assert!(!format!("{e:?}").contains("SECRET"), "{e:?}");
         // Without a refresh token there is nothing to try.
         let mut l = login("https://server.example", &mock.uri(), old);

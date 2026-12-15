@@ -46,7 +46,7 @@ pub const COMMENT: &str = "IT maintenance";
 
 /// Reported when an `itadmin` exists that the agent did not create.
 pub const FOREIGN: &str =
-    "a local account named itadmin exists that MastersOS did not create; remove or rename it";
+    "a local account named itadmin exists that Arbella OS did not create; remove or rename it";
 
 /// Reported when the IT account is not wanted and an `itadmin` exists that is not recorded as ours.
 pub const NOT_LOCKING: &str =

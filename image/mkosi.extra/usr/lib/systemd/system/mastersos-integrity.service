@@ -7,7 +7,7 @@
 # around restore-inactive and restore-uki, the actions that write what sysupdate writes (the inactive slot, EFI/Linux);
 # busy = those actions are skipped this boot.
 [Unit]
-Description=MastersOS /usr integrity check
+Description=Arbella OS /usr integrity check
 Documentation=file:/usr/lib/mastersos/integrity
 Requisite=boot-complete.target
 After=boot-complete.target mastersos-boot-ok.service systemd-bless-boot.service mastersos-bootloader-update.service

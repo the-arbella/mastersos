@@ -5,14 +5,14 @@ Tests tools/install/install.ps1 against a release served from this computer (too
 .DESCRIPTION
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\install\test-install.ps1 -ReleaseDir <DIR> -Tag cli-<sha>
 
-<DIR> holds mastersos-x86_64-pc-windows-msvc.zip and SHA256SUMS. Each case installs into its own empty
+<DIR> holds arbella-os-x86_64-pc-windows-msvc.zip and SHA256SUMS. Each case installs into its own empty
 LOCALAPPDATA. The installer adds to the user PATH; the test puts the user PATH back as it was when it ends.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$ReleaseDir,
     [Parameter(Mandatory = $true)][string]$Tag,
-    # What `mastersos --version` prints: a real build says "mastersos 0.3.0"
-    [string]$VersionPattern = '^mastersos [0-9]'
+    # What `arbella-os --version` prints: a real build says "arbella-os 0.3.0"
+    [string]$VersionPattern = '^arbella-os [0-9]'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -112,37 +112,42 @@ try {
     $base = "http://127.0.0.1:$((Get-Content -Raw -LiteralPath $portFile).Trim())"
 
     # 1. A given version: the program installed, the absolute path and the version printed, user PATH updated; a
-    # mastersos-sign.exe left in the same folder by an earlier installer is removed, with one line saying so
+    # mastersos-sign.exe and mastersos.exe left in the same folder by an earlier installer are removed, each with one line
+    # saying so
     $dir = Join-Path $tmp 'case1\Programs\mastersos'
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     Set-Content -LiteralPath (Join-Path $dir 'mastersos-sign.exe') -Value 'stale'
+    Set-Content -LiteralPath (Join-Path $dir 'mastersos.exe') -Value 'stale'
     $code = Invoke-Installer -Name 'case1' -ReleaseBase $base -Arguments @('-Version', $Tag)
     $log = Join-Path $tmp 'case1.log'
     if ($code -ne 0) { Fail "install -Version $Tag exited $code" $log }
-    if (-not (Test-Path -LiteralPath (Join-Path $dir 'mastersos.exe') -PathType Leaf)) { Fail 'mastersos.exe not installed' $log }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir 'arbella-os.exe') -PathType Leaf)) { Fail 'arbella-os.exe not installed' $log }
     if (Test-Path -LiteralPath (Join-Path $dir 'mastersos-sign.exe')) { Fail 'stale mastersos-sign.exe not removed' $log }
-    $removed = "Removed the old $(Join-Path $dir 'mastersos-sign.exe') (now part of mastersos)"
+    $removed = "Removed the old $(Join-Path $dir 'mastersos-sign.exe') (now part of arbella-os)"
     if (-not (Get-Content -Raw -LiteralPath $log).Contains($removed)) { Fail 'removal message missing' $log }
     if (@(Select-String -LiteralPath $log -Pattern 'mastersos-sign' -SimpleMatch).Count -ne 1) { Fail 'removal not reported in exactly one line' $log }
-    $out = & (Join-Path $dir 'mastersos.exe') --version
-    if ("$out" -notmatch $VersionPattern) { Fail "installed mastersos --version printed: $out" $log }
+    if (Test-Path -LiteralPath (Join-Path $dir 'mastersos.exe')) { Fail 'the old mastersos.exe not removed' $log }
+    $removedOld = "Removed the old $(Join-Path $dir 'mastersos.exe') (the program is called arbella-os now)"
+    if (-not (Get-Content -Raw -LiteralPath $log).Contains($removedOld)) { Fail 'removal of mastersos.exe not reported' $log }
+    $out = & (Join-Path $dir 'arbella-os.exe') --version
+    if ("$out" -notmatch $VersionPattern) { Fail "installed arbella-os --version printed: $out" $log }
     $text = Get-Content -Raw -LiteralPath $log
-    if (-not $text.Contains((Join-Path $dir 'mastersos.exe'))) { Fail 'installed path not printed' $log }
+    if (-not $text.Contains((Join-Path $dir 'arbella-os.exe'))) { Fail 'installed path not printed' $log }
     if ($text -notmatch "(?m)$VersionPattern") { Fail 'version not printed' $log }
     $userPath = [string]$envKey.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
     if (@($userPath -split ';') -notcontains $dir) { Fail "user PATH does not have $dir" $log }
     Pass "install -Version $Tag"
 
     # 2. Again over the installed copy (an upgrade), with a stale .old left behind; the user PATH gets no second entry
-    Set-Content -LiteralPath (Join-Path $dir 'mastersos.exe.0123.old') -Value 'stale'
+    Set-Content -LiteralPath (Join-Path $dir 'arbella-os.exe.0123.old') -Value 'stale'
     $code = Invoke-Installer -Name 'case1' -ReleaseBase $base -Arguments @('-Version', $Tag)
     if ($code -ne 0) { Fail "reinstall exited $code" $log }
     $userPath = [string]$envKey.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
     if (@($userPath -split ';' | Where-Object { $_ -eq $dir }).Count -ne 1) { Fail 'user PATH has the folder twice' $log }
     if (@(Get-ChildItem -LiteralPath $dir -Filter '*.old').Count -ne 0) { Fail 'old copies left behind' $log }
     if ((Get-Content -Raw -LiteralPath $log).Contains('mastersos-sign')) { Fail 'installer names mastersos-sign with nothing to remove' $log }
-    $out = & (Join-Path $dir 'mastersos.exe') --version
-    if ("$out" -notmatch $VersionPattern) { Fail "upgraded mastersos --version printed: $out" $log }
+    $out = & (Join-Path $dir 'arbella-os.exe') --version
+    if ("$out" -notmatch $VersionPattern) { Fail "upgraded arbella-os --version printed: $out" $log }
     Pass 'reinstall over an existing copy'
 
     # 3. No version, piped into Invoke-Expression: the latest release
@@ -150,7 +155,7 @@ try {
     $log = Join-Path $tmp 'case3.log'
     if ($code -ne 0) { Fail "piped install of the newest exited $code" $log }
     if (-not (Get-Content -Raw -LiteralPath $log).Contains($Tag)) { Fail "newest release was not $Tag" $log }
-    if (-not (Test-Path -LiteralPath (Join-Path $tmp 'case3\Programs\mastersos\mastersos.exe'))) { Fail 'newest: not installed' $log }
+    if (-not (Test-Path -LiteralPath (Join-Path $tmp 'case3\Programs\mastersos\arbella-os.exe'))) { Fail 'newest: not installed' $log }
     Pass 'install the newest release through irm | iex'
 
     # 4. A tampered SHA256SUMS

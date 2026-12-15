@@ -450,7 +450,7 @@ notify_user() {
 		[ "$type" = wayland ] || [ "$type" = x11 ] || continue
 		if [ -z "$name" ] || ! [[ $uid =~ ^[0-9]+$ ]]; then continue; fi
 		timeout -k 2 "$NOTIFY_TIMEOUT" "$runuser" -u "$name" -- env "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" \
-			"$notify" --app-name=MastersOS --urgency=normal "MastersOS" "$text" ||
+			"$notify" '--app-name=Arbella OS' --urgency=normal "Arbella OS" "$text" ||
 			echo "update-run: notify-send for $name failed" >&2
 		return 0
 	done < <("$loginctl" list-sessions --no-legend 2>/dev/null || true)
@@ -494,7 +494,7 @@ remind() {
 	cur=$(running_version)
 	if ver_ok "$cur" && ! ver_gt "$v" "$cur"; then return 0; fi
 	text=$(notice_text "$UPDATE_READY")
-	timeout -k 2 "$NOTIFY_TIMEOUT" "$notify" --app-name=MastersOS --urgency=normal "MastersOS" "$text" ||
+	timeout -k 2 "$NOTIFY_TIMEOUT" "$notify" '--app-name=Arbella OS' --urgency=normal "Arbella OS" "$text" ||
 		echo "update-run: notify-send failed" >&2
 	return 0
 }

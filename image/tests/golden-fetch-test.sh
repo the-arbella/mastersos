@@ -77,7 +77,7 @@ chmod +x "$bin"/*
 # --- gpg keys: the trusted one signs the channel, the other one forges
 export GNUPGHOME=$tmp/gnupg
 mkdir -m 0700 "$GNUPGHOME" "$tmp/gnupg-bad"
-gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-gen-key 'MastersOS test <test@example.invalid>' ed25519 sign never 2>/dev/null
+gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-gen-key 'Arbella OS test <test@example.invalid>' ed25519 sign never 2>/dev/null
 gpg --batch --quiet --export >"$tmp/pubring.pgp"
 GNUPGHOME=$tmp/gnupg-bad gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-gen-key 'Forger <forger@example.invalid>' ed25519 sign never 2>/dev/null
 

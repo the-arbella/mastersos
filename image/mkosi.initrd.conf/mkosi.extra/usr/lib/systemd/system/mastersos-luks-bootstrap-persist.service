@@ -6,7 +6,7 @@
 # Pulled in by initrd.target.wants/ (evaluated on every boot: skipped when ConditionPathExists does not hold). A failure only
 # fails this unit and does not block the boot.
 [Unit]
-Description=MastersOS: persist first-boot LUKS bootstrap key into the data partition (initrd)
+Description=Arbella OS: persist first-boot LUKS bootstrap key into the data partition (initrd)
 DefaultDependencies=no
 ConditionPathExists=/run/mastersos/luks-bootstrap-key
 Requires=sysroot.mount

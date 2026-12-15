@@ -1,4 +1,4 @@
-//! The `mastersos` command line. Settings live in a local directory (`init`, `pull`, `check`,
+//! The `arbella-os` command line. Settings live in a local directory (`init`, `pull`, `check`,
 //! `diff`, `publish`); the server holds no draft. Every command that touches the server speaks
 //! protocol v1 through [`crate::server`], with the credentials of [`crate::auth`].
 //!
@@ -25,9 +25,9 @@ With --json every command prints one JSON value on stdout; an error is {\"error\
 
 #[derive(Parser)]
 #[command(
-    name = "mastersos",
+    name = "arbella-os",
     version = mastersos_bundle::source::version(env!("CARGO_PKG_VERSION")),
-    about = "MastersOS admin command line: edit a school's settings in a local directory (pull, edit manifest.toml, check, diff) and publish them; inspect Devices.",
+    about = "Arbella OS admin command line: edit a school's settings in a local directory (pull, edit manifest.toml, check, diff) and publish them; inspect Devices.",
     after_help = EXIT_CODES
 )]
 pub struct Cli {
@@ -62,7 +62,7 @@ enum Cmd {
     Init {
         /// The directory to create (it must be empty or not exist)
         dir: PathBuf,
-        /// A school key file, or `-` for the first line of stdin; give it once for each school key, at least two. Make one with `mastersos key new`, then register it with `mastersos key register`
+        /// A school key file, or `-` for the first line of stdin; give it once for each school key, at least two. Make one with `arbella-os key new`, then register it with `arbella-os key register`
         #[arg(long = "key-file", value_name = "PATH")]
         key_file: Vec<PathBuf>,
     },
@@ -150,7 +150,7 @@ enum Cmd {
         #[arg(long)]
         no_browser: bool,
     },
-    /// Forget the sign-in saved by `mastersos login`
+    /// Forget the sign-in saved by `arbella-os login`
     Logout,
 }
 
@@ -234,7 +234,7 @@ enum KeyCmd {
         #[arg(long)]
         dir: Option<PathBuf>,
     },
-    /// Add the school key in FILE (registered with `mastersos key register`) to the local manifest.toml; then publish with a school key already in use
+    /// Add the school key in FILE (registered with `arbella-os key register`) to the local manifest.toml; then publish with a school key already in use
     Add {
         /// The school key file, or `-` for the first line of stdin
         #[arg(value_name = "FILE")]
@@ -437,7 +437,7 @@ async fn run(cli: Cli) -> Result<ExitCode, OpError> {
             },
         );
     }
-    // The commands that talk to the server: credentials from arbella or `mastersos login`.
+    // The commands that talk to the server: credentials from arbella or `arbella-os login`.
     if matches!(
         cmd,
         Cmd::Init { .. }
@@ -549,7 +549,7 @@ fn pin_dir_op(flag: Option<&Path>) -> Result<PathBuf, OpError> {
     resolve_pin_dir(flag).map_err(|e| OpError::Failed(e.message))
 }
 
-/// `mastersos key new`: no network. The school key itself is never printed.
+/// `arbella-os key new`: no network. The school key itself is never printed.
 fn key_new(out: &Path, school_name: Option<&str>, json: bool) -> Result<String, CliError> {
     let (k, path) = crate::sign::kit::kit_new_in(out, school_name).map_err(local_file)?;
     let code = mastersos_bundle::keyid::key_code(&k.key_id).unwrap_or_else(|| k.key_id.clone());
@@ -561,19 +561,19 @@ fn key_new(out: &Path, school_name: Option<&str>, json: bool) -> Result<String, 
         ));
     }
     Ok(format!(
-        "key code:    {code}\nfingerprint: {}\nschool key:  {}\nPrint the school key file on paper and lock the printout away, register it with `mastersos key register --key-file <file>`, then move the file to a USB stick and delete it from this computer.\n",
+        "key code:    {code}\nfingerprint: {}\nschool key:  {}\nPrint the school key file on paper and lock the printout away, register it with `arbella-os key register --key-file <file>`, then move the file to a USB stick and delete it from this computer.\n",
         k.fingerprint,
         shown.display()
     ))
 }
 
-/// `mastersos spec [SECTION] [--full]`: the Settings reference as this version of mastersos
+/// `arbella-os spec [SECTION] [--full]`: the Settings reference as this version of mastersos
 /// carries it; no network and no credentials.
 fn spec(section: Option<&str>, full: bool, json: bool) -> Result<String, CliError> {
     let text = match (section, full) {
         (Some(id), _) => mastersos_bundle::spec::section(id).ok_or_else(|| {
             let mut e = CliError::usage(&format!(
-                "there is no section {:?} in the Settings reference; the sections are listed in the error's problems (--json) or with `mastersos spec --full`",
+                "there is no section {:?} in the Settings reference; the sections are listed in the error's problems (--json) or with `arbella-os spec --full`",
                 crate::safe::field(id)
             ));
             e.problems = mastersos_bundle::spec::section_ids()
@@ -650,7 +650,7 @@ fn lint_values(lints: &[mastersos_bundle::Lint]) -> Vec<Value> {
         .collect()
 }
 
-/// What `mastersos check` prints after the issues when secrets are rerouted: publishing stops
+/// What `arbella-os check` prints after the issues when secrets are rerouted: publishing stops
 /// on them until IT approves each one by name.
 fn reroute_notice(lints: &[mastersos_bundle::Lint]) -> Option<String> {
     // `rerouted_names` keeps only valid names (a-z, 0-9, -); checked again here because the
@@ -669,13 +669,13 @@ fn reroute_notice(lints: &[mastersos_bundle::Lint]) -> Option<String> {
         .map(|n| format!("--allow-reroute={n}"))
         .collect();
     Some(format!(
-        "\n!! SECRET REROUTED: {} would be sent to a changed network.\n!! `mastersos publish` refuses until IT checks the change (`mastersos diff`) and approves it:\n!!   mastersos publish {}\n!! Only IT decides this; an AI assistant never passes --allow-reroute.",
+        "\n!! SECRET REROUTED: {} would be sent to a changed network.\n!! `arbella-os publish` refuses until IT checks the change (`arbella-os diff`) and approves it:\n!!   arbella-os publish {}\n!! Only IT decides this; an AI assistant never passes --allow-reroute.",
         names.join(", "),
         flags.join(" ")
     ))
 }
 
-/// `mastersos check`: the lints of the local directory; exit code 2 when any is an error.
+/// `arbella-os check`: the lints of the local directory; exit code 2 when any is an error.
 fn local_check(dir: Option<&Path>, pins: &Path, json: bool) -> Result<ExitCode, OpError> {
     let lints = workdir::check(&open_dir(dir, pins)?).map_err(fail)?;
     if json {
@@ -693,7 +693,7 @@ fn local_check(dir: Option<&Path>, pins: &Path, json: bool) -> Result<ExitCode, 
     })
 }
 
-/// `mastersos diff`; with `--json`, `{"text": ...}` holding the same text.
+/// `arbella-os diff`; with `--json`, `{"text": ...}` holding the same text.
 fn local_diff(dir: Option<&Path>, pins: &Path, json: bool) -> Result<ExitCode, OpError> {
     let text = workdir::diff(&open_dir(dir, pins)?).map_err(fail)?;
     if json {
@@ -712,13 +712,13 @@ fn local_manifest(
     let w = Workdir::open(dir.unwrap_or_else(|| Path::new("."))).map_err(fail)?;
     let text = w.manifest().map_err(fail)?;
     let m = mastersos_bundle::check::parse_draft(&text).map_err(|l| OpError::Refused {
-        message: "manifest.toml does not parse (see `mastersos check`)".into(),
+        message: "manifest.toml does not parse (see `arbella-os check`)".into(),
         issues: Some(lint_values(&[l])),
     })?;
     Ok((w, text, m))
 }
 
-/// `mastersos explain user` and `mastersos explain device`.
+/// `arbella-os explain user` and `arbella-os explain device`.
 fn explain(c: &ExplainCmd, json: bool) -> Result<ExitCode, OpError> {
     match c {
         ExplainCmd::User {
@@ -762,7 +762,7 @@ fn explain(c: &ExplainCmd, json: bool) -> Result<ExitCode, OpError> {
                     })
                     .collect();
                 return Err(OpError::Refused {
-                    message: "manifest.toml has no [user] fallback (see `mastersos check`)".into(),
+                    message: "manifest.toml has no [user] fallback (see `arbella-os check`)".into(),
                     issues: Some(lint_values(&issues)),
                 });
             }
@@ -811,7 +811,7 @@ fn explain(c: &ExplainCmd, json: bool) -> Result<ExitCode, OpError> {
                 .find(|e| mastersos_bundle::user_config(&m, &e.user_config).is_none())
             {
                 return Err(OpError::Failed(format!(
-                    "Group {:?} gives user config {:?}, which does not exist (see `mastersos check`)",
+                    "Group {:?} gives user config {:?}, which does not exist (see `arbella-os check`)",
                     e.group, e.user_config
                 )));
             }
@@ -858,7 +858,7 @@ fn explain(c: &ExplainCmd, json: bool) -> Result<ExitCode, OpError> {
     }
 }
 
-/// What `mastersos migrate` tells IT on stderr about the format 3 text.
+/// What `arbella-os migrate` tells IT on stderr about the format 3 text.
 fn migrate_notes(legacy: bool) -> String {
     let mut notes = vec![
         "The keys that moved into [[device_config]], [[user_config]] and the defaults lose their comments.",
@@ -871,7 +871,7 @@ fn migrate_notes(legacy: bool) -> String {
     notes.iter().map(|n| format!("note: {n}\n")).collect()
 }
 
-/// `mastersos migrate`: the format 3 text on stdout (or written with `--write`), then the local
+/// `arbella-os migrate`: the format 3 text on stdout (or written with `--write`), then the local
 /// check of that text; exit code 2 when the check finds errors or the text is already format 3.
 fn migrate(dir: Option<&Path>, pins: &Path, write: bool, json: bool) -> Result<ExitCode, OpError> {
     let w = open_dir(dir, pins)?;
@@ -970,9 +970,9 @@ fn trusted_line(manifest_text: &str) -> Result<String, OpError> {
 }
 
 const PUBLISH_NEXT: &str =
-    "Now publish with a school key that is already trusted: mastersos publish --key-file <file>";
+    "Now publish with a school key that is already trusted: arbella-os publish --key-file <file>";
 
-/// `mastersos key remove <KEY CODE> [--key-file <PATH>]`: only local data decides what is
+/// `arbella-os key remove <KEY CODE> [--key-file <PATH>]`: only local data decides what is
 /// removed. The disk-unlocking entry goes when its `# school key <code>` comment ties it to the
 /// key, or when it is the one derived from the key's own file. Entries without either are listed
 /// for IT; when this computer is connected, the server's word on each is shown beside it, and
@@ -1052,7 +1052,7 @@ async fn keys_remove(
             }
         }
         println!(
-            "If you still have that key's file, run again with --key-file <file>: mastersos key remove {shown} --key-file <file>"
+            "If you still have that key's file, run again with --key-file <file>: arbella-os key remove {shown} --key-file <file>"
         );
         println!("Otherwise remove the one that belonged to {shown} by hand.");
     }
@@ -1130,7 +1130,7 @@ async fn v1_command(o: &V1, cmd: Cmd) -> Result<String, CliError> {
         // One key is one file to lose, and then the school can never publish again.
         Cmd::Init { key_file, .. } if key_file.len() < 2 => {
             return Err(CliError::usage(
-                "mastersos init needs two school keys, each on its own USB stick: give --key-file twice. With one, losing that file ends the school's settings for good. Make each with: mastersos key new --out <FOLDER> --school-name <name>, then register it with mastersos key register --key-file <PATH> --label <name>.",
+                "arbella-os init needs two school keys, each on its own USB stick: give --key-file twice. With one, losing that file ends the school's settings for good. Make each with: arbella-os key new --out <FOLDER> --school-name <name>, then register it with arbella-os key register --key-file <PATH> --label <name>.",
             ))
         }
         Cmd::Init { key_file, .. } => load_school_keys(key_file)
@@ -1138,7 +1138,7 @@ async fn v1_command(o: &V1, cmd: Cmd) -> Result<String, CliError> {
         // Settings are approved on this computer with the school key; nothing is uploaded without it.
         Cmd::Publish { key_file: None, .. } => {
             return Err(CliError::usage(
-                "Publishing needs the school key file: mastersos publish --key-file <PATH>",
+                "Publishing needs the school key file: arbella-os publish --key-file <PATH>",
             ))
         }
         Cmd::Key(KeyCmd::Register { key_file: f, .. })
@@ -1351,7 +1351,7 @@ async fn resolve_v1(
     let origin = wanted.or(named).ok_or_else(|| {
         CliError::new(
             "not_configured",
-            "no server: pass --server <URL>, or sign in with `mastersos login --server <URL>`",
+            "no server: pass --server <URL>, or sign in with `arbella-os login --server <URL>`",
         )
     })?;
     Ok((creds, origin))
@@ -1474,7 +1474,7 @@ impl KeyCtx<'_> {
     }
 }
 
-/// `mastersos key register --key-file PATH --label TEXT`.
+/// `arbella-os key register --key-file PATH --label TEXT`.
 async fn key_register(
     ctx: &KeyCtx<'_>,
     keys: &[SchoolKey],
@@ -1516,7 +1516,7 @@ async fn key_register(
     Ok(s)
 }
 
-/// `mastersos key list [--dir DIR]`: the registered school keys and disk-unlocking recipients,
+/// `arbella-os key list [--dir DIR]`: the registered school keys and disk-unlocking recipients,
 /// and whether the local directory trusts each key.
 async fn key_list(
     ctx: &KeyCtx<'_>,
@@ -1615,7 +1615,7 @@ async fn key_list(
     Ok(s)
 }
 
-/// `mastersos key add FILE [--dir DIR]`: only the local manifest.toml changes, after the server
+/// `arbella-os key add FILE [--dir DIR]`: only the local manifest.toml changes, after the server
 /// lists the school key.
 async fn key_add(
     ctx: &KeyCtx<'_>,
@@ -1657,7 +1657,7 @@ async fn key_add(
     Ok(s)
 }
 
-/// `mastersos recovery read DEVICE --key-file PATH`: the school key must be registered; the rows
+/// `arbella-os recovery read DEVICE --key-file PATH`: the school key must be registered; the rows
 /// come newest first and are opened here. The keys are printed on stdout and nowhere else.
 async fn recovery_read_v1(
     ctx: &KeyCtx<'_>,
@@ -1743,7 +1743,7 @@ fn shown(v: &Value) -> String {
     crate::safe::field(&cell(v))
 }
 
-/// `mastersos devices list|show`: `GET devices`, and `GET devices/{id}` for one.
+/// `arbella-os devices list|show`: `GET devices`, and `GET devices/{id}` for one.
 async fn devices_v1(
     ctx: &KeyCtx<'_>,
     cmd: DevicesCmd,
@@ -1859,7 +1859,7 @@ async fn devices_v1(
     }
 }
 
-/// `mastersos key remove CODE --unregister [--key-file PATH]`: `DELETE keys/{key_id}`.
+/// `arbella-os key remove CODE --unregister [--key-file PATH]`: `DELETE keys/{key_id}`.
 async fn key_unregister(
     ctx: &KeyCtx<'_>,
     code: &str,
@@ -1937,7 +1937,7 @@ async fn ensure_keys_registered(
             return Err(CliError::new(
                 "key_not_trusted",
                 &format!(
-                    "school key {} is not registered for school {school}. Register it first with `mastersos key register --key-file <file> --label <name>`.",
+                    "school key {} is not registered for school {school}. Register it first with `arbella-os key register --key-file <file> --label <name>`.",
                     k.code()
                 ),
             ));
@@ -1946,7 +1946,7 @@ async fn ensure_keys_registered(
     Ok(())
 }
 
-/// `mastersos init DIR --key-file PATH… [--school UUID] [--server URL]`: the trusted keys and the
+/// `arbella-os init DIR --key-file PATH… [--school UUID] [--server URL]`: the trusted keys and the
 /// disk-unlocking recipients come from the school key files only; the server is asked only
 /// whether each key is registered (same id, public key and fingerprint). Nothing is written when
 /// one is not.
@@ -1980,7 +1980,7 @@ async fn init_v1(
         return Err(CliError::new(
             "version_conflict",
             &format!(
-                "the school already has published settings (version {latest}): use `mastersos pull {}`",
+                "the school already has published settings (version {latest}): use `arbella-os pull {}`",
                 dir.display()
             ),
         ));
@@ -2011,13 +2011,13 @@ async fn init_v1(
         None => format!("school {school}"),
     };
     Ok(format!(
-        "Created {} for {whose}.\n  manifest.toml  the settings for every computer: edit this file\n  secrets.toml   Wi-Fi passwords and other secrets that manifest.toml names as \"secret:<name>\"; keep it private\n{}\nNext: edit manifest.toml, then run `mastersos check`.\n",
+        "Created {} for {whose}.\n  manifest.toml  the settings for every computer: edit this file\n  secrets.toml   Wi-Fi passwords and other secrets that manifest.toml names as \"secret:<name>\"; keep it private\n{}\nNext: edit manifest.toml, then run `arbella-os check`.\n",
         abs.display(),
         trusted_line(&text).map_err(|e| local_file(e.message()))?
     ))
 }
 
-/// `mastersos pull [DIR] [--version N] [--force] [--school UUID] [--server URL]`: the chain is
+/// `arbella-os pull [DIR] [--version N] [--force] [--school UUID] [--server URL]`: the chain is
 /// verified from the pin first; an older `--version` is taken only if this computer verified it
 /// before (the pin's recorded digest).
 async fn pull_v1(
@@ -2086,7 +2086,7 @@ async fn pull_v1(
             && Workdir::is_published_upload(dir, n, &verified.digest_hex).unwrap_or(false);
         if !published {
             return Err(CliError::usage(&format!(
-                "{} has changes that are not published (see `mastersos diff`); pull again with --force to throw them away",
+                "{} has changes that are not published (see `arbella-os diff`); pull again with --force to throw them away",
                 dir.display()
             )));
         }
@@ -2108,7 +2108,7 @@ async fn pull_v1(
     Ok(format!("Pulled version {n} into {}.\n", dir.display()))
 }
 
-/// `mastersos verify [--school UUID] [--server URL]` (default: the current directory's
+/// `arbella-os verify [--school UUID] [--server URL]` (default: the current directory's
 /// mastersos.toml).
 async fn verify_v1(
     o: &V1,
@@ -2147,7 +2147,7 @@ async fn verify_v1(
     Ok(s)
 }
 
-/// `mastersos publish [DIR] --key-file PATH [--allow-reroute NAME]…`: the directory's server and
+/// `arbella-os publish [DIR] --key-file PATH [--allow-reroute NAME]…`: the directory's server and
 /// school; the chain verified here with the school key file as the anchor.
 async fn publish_v1(
     o: &V1,
@@ -2161,7 +2161,7 @@ async fn publish_v1(
     let dir = dir.unwrap_or_else(|| Path::new("."));
     let meta = dir_meta(dir)?.ok_or_else(|| {
         CliError::usage(&format!(
-            "{} is not a settings directory (no mastersos.toml): run `mastersos init` or `mastersos pull` first",
+            "{} is not a settings directory (no mastersos.toml): run `arbella-os init` or `arbella-os pull` first",
             dir.display()
         ))
     })?;
@@ -2208,7 +2208,7 @@ async fn publish_v1(
     Ok(format!("Published version {version}\n"))
 }
 
-/// `mastersos seed make --out FILE [--group G] [--dir DIR | --school UUID --server URL]`: the
+/// `arbella-os seed make --out FILE [--group G] [--dir DIR | --school UUID --server URL]`: the
 /// chain verified here first, then the seed (see [`crate::seed`]). The fetch token is written
 /// into the file only; the trusted keys are printed.
 async fn seed_make_v1(
@@ -2254,7 +2254,7 @@ async fn seed_make_v1(
     Ok(s)
 }
 
-/// `mastersos seed check FILE [--dir DIR | --school UUID --server URL]`: the file is read before
+/// `arbella-os seed check FILE [--dir DIR | --school UUID --server URL]`: the file is read before
 /// the network, then the chain is verified here and the seed compared with it. The report and
 /// whether the seed matches; never the fetch token or a Wi-Fi key.
 async fn seed_check_v1(
@@ -2320,7 +2320,7 @@ async fn seed_check_v1(
     Ok((s, ok))
 }
 
-/// `mastersos heartbeat --key-file PATH [--days N] [--school UUID]`: the check-in for the latest
+/// `arbella-os heartbeat --key-file PATH [--days N] [--school UUID]`: the check-in for the latest
 /// version verified here.
 async fn heartbeat_v1(
     ctx: &KeyCtx<'_>,
@@ -2361,7 +2361,7 @@ async fn heartbeat_v1(
     ))
 }
 
-/// The check's result, for `mastersos --json check`: `{issues, publishable,
+/// The check's result, for `arbella-os --json check`: `{issues, publishable,
 /// rerouted_secrets}`. A rerouted secret stops publishing until IT approves it, so a directory
 /// with one is not publishable as it stands.
 fn check_result(issues: &[mastersos_bundle::Lint]) -> Value {
@@ -2411,7 +2411,7 @@ fn issues_text(issues: &[Value]) -> String {
     out
 }
 
-/// `mastersos hash-password`: no network. The password is read twice with echo off (a pipe is
+/// `arbella-os hash-password`: no network. The password is read twice with echo off (a pipe is
 /// refused, so a password is never echoed or left in shell history) and only the hash is printed.
 /// `--json` is refused before any prompt: a script cannot type the password, and a person
 /// copies the hash from the terminal.
@@ -2490,11 +2490,12 @@ mod tests {
 
     #[test]
     fn pin_dir_is_a_global_option() {
-        let cli = Cli::try_parse_from(["mastersos", "verify", "--pin-dir", "/p", "--yes"]).unwrap();
+        let cli =
+            Cli::try_parse_from(["arbella-os", "verify", "--pin-dir", "/p", "--yes"]).unwrap();
         assert_eq!(cli.pin_dir, Some(PathBuf::from("/p")));
         assert!(cli.yes);
         let cli =
-            Cli::try_parse_from(["mastersos", "--pin-dir", "/q", "seed", "check", "f"]).unwrap();
+            Cli::try_parse_from(["arbella-os", "--pin-dir", "/q", "seed", "check", "f"]).unwrap();
         assert_eq!(cli.pin_dir, Some(PathBuf::from("/q")));
     }
 
@@ -2514,7 +2515,7 @@ mod tests {
     #[test]
     fn trust_fingerprint_must_be_four_groups_of_hex() {
         let fp = "ABCD-0123-ef45-6789";
-        let cli = Cli::try_parse_from(["mastersos", "verify", "--trust-fingerprint", fp]).unwrap();
+        let cli = Cli::try_parse_from(["arbella-os", "verify", "--trust-fingerprint", fp]).unwrap();
         assert_eq!(cli.trust_fingerprint, ["abcd-0123-ef45-6789"]);
         for bad in [
             "abcd-0123-ef45",
@@ -2525,7 +2526,7 @@ mod tests {
             " abcd-0123-ef45-6789",
             "",
         ] {
-            let e = Cli::try_parse_from(["mastersos", "verify", "--trust-fingerprint", bad])
+            let e = Cli::try_parse_from(["arbella-os", "verify", "--trust-fingerprint", bad])
                 .err()
                 .unwrap_or_else(|| panic!("{bad:?} was taken"));
             assert_eq!(e.exit_code(), 2, "{bad:?}");
@@ -2542,7 +2543,7 @@ mod tests {
         let n = reroute_notice(&[lint("b-psk"), lint("a-psk"), lint("b-psk")]).unwrap();
         assert!(n.contains("SECRET REROUTED: a-psk, b-psk"), "{n}");
         assert!(
-            n.contains("mastersos publish --allow-reroute=a-psk --allow-reroute=b-psk"),
+            n.contains("arbella-os publish --allow-reroute=a-psk --allow-reroute=b-psk"),
             "{n}"
         );
         assert!(n.contains("never passes --allow-reroute"), "{n}");
@@ -2645,7 +2646,7 @@ mod tests {
             format!("{:#}", workdir::diff(&w).unwrap_err()),
         ];
         for e in errors {
-            assert!(e.contains("mastersos pull --force"), "{e}");
+            assert!(e.contains("arbella-os pull --force"), "{e}");
             let longest_hex = e
                 .split(|c: char| !c.is_ascii_hexdigit())
                 .map(str::len)

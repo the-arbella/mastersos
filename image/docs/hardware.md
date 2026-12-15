@@ -46,7 +46,7 @@ TPM 检查之后、选盘之前，带不带种子都一样。三档：**拒装**
 
 ## 翻新机的出货步骤（骨架，Task 21 在真机上补全，写进 `docs/shipping.md`）
 
-每台照做，**顺序不能乱**：证书与 TPM 都要在装 MastersOS、绑 LUKS 之前弄好，否则装完之后 PCR 7 变、要恢复密钥。
+每台照做，**顺序不能乱**：证书与 TPM 都要在装 Arbella OS、绑 LUKS 之前弄好，否则装完之后 PCR 7 变、要恢复密钥。
 
 1. **记下型号与 BIOS 版本**：`dmidecode -s system-product-name`、`-s bios-version`、`-s system-serial-number`；`lscpu` 看是不是 11 代。
 2. **升级 BIOS**：Ubuntu live U 盘 `fwupdmgr refresh && fwupdmgr update`，或 Dell 的 U 盘方法（F12 → BIOS Flash Update），
@@ -63,7 +63,7 @@ TPM 检查之后、选盘之前，带不带种子都一样。三档：**拒装**
 4. **确认没有 BIOS 密码**：Admin、System、NVMe 都是 Not set；Admin Setup Lockout 与 Master Password Lockout 关着。有未知密码的退货。
    同时看 Security → Absolute：选项变灰改不了（被前任激活）的退货。
 5. **TPM Clear**：Security → TPM 2.0 Security → Clear；确认 TPM 2.0 打开、SHA-256。
-6. **装 MastersOS**：从带本校种子的 U 盘启动，登记 MOK；安装前检查没有拒装，警告逐条记下。
+6. **装 Arbella OS**：从带本校种子的 U 盘启动，登记 MOK；安装前检查没有拒装，警告逐条记下。
 7. **核对**：装好的系统里 `mokutil --sb-state`、`mokutil --db`（2011 与 2023 都在）、`tpm2_getcap properties-variable`
    （`ownerAuthSet`、`lockoutAuthSet`、`inLockout` 都是 0）；面板上 `luks:*`、`system:secureboot`、`system:shim-ca` 全部成功。
 

@@ -48,7 +48,7 @@ suites:
     setup_key: [.labtest.yml, core/rust-toolchain.toml]
     # the runner sets CARGO_TARGET_DIR outside the tree: the binaries' folder is resolved while still in core/
     run: >-
-      cd core && cargo build --locked --bin mastersos --bin mastersos-agent && t=$(cd "${CARGO_TARGET_DIR:-target}/debug" && pwd -P)
+      cd core && cargo build --locked --bin arbella-os --bin mastersos-agent && t=$(cd "${CARGO_TARGET_DIR:-target}/debug" && pwd -P)
       && cd .. && E2E_AWK_ROOT=$HOME/.cache/mastersos-e2e-awk/root bash tools/e2e/mock/run.sh --bin-dir "$t"
     mem: 4G
     cpus: 8
@@ -61,10 +61,10 @@ builds:
     # the binaries name their source commit (`--version`): .source-commit, written by tools/e2e/stamp-source.sh; no
     # build without it, and it comes back beside the binaries. The runner sets CARGO_TARGET_DIR outside the tree: copy the binaries to where `artifacts` looks
     run: >-
-      c=$(cat .source-commit) && cd core && MASTERSOS_SOURCE_COMMIT=$c cargo build --locked --release --bin mastersos --bin mastersos-agent
+      c=$(cat .source-commit) && cd core && MASTERSOS_SOURCE_COMMIT=$c cargo build --locked --release --bin arbella-os --bin mastersos-agent
       && t=${CARGO_TARGET_DIR:-target} && mkdir -p target/release
-      && { [ "$t/release" -ef target/release ] || cp "$t/release/mastersos" "$t/release/mastersos-agent" target/release/; }
-    artifacts: [core/target/release/mastersos, core/target/release/mastersos-agent, .source-commit]
+      && { [ "$t/release" -ef target/release ] || cp "$t/release/arbella-os" "$t/release/mastersos-agent" target/release/; }
+    artifacts: [core/target/release/arbella-os, core/target/release/mastersos-agent, .source-commit]
     mem: 6G
     cpus: 8
     timeout: 40m

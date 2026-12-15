@@ -8,6 +8,6 @@ set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=notice-lib
 . "${MASTERSOS_NOTICE_LIB:-/usr/lib/mastersos/notice-lib}" 2>/dev/null || notice_text() { printf '%s\n' "$1"; }
 msg=$(notice_text 'This app is not available on this device')
-notify-send --app-name=MastersOS --icon=dialog-information --expire-time=5000 "$msg" >/dev/null 2>&1 || :
+notify-send '--app-name=Arbella OS' --icon=dialog-information --expire-time=5000 "$msg" >/dev/null 2>&1 || :
 printf '%s\n' "$msg" >&2
 exit 126

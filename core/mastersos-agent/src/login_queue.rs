@@ -817,8 +817,8 @@ fn notify_with(
                 "--quiet",
                 "--collect",
                 "/usr/bin/notify-send",
-                "--app-name=MastersOS",
-                "MastersOS",
+                "--app-name=Arbella OS",
+                "Arbella OS",
                 text,
             ],
         )
@@ -1351,7 +1351,7 @@ mod tests {
         assert!(n[0].contains("/usr/bin/notify-send"), "{}", n[0]);
         assert!(
             n[0].ends_with(
-                " MastersOS Settings have not been confirmed up to date for 8 days. Please connect to the \
+                " Arbella OS Settings have not been confirmed up to date for 8 days. Please connect to the \
                  network; if this persists, contact IT."
             ),
             "{}",
@@ -1391,7 +1391,7 @@ mod tests {
         assert_eq!(stale_notice(&st, Utc::now()), Some(StaleNotice::Withheld));
         let r = FakeRunner::new();
         notify_if_stale(1001, &st, Utc::now(), None, &r);
-        assert!(notices(&r)[0].ends_with(&format!(" MastersOS {MSG_WITHHELD}")));
+        assert!(notices(&r)[0].ends_with(&format!(" Arbella OS {MSG_WITHHELD}")));
     }
 
     /// With a locale the notice is gettext's translation, the number in place of %s, run before notify-send.
@@ -1415,7 +1415,7 @@ mod tests {
         let n = notices(&r);
         assert_eq!(n.len(), 1, "{calls:?}");
         assert!(
-            n[0].ends_with(" MastersOS ยังไม่ได้ยืนยันการตั้งค่า 8 วัน"),
+            n[0].ends_with(" Arbella OS ยังไม่ได้ยืนยันการตั้งค่า 8 วัน"),
             "{}",
             n[0]
         );

@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(model(&c).as_deref(), Some("ThinkPad 11e"));
         fs::write(
             d.path().join("os-release"),
-            "NAME=MastersOS\nVERSION_ID=\"12\"\n",
+            "NAME=Arbella OS\nVERSION_ID=\"12\"\n",
         )
         .unwrap();
         assert_eq!(os_version(&c).as_deref(), Some("12"));

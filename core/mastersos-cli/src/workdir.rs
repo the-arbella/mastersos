@@ -1,4 +1,4 @@
-//! The local settings directory behind `mastersos init|pull|check|diff`.
+//! The local settings directory behind `arbella-os init|pull|check|diff`.
 //!
 //! ```text
 //! <dir>/mastersos.toml     server origin, school id and the version the directory was last synced with
@@ -342,7 +342,7 @@ impl Workdir {
         let base = read_snapshot(&self.base_dir())?;
         let empty =
             base.manifest.trim().is_empty() && base.secrets.is_empty() && base.files.is_empty();
-        let fix = "the base in .mastersos/base was changed; run `mastersos pull --force` to restore it (this throws away local edits: copy them aside first)";
+        let fix = "the base in .mastersos/base was changed; run `arbella-os pull --force` to restore it (this throws away local edits: copy them aside first)";
         if v == 0 {
             if !empty {
                 bail!("Nothing was published from this directory (base_version 0), but its base holds settings: {fix}");
@@ -416,7 +416,7 @@ impl Workdir {
         refuse_irregular(&root.join(META))?;
         if !root.join(META).is_file() {
             bail!(
-                "{} is not a settings directory (no {META}): run `mastersos init` or `mastersos pull` first",
+                "{} is not a settings directory (no {META}): run `arbella-os init` or `arbella-os pull` first",
                 root.display()
             );
         }
@@ -503,7 +503,7 @@ impl Workdir {
             // Dirty only because it was uploaded: the pull decides, after verifying, whether that
             // upload was published.
             Ok(w) if w.is_dirty()? && Workdir::uploaded_unchanged(root)?.is_none() => bail!(
-                "{} has changes that are not published (see `mastersos diff`); pull again with --force to throw them away",
+                "{} has changes that are not published (see `arbella-os diff`); pull again with --force to throw them away",
                 root.display()
             ),
             Ok(_) => Ok(()),
@@ -669,7 +669,7 @@ pub fn check_snapshot(w: &Workdir, cur: &Snapshot) -> Result<Vec<Lint>> {
 }
 
 /// [`check`] with `manifest_text` in place of `manifest.toml` (secrets and files as they are in
-/// the directory): how `mastersos migrate` checks a text before, or without, writing it.
+/// the directory): how `arbella-os migrate` checks a text before, or without, writing it.
 pub fn check_manifest(w: &Workdir, manifest_text: &str) -> Result<Vec<Lint>> {
     let mut snap = read_snapshot(&w.root)?;
     snap.manifest = manifest_text.to_owned();
@@ -865,7 +865,7 @@ pub fn shown_code(key_id: &str) -> String {
 
 fn parse_doc(text: &str) -> Result<toml_edit::DocumentMut> {
     text.parse::<toml_edit::DocumentMut>()
-        .context("manifest.toml is not valid TOML; fix it first (`mastersos check`)")
+        .context("manifest.toml is not valid TOML; fix it first (`arbella-os check`)")
 }
 
 /// The `[[trust]]` entries of a manifest (none when it has no `trust`).
@@ -876,7 +876,7 @@ pub fn trusted_keys(manifest_text: &str) -> Result<Vec<TrustKey>> {
         trust: Vec<TrustKey>,
     }
     let t: Trust = toml::from_str(manifest_text).context(
-        "the trusted keys in manifest.toml cannot be read; fix them first (`mastersos check`)",
+        "the trusted keys in manifest.toml cannot be read; fix them first (`arbella-os check`)",
     )?;
     Ok(t.trust)
 }
@@ -1109,7 +1109,7 @@ pub fn remove_school_key(
             _ => bail!("More than one school key has code {want}; edit manifest.toml by hand"),
         }
         if aot.iter().filter(|t| is_school_key(t)).count() == 1 {
-            bail!("cannot remove the last school key: computers would accept no new settings. Add another one first (`mastersos key add <FILE>`)");
+            bail!("cannot remove the last school key: computers would accept no new settings. Add another one first (`arbella-os key add <FILE>`)");
         }
         let i = hits[0];
         let first_prefix = (i == 0)
@@ -1499,7 +1499,7 @@ mod tests {
             format!("{:#}", check(w).unwrap_err()),
             format!("{:#}", diff(w).unwrap_err()),
         ] {
-            assert!(e.contains("mastersos pull --force"), "{e}");
+            assert!(e.contains("arbella-os pull --force"), "{e}");
         }
     }
 

@@ -1,4 +1,4 @@
-//! OpenID Connect for `mastersos login` (protocol §6): discovery, the device grant (RFC 8628),
+//! OpenID Connect for `arbella-os login` (protocol §6): discovery, the device grant (RFC 8628),
 //! refresh, and the code exchange of the loopback step-up ([`super::loopback`]).
 //!
 //! - Every endpoint is https (http only to the loopback), and discovery must name exactly the
@@ -240,7 +240,7 @@ pub async fn device_grant(
 fn login_failed(why: &str) -> CliError {
     CliError::new(
         "login_failed",
-        &format!("{why}; run `mastersos login` again"),
+        &format!("{why}; run `arbella-os login` again"),
     )
 }
 
@@ -355,7 +355,7 @@ pub async fn refresh(
     let ended = |why: String| {
         CliError::new(
             "not_logged_in",
-            &format!("the sign-in could not be renewed ({why}); run `mastersos login` again"),
+            &format!("the sign-in could not be renewed ({why}); run `arbella-os login` again"),
         )
     };
     let client = server::build_client()?;

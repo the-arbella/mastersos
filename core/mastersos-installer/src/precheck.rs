@@ -100,7 +100,7 @@ fn sb_finding(profile: Profile, code: &'static str, reason: String) -> Finding {
     let (level, head) = match profile {
         Profile::Release => (
             Level::Refuse,
-            "Secure Boot certificates are not right, cannot install MastersOS",
+            "Secure Boot certificates are not right, cannot install Arbella OS",
         ),
         Profile::Lab => (
             Level::Warn,

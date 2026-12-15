@@ -1,4 +1,4 @@
-//! `mastersos publish` and `mastersos heartbeat` over protocol v1 (§4.4, §4.7).
+//! `arbella-os publish` and `arbella-os heartbeat` over protocol v1 (§4.4, §4.7).
 //!
 //! `publish`: the local directory is checked, its secrets are filled back in, the chain is
 //! verified here ([`chain::verify_chain`], with the school key file as the anchor), and version,
@@ -40,7 +40,7 @@ use crate::workdir::{self, Snapshot, UploadInfo, Workdir};
 pub const CHECKIN_DAYS: i64 = 30;
 
 /// What people read when the check-in after a publish fails.
-pub const CHECKIN_FAILED_TEXT: &str = "Computers may soon show \"settings may be out of date\". Fix it with: mastersos heartbeat --key-file <file>";
+pub const CHECKIN_FAILED_TEXT: &str = "Computers may soon show \"settings may be out of date\". Fix it with: arbella-os heartbeat --key-file <file>";
 
 /// How many characters of the digest are printed: as many as the check code shows.
 pub const DIGEST_SHOWN: usize = 8;
@@ -108,7 +108,7 @@ impl std::fmt::Display for RerouteRefused {
         if !self.names.iter().all(|n| secret_ref::is_valid_name(n)) {
             return write!(
                 f,
-                "Not published: a secret would be sent somewhere new (secret_rerouted), and its name is not valid; fix the secret names (`mastersos check`) first"
+                "Not published: a secret would be sent somewhere new (secret_rerouted), and its name is not valid; fix the secret names (`arbella-os check`) first"
             );
         }
         let names = self.names.join(", ");
@@ -119,7 +119,7 @@ impl std::fmt::Display for RerouteRefused {
             .collect();
         write!(
             f,
-            "Not published: the network using secret(s) {names} changed, so the secret would be sent somewhere new (secret_rerouted). Only IT decides this: check the change with `mastersos diff`; if each secret really belongs to its changed network, run `mastersos publish {}`",
+            "Not published: the network using secret(s) {names} changed, so the secret would be sent somewhere new (secret_rerouted). Only IT decides this: check the change with `arbella-os diff`; if each secret really belongs to its changed network, run `arbella-os publish {}`",
             flags.join(" ")
         )
     }
@@ -138,7 +138,7 @@ fn check_failed(lints: &[Lint]) -> CliError {
     let mut e = CliError::new(
         "check_failed",
         &format!(
-            "Not published: the settings have {n} error(s); fix them and run `mastersos check`"
+            "Not published: the settings have {n} error(s); fix them and run `arbella-os check`"
         ),
     );
     e.problems = lint_values(lints);
@@ -219,7 +219,7 @@ fn newer(latest: u64, base: u64) -> CliError {
     CliError::new(
         "version_conflict",
         &format!(
-            "Someone published v{latest} after your base v{base}. Your edits are not published. Save your changes elsewhere, then run `mastersos pull --force` (this discards local edits) and redo them."
+            "Someone published v{latest} after your base v{base}. Your edits are not published. Save your changes elsewhere, then run `arbella-os pull --force` (this discards local edits) and redo them."
         ),
     )
 }
@@ -247,19 +247,19 @@ fn refusal(mut e: CliError, base: u64, secrets: &BTreeMap<String, String>) -> Cl
                 ours.message
             }
             None => format!(
-                "Someone published a newer version after your base v{base}. Your edits are not published. Save your changes elsewhere, then run `mastersos pull --force` (this discards local edits) and redo them."
+                "Someone published a newer version after your base v{base}. Your edits are not published. Save your changes elsewhere, then run `arbella-os pull --force` (this discards local edits) and redo them."
             ),
         },
         "clock_skew" => "Not published: this computer's clock is off by more than 10 minutes. Set the clock (automatic date and time), then publish again.".to_owned(),
         "school_mismatch" => "Not published: the settings name another school than the one this server publishes for (the directory's school id).".to_owned(),
         "trust_key_unregistered" => format!(
-            "Not published: {} among the trusted keys is not registered for this school. Register it with `mastersos key register --key-file <file> --label <name>`, then publish again.",
+            "Not published: {} among the trusted keys is not registered for this school. Register it with `arbella-os key register --key-file <file> --label <name>`, then publish again.",
             detail("key_id").map_or("a school key".to_owned(), |id| format!(
                 "school key {}",
                 workdir::shown_code(&id)
             ))
         ),
-        "recipient_unregistered" => "Not published: a disk-unlocking entry in manifest.toml is not registered for this school, or not tied to one of the trusted keys. Register its school key with `mastersos key register --key-file <file> --label <name>`, then publish again.".to_owned(),
+        "recipient_unregistered" => "Not published: a disk-unlocking entry in manifest.toml is not registered for this school, or not tied to one of the trusted keys. Register its school key with `arbella-os key register --key-file <file> --label <name>`, then publish again.".to_owned(),
         "feature_unsupported" => {
             let feature = detail("feature").unwrap_or_else(|| "?".to_owned());
             let devices: Vec<Value> = e
@@ -286,7 +286,7 @@ fn refusal(mut e: CliError, base: u64, secrets: &BTreeMap<String, String>) -> Cl
                 "Not published: these settings use `{feature}`, which {n} Device(s) seen in the last 30 days do not support. Update them (or remove Devices that are not real), then publish again."
             )
         }
-        "pending_expired" => "Not published: the upload expired before it was approved (after 30 minutes). Run `mastersos publish` again.".to_owned(),
+        "pending_expired" => "Not published: the upload expired before it was approved (after 30 minutes). Run `arbella-os publish` again.".to_owned(),
         "archive_invalid" => "Not published: the server refused the signed package as not valid.".to_owned(),
         "digest_mismatch" => "Not published: the server does not hold what was uploaded.".to_owned(),
         "signature_invalid" => "Not published: the server did not accept the school key's signature (it checks it with the trusted keys of the latest published version).".to_owned(),
@@ -730,7 +730,7 @@ async fn publish_with(
         return Err(CliError::new(
             "version_conflict",
             &format!(
-                "Computers run version {accepted}, not this directory's base version {}: save your changes elsewhere, then run `mastersos pull --force` and redo them",
+                "Computers run version {accepted}, not this directory's base version {}: save your changes elsewhere, then run `arbella-os pull --force` and redo them",
                 meta.base_version
             ),
         ));
@@ -901,7 +901,7 @@ async fn publish_with(
         return Err(CliError::new(
             "invalid_answer",
             &format!(
-                "The server says version {} was published, but version {version} was approved here: run `mastersos verify` to check the server again",
+                "The server says version {} was published, but version {version} was approved here: run `arbella-os verify` to check the server again",
                 committed.version
             ),
         ));
@@ -975,7 +975,7 @@ pub struct CheckedIn {
     pub not_after: DateTime<Utc>,
 }
 
-/// `mastersos heartbeat`: the check-in for the latest version verified here (its digest from the
+/// `arbella-os heartbeat`: the check-in for the latest version verified here (its digest from the
 /// chain), signed here and posted.
 pub async fn heartbeat(
     server: &Server,

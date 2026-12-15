@@ -4,7 +4,7 @@
 # and exits when idle; the socket starts it again. Its own directory, 0755: /run/mastersos is root 0700 (the login
 # queue tightens it at every login), so a socket in there would be out of everyone's reach.
 [Unit]
-Description=MastersOS: Get help socket
+Description=Arbella OS: Get help socket
 Documentation=file:/usr/bin/mastersos-agent
 
 [Socket]

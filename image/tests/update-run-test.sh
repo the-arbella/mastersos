@@ -247,8 +247,8 @@ check "pending file: exactly '<version>\\n'" "$(printf '20261106.1\n' | od -c)" 
 check "pending file: mode 0644" 644 "$(stat -c %a "$p")"
 absent "pending file: no temporary file left" "$p.tmp"
 check "newer: one notification" 1 "$(notes)"
-check "notification: English, MastersOS title, session bus of the active user session (not the greeter)" \
-	"unix:path=/run/user/1000/bus|--app-name=MastersOS|--urgency=normal|MastersOS|$want_en|" "$(tr -d '\n' <"$NOTIFY_LOG")"
+check "notification: English, Arbella OS title, session bus of the active user session (not the greeter)" \
+	"unix:path=/run/user/1000/bus|--app-name=Arbella OS|--urgency=normal|Arbella OS|$want_en|" "$(tr -d '\n' <"$NOTIFY_LOG")"
 check "same version next round: returns 0" 0 "$(prun)"
 check "same version next round: no second notification" 1 "$(notes)"
 
@@ -354,7 +354,7 @@ check "remind, no file: no notification" 0 "$(notes)"
 echo 20261106.6 >"$p"
 check "remind: returns 0" 0 "$(remind USER=alice DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus)"
 check "remind: one notification on the user's own bus, English" \
-	"unix:path=/run/user/1000/bus|--app-name=MastersOS|--urgency=normal|MastersOS|$want_en|" "$(tr -d '\n' <"$NOTIFY_LOG")"
+	"unix:path=/run/user/1000/bus|--app-name=Arbella OS|--urgency=normal|Arbella OS|$want_en|" "$(tr -d '\n' <"$NOTIFY_LOG")"
 : >"$NOTIFY_LOG"
 remind USER=alice LANG=th_TH.UTF-8 >/dev/null
 check "remind: LANG=th -> gettext asked in th_TH" "[th_TH th_TH.UTF-8 mastersos-system /usr/share/locale] $want_en" "$(cut -d'|' -f5 "$NOTIFY_LOG")"

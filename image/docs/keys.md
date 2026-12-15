@@ -116,7 +116,7 @@ VM 161 上还没有：在 VM 161 构建 lab 镜像前，从 VM 164 拷同一份�
 - **签名的 PCR 11，只签 `enter-initrd`**（4b Task 4，见下「签名的阶段」）：UKI（内核、initrd、命令行、os-release、profile）
   由我们签过。镜像更新换了 UKI 也不用重绑——新 UKI 自带新的签名（矩阵第 3 行）。别人签的 UKI 解不开（第 8 行）。
   **只签 `enter-initrd` 一个阶段**：离开 initrd 之后 PCR 11 不再满足策略，TPM 不放行——所以同一台机器上另一块盘
-  （或 U 盘）上进到用户态、拿到 root 的 MastersOS **也**解不开这块数据分区（矩阵第 9 行，`lab/results/2026-10-15-4b/t4-initrd-only.txt`）。
+  （或 U 盘）上进到用户态、拿到 root 的 Arbella OS **也**解不开这块数据分区（矩阵第 9 行，`lab/results/2026-10-15-4b/t4-initrd-only.txt`）。
 - **pcrlock，只锁 PCR 7**（`systemd-pcrlock make-policy --pcr=7`，镜像里
   `systemd-pcrlock-make-policy.service.d/50-mastersos.conf`）：PCR 7 是 Secure Boot 的状态与 db/KEK/PK/dbx，
   以及「这次启动用 db 里哪张证书验过」。关掉 Secure Boot 再改内核命令行（`init=/bin/sh`）时 PCR 11 照样对得上，
@@ -143,9 +143,9 @@ UKI 的 `.pcrsig` **只签 `enter-initrd` 一个阶段**：离开 initrd、进�
 测试 `tests/uki-check-test.sh`（含喂给真的 make-installer.sh 一个四阶段 UKI）。
 
 **代价（终审 C1）已修——这是出货前必须解决的（§6.12 (a)），本任务修好**。原来四个阶段都签，PCR 11 策略在离开
-initrd 之后、进到用户态仍然满足；pcrlock 只锁 PCR 7（Secure Boot 状态与 db/MOK），而所有 MastersOS 机器的启动链
+initrd 之后、进到用户态仍然满足；pcrlock 只锁 PCR 7（Secure Boot 状态与 db/MOK），而所有 Arbella OS 机器的启动链
 （微软签的 shim、我们的 MOK、我们签的 systemd-boot 与 UKI）一模一样。所以在**同一台机器**上，任何一个带我们
-PCR 签名、进到了用户态的 UKI——另一块装着 MastersOS 的盘、另一个版本——都能用这台机器的 TPM 解开这块数据分区的
+PCR 签名、进到了用户态的 UKI——另一块装着 Arbella OS 的盘、另一个版本——都能用这台机器的 TPM 解开这块数据分区的
 钥匙，只要它给了攻击者一个 root。spec §6.12 列了两个载体，现在都堵上：
 
 - **(b) lab 镜像（已修，4b Task 1）**：lab 原来与正式共用全部签名钥匙（终审 I2）。现在 lab 用自己的一套钥匙
@@ -340,8 +340,8 @@ PIN 放在加密的根分区上：能读它的人已经在一台解开了的机�
 | 三次都失败，TPM 返回 `0x000009a2` / `0x0000098e`（owner 层级设了口令） | 确认用不了 | 同上 |
 | 三次都失败，错误码不认得；`systemd-analyze` / `systemd-creds` 跑不起来 | 判断不了 | 原因 + 请联系我们 |
 
-只有「可用」才继续：别的都在**确认屏之前、任何写盘命令之前**拒装，屏幕上是「这台电脑没有可用的 TPM 2.0，不能安装 MastersOS /
-No usable TPM 2.0, cannot install MastersOS」、原因一行、上表的改法与「磁盘没有改动 / The disk has not been touched.」。拒装之前
+只有「可用」才继续：别的都在**确认屏之前、任何写盘命令之前**拒装，屏幕上是「这台电脑没有可用的 TPM 2.0，不能安装 Arbella OS /
+No usable TPM 2.0, cannot install Arbella OS」、原因一行、上表的改法与「磁盘没有改动 / The disk has not been touched.」。拒装之前
 安装器只跑只读的命令（`lsblk`、`udevadm settle`、`systemd-analyze has-tpm2`、试封装的 `systemd-creds encrypt`）。
 
 `build.sh` 在构建时检查 initrd 里有 `tpm-probe` 与恢复出厂确认要用的命令、`libtss2-{esys,rc,mu,tcti-device}.so.0` 与我们的单元
@@ -368,7 +368,7 @@ here is in place for when it is.
 A remote factory reset is a `factory-reset` command in the machine's inbox (push spec §6.3): the server queues it, the agent
 fetches it over HTTPS with the device credential (MQTT only rings the doorbell) and runs it. It is not in the settings
 bundle: there is no `[[device]].reset`, no `reset-done` file and no `requested_at` any more, and neither the draft nor
-a publish nor the `mastersos` command line has this operation. (This does not mean an AI cannot draft one:
+a publish nor the `arbella-os` command line has this operation. (This does not mean an AI cannot draft one:
 it could still write a Group script with `when = "apply"` (it runs as root) that calls `systemd-factory-reset request` itself.
 The gate is the same as for any script: a person looks at the diff and IT publishes with the school key, which an AI does not have.)
 
@@ -399,7 +399,7 @@ settings, then asks the server once within its 45-second budget and applies a ne
 
 ### 本机（启动菜单）
 
-主 UKI 的 profile 1（`uki-profiles/factory-reset.conf`），菜单里是「MastersOS <版本> (Ubuntu 26.04) (ERASE ALL DATA - factory reset,
+主 UKI 的 profile 1（`uki-profiles/factory-reset.conf`），菜单里是「Arbella OS <版本> (Ubuntu 26.04) (ERASE ALL DATA - factory reset,
 asks to confirm)」，命令行追加 `systemd.factory_reset=1`。正式镜像开机按空格出菜单。这个 profile 同样签了 PCR 11。
 
 initrd 里的 `mastersos-factory-reset-confirm.service`（条件：命令行带 `systemd.factory_reset`；排在 `tpm2.target`、
@@ -433,7 +433,7 @@ initrd 里的 `mastersos-factory-reset-confirm.service`（条件：命令行带 
 initrd 重启。
 
 为什么还要 `ERASE`：systemd-boot 里**所有** UKI 条目的快捷键都是 `l`，`j`/`k` 上下移，`d` 设默认，回车启动——标题写什么都改变
-不了这一点（systemd-boot 把 profile 的 TITLE 接在系统名后面，条目开头总是「MastersOS」）。输恢复密钥的人（modhex 字母，含 j、k、
+不了这一点（systemd-boot 把 profile 的 TITLE 接在系统名后面，条目开头总是「Arbella OS」）。输恢复密钥的人（modhex 字母，含 j、k、
 l、d，最后一下是回车）在提示超时重启时还在打字，就可能在菜单里选中恢复出厂；Task 3 的 lab 里真的发生过。先问恢复密钥再问
 `ERASE`：继续打进来的恢复密钥拼不出 `ERASE`（a、s 不是 modhex 字母）。万一 `d` 把恢复出厂设成了默认项：每次开机问一次、
 照常开机，在菜单里对正常项按 `d` 改回来。

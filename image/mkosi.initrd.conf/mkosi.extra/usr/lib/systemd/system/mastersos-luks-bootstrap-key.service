@@ -11,7 +11,7 @@
 # install it only appears once repart creates it, so that would wait for the device timeout.
 # systemd-repart.service is After=initrd-usr-fs.target anyway, so there is no cycle.
 [Unit]
-Description=MastersOS: generate first-boot LUKS bootstrap key (initrd)
+Description=Arbella OS: generate first-boot LUKS bootstrap key (initrd)
 DefaultDependencies=no
 ConditionPathExists=/etc/initrd-release
 After=initrd-usr-fs.target

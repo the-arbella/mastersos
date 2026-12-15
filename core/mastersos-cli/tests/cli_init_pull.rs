@@ -1,4 +1,4 @@
-//! `mastersos init`, `pull` and `verify` over the protocol v1 CLI API: the school from `--school`,
+//! `arbella-os init`, `pull` and `verify` over the protocol v1 CLI API: the school from `--school`,
 //! the folder's mastersos.toml or the server's list; the chain verified here; the folder private.
 
 use std::path::{Path, PathBuf};
@@ -28,7 +28,7 @@ fn prefix(school: &str) -> String {
     format!("/api/cli/v1/schools/{school}/mastersos/")
 }
 
-/// A home folder signed in to `uri` with `mastersos login` (no arbella on PATH).
+/// A home folder signed in to `uri` with `arbella-os login` (no arbella on PATH).
 fn signed_in(uri: &str) -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     let login = StoredLogin {
@@ -49,7 +49,7 @@ fn signed_in(uri: &str) -> tempfile::TempDir {
 }
 
 fn mastersos(home: &Path, cwd: Option<&Path>, args: &[std::ffi::OsString]) -> Output {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_mastersos"));
+    let mut c = Command::new(env!("CARGO_BIN_EXE_arbella-os"));
     c.args(args)
         .env("HOME", home)
         .env("APPDATA", home)
@@ -247,7 +247,7 @@ async fn init_refuses_an_unregistered_key() {
     let v = json_of(&o);
     assert_eq!(v["error"]["code"], "key_not_trusted");
     let msg = v["error"]["message"].as_str().unwrap();
-    assert!(msg.contains("mastersos key register"), "{msg}");
+    assert!(msg.contains("arbella-os key register"), "{msg}");
     assert!(!dir.exists(), "nothing may be written");
     // The same key id listed with another public key is not registered either.
     let mut forged = key_entry(&a);
@@ -287,8 +287,8 @@ fn init_without_key_points_to_key_new() {
     assert_eq!(o.status.code(), Some(2));
     let err = String::from_utf8_lossy(&o.stderr);
     assert!(err.contains("--key-file"), "{err}");
-    assert!(err.contains("mastersos key new"), "{err}");
-    assert!(err.contains("mastersos key register"), "{err}");
+    assert!(err.contains("arbella-os key new"), "{err}");
+    assert!(err.contains("arbella-os key register"), "{err}");
     assert!(!dir.exists(), "nothing may be created");
 }
 
@@ -312,7 +312,7 @@ fn init_with_one_school_key_asks_for_a_second() {
     assert_eq!(o.status.code(), Some(2), "{:?}", text(&o));
     let err = String::from_utf8_lossy(&o.stderr);
     assert!(err.contains("two school keys"), "{err}");
-    assert!(err.contains("mastersos key new"), "{err}");
+    assert!(err.contains("arbella-os key new"), "{err}");
     assert!(!dir.exists(), "nothing may be created");
 }
 
@@ -865,7 +865,7 @@ async fn init_reads_the_key_file_from_stdin() {
     let key_text = std::fs::read(&pa).unwrap();
     let (home_p, dir_p) = (home.path().to_owned(), dir.clone());
     let o = tokio::task::spawn_blocking(move || {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_mastersos"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_arbella-os"))
             .args(["init".as_ref(), dir_p.as_os_str()])
             .args(["--school", SID, "--key-file", "-", "--key-file"])
             .arg(&pb)
@@ -883,7 +883,7 @@ async fn init_reads_the_key_file_from_stdin() {
         while child.try_wait().unwrap().is_none() {
             if std::time::Instant::now() > deadline {
                 let _ = child.kill();
-                panic!("mastersos init --key-file - did not finish");
+                panic!("arbella-os init --key-file - did not finish");
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }

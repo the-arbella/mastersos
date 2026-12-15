@@ -296,7 +296,7 @@ pub(crate) fn load_pin(path: &Path) -> Result<Option<Pin>> {
 /// chain, or it changed meanwhile), when `pin` would not move forward, or when the host differs.
 ///
 /// The compare and the write happen under an exclusive `flock` on `<pin>.lock`, so two
-/// `mastersos` runs against the same server cannot both pass the compare and overwrite each
+/// `arbella-os` runs against the same server cannot both pass the compare and overwrite each
 /// other. The new pin goes to a fresh temporary file (created exclusively, so it never follows a
 /// planted symlink), is fsynced, renamed over the pin, and the directory is fsynced: a crash
 /// leaves the old pin or the new one, never half of one.
@@ -335,7 +335,7 @@ pub fn save_pin(path: &Path, prev: Option<&Pin>, pin: &Pin) -> Result<()> {
             cur.version
         ))),
         (None, Some(_)) => bail!(
-            "the pin {} disappeared while verifying; run mastersos verify again",
+            "the pin {} disappeared while verifying; run arbella-os verify again",
             path.display()
         ),
     }
@@ -715,7 +715,7 @@ async fn first_use(
         return Err(anyhow::Error::new(CliError::new(
             "no_published_version",
             "the server has not published any version yet: nothing to verify. Approve the first \
-             version with a school key: `mastersos publish --key-file <FILE>`",
+             version with a school key: `arbella-os publish --key-file <FILE>`",
         )));
     }
     let archive = src.version_archive(latest).await?;
@@ -847,7 +847,7 @@ async fn first_use(
                 "The latest version {latest} is signed by school key {}, which is not among its \
                  own trusted keys, so a computer starting from it cannot verify it. An honest \
                  server refuses such a version: do not trust this server until IT has published \
-                 once with one of the trusted keys (`mastersos publish --key-file <FILE>`)",
+                 once with one of the trusted keys (`arbella-os publish --key-file <FILE>`)",
                 crate::safe::field(&signer)
             )),
             None => tamper(format!(

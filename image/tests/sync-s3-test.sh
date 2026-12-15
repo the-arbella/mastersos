@@ -58,7 +58,7 @@ fresh_root() { # 重造 $root 与空桶、清空日志
 	blob "$root/stable" MastersOS_20261012.2_x86-64.usr-x86-64.bbbb.raw.zst usr2
 	blob "$root/beta" MastersOS_20261012.3_x86-64.efi uki3
 	blob "$root/beta" MastersOS_20261012.3_x86-64.usr-x86-64.cccc.raw.zst usr3
-	blob "$root/installer" MastersOS-installer_20261012.2_x86-64.img.zst inst2
+	blob "$root/installer" ArbellaOS-installer_20261012.2_x86-64.img.zst inst2
 	for d in stable beta installer; do seal "$root/$d"; done
 	: >"$FAKE_AWS_LOG"
 }

@@ -49,7 +49,7 @@ case_ "最后一次尝试、ESP 上只有自己" "no fallback" "/EFI/Linux/$V3+0
 case_ "ESP 上只有自己" "no fallback" "/EFI/Linux/$V3+1-0.efi" "$V3+1-0.efi"
 case_ "另一个版本的计数也用完了" "no fallback" "/EFI/Linux/$V3+2-1.efi" "$V2+0-3.efi" "$V3+2-1.efi"
 case_ "另一个版本是 +0（没有 done）" "no fallback" "/EFI/Linux/$V3+2-1.efi" "$V2+0.efi" "$V3+2-1.efi"
-case_ "别的 .efi 不算 MastersOS UKI" "no fallback" "/EFI/Linux/$V3+2-1.efi" "other.efi" "$V3+2-1.efi"
+case_ "别的 .efi 不算 Arbella OS UKI" "no fallback" "/EFI/Linux/$V3+2-1.efi" "other.efi" "$V3+2-1.efi"
 case_ "同一版本的另一个计数名不算回退" "no fallback" "/EFI/Linux/$V3+2-1.efi" "$V3.efi" "$V3+2-1.efi"
 case_ "回退版本带剩余计数也算" "fallback $V2+1-2.efi" "/EFI/Linux/$V3+2-1.efi" "$V2+1-2.efi" "$V3+2-1.efi"
 # 读不懂计数、找不到 ESP：既不能标好（坏版本会永久留下），也不能重启（可能是单版本的机器）

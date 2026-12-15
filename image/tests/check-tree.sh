@@ -1945,7 +1945,7 @@ grep -qF 'mastersos-ventoy-part1' "$im" || {
 }
 [ "$r" = 0 ] && ok 42 "installer-mount is linted and tested in CI and mounts the loop disk's partition 1 as the ESP in Ventoy mode"
 
-# 43. Volume names MokManager shows (Ventoy installer Task 4): both ESP definitions carry Label=MASTERSOS (the FAT label the technician
+# 43. Volume names MokManager shows (Ventoy installer Task 4): both ESP definitions carry Label=MASTERSOS (the GPT name; the installer sets the FAT label ARBELLAOS the technician
 #     picks under "Enroll key from disk"), the golden ESP keeps its GPT label; its Flags=0x2 (GPT attribute bit 1) is kept as intent only,
 #     because systemd-repart v259 does not write it, so the golden ESP is NOT hidden from firmware (the finish screen's text guards it).
 r=0
@@ -1992,8 +1992,8 @@ if grep -q '^mount\.usr=dissect$' <<<"$vcl"; then
 fi
 # shellcheck disable=SC2016 # literal ${version}: the source text being looked for
 if ! grep -qF 'installer/ventoy.cmdline' "$rel/make-installer.sh" ||
-	! grep -qF 'MastersOS-ventoy_${version}_x86-64.zip' "$rel/make-installer.sh"; then
-	bad 44 "make-installer.sh should build the Ventoy UKI from installer/ventoy.cmdline and the MastersOS-ventoy_<v>_x86-64.zip"
+	! grep -qF 'ArbellaOS-ventoy_${version}_x86-64.zip' "$rel/make-installer.sh"; then
+	bad 44 "make-installer.sh should build the Ventoy UKI from installer/ventoy.cmdline and the ArbellaOS-ventoy_<v>_x86-64.zip"
 	r=1
 fi
 [ "$r" = 0 ] && ok 44 "ventoy.cmdline pins the system file and usrhash=, points /usr at the loop disk and masks usr-repair"
@@ -2032,7 +2032,7 @@ grep -qxF '      - run: bash image/tests/browser-wait-test.sh' .github/workflows
 	bad 46 ".github/workflows/mastersos.yml image-lint should run tests/browser-wait-test.sh"
 	r=1
 }
-for l in 'kiosk-*) exit 0 ;;' 'zenity --progress --pulsate --no-cancel --auto-close --title=MastersOS'; do
+for l in 'kiosk-*) exit 0 ;;' "zenity --progress --pulsate --no-cancel --auto-close '--title=Arbella OS'"; do
 	grep -qF -- "$l" "$bw" 2>/dev/null || {
 		bad 46 "$bw should have: $l"
 		r=1
@@ -3770,5 +3770,50 @@ grep -qxF '      - run: bash image/tests/window-lock-model-test.sh' .github/work
 	r=1
 }
 [ "$r" = 0 ] && ok 85 "signed-in kiosk window: socket (0666, Accept=yes, enabled) starts kiosk-window serve per connection; names match the agent; the lock logic runs in CI"
+
+# 86. The product name (task 28, 2026-12-15): what a person sees says "Arbella OS". "MastersOS" stays only as an
+#     internal identifier that machines in the field depend on (partition labels, update file names, the ESP state
+#     directory, DesktopNames, key and certificate names) and in comments. Every shipped file is scanned.
+r=0
+mapfile -t shipped < <(git ls-files -- "$rel/mkosi.extra" "$rel/mkosi.initrd.conf" "$rel/mkosi.profiles" "$rel/installer" \
+	"$rel/uki-profiles" "$rel/brand" "$rel/mkosi.conf" "$rel/mkosi.postinst.chroot" "$rel/make-installer.sh" "$rel/kiosk-ext" kiosk-extension \
+	kiosk-platform tools/install .github/workflows "$core/*/src/*" ":!$rel/brand/README.md")
+if ! out=$(python3 -I - "${shipped[@]}" <<'PY'
+import re, sys
+ident = re.compile(r"MastersOS(?=_|-root|\.efi|:GNOME|;GNOME| Secure Boot| updates| lab| pre-release)|root=MastersOS-\*|EFI/MastersOS|(?:ImageId|IMAGE_ID)=MastersOS")
+comment = re.compile(r"^\s*(//|/\*|\(\*|\*|#|<!--|;)")
+bad = []
+for f in sys.argv[1:]:
+    try:
+        text = open(f, encoding="utf-8").read()
+    except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
+        continue
+    for n, line in enumerate(text.splitlines(), 1):
+        if "MastersOS" not in line or comment.match(line):
+            continue
+        if "MastersOS" in ident.sub("", line):
+            bad.append(f"{f}:{n}: {line.strip()[:140]}")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
+); then
+	bad 86 "the old product name is shown to people (say Arbella OS; an identifier that must stay goes into the pattern):"
+	echo "$out" >&2
+	r=1
+fi
+# The seed partition's FAT label is what IT sees on Windows and macOS: at most 11 characters (a longer one is cut,
+# as MASTERSOS-SEED showed as MASTERSOS-S), and the product name
+label=$(sed -n 's/^mformat .* -v \([^ ]*\) ::$/\1/p' "$rel/make-installer.sh")
+if [ "$label" != ARBELLASEED ] || [ ${#label} -gt 11 ]; then
+	bad 86 "make-installer.sh: the seed partition's FAT label is '$label', want ARBELLASEED (11 characters at most)"
+	r=1
+fi
+# Workflows recognise this repository by its id, which a rename keeps (a guard on the name would skip publishing
+# without a word after the rename)
+if grep -n "github.repository ==" .github/workflows/*.yml >&2; then
+	bad 86 "a workflow guards on github.repository (the name); use github.repository_id == '1442444126'"
+	r=1
+fi
+[ "$r" = 0 ] && ok 86 "people see Arbella OS: MastersOS remains only in identifiers and comments; workflows know the repository by its id"
 
 exit $fail

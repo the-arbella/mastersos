@@ -3,7 +3,7 @@
 # preset 只在首次开机套用一次，已装好的机器更新到这个镜像后也要起来）。
 # 上游的 systemd-sysupdate.timer / systemd-sysupdate-reboot.timer 不用（镜像里删掉了：后者会自动重启）。
 [Unit]
-Description=MastersOS system update timer
+Description=Arbella OS system update timer
 
 [Timer]
 OnBootSec=15min

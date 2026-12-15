@@ -171,7 +171,7 @@ export default class MastersosLoginExtension extends Extension {
             this._brand = addBrandMark(); // mastersos-brand-corner
         } catch (e) {
             this._brand = null;
-            log(`mastersos-login: adding the MastersOS mark failed: ${e.message ?? e}`);
+            log(`mastersos-login: adding the Arbella OS mark failed: ${e.message ?? e}`);
         }
         try {
             this._patchGreeter();

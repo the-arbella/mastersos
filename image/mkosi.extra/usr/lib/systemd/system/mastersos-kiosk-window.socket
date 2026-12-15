@@ -3,7 +3,7 @@
 # is asking comes from the connection's peer credentials, never from the request. Accept=yes: one short process per
 # connection. Its own 0755 directory: /run/mastersos is root 0700.
 [Unit]
-Description=MastersOS: signed-in kiosk window socket
+Description=Arbella OS: signed-in kiosk window socket
 Documentation=file:/usr/bin/mastersos-agent
 
 [Socket]

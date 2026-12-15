@@ -132,7 +132,7 @@ fn apply_printers(env: &mut Env, list: &[NetDevice], superseded: &AtomicBool) ->
     if env.sys.load_failed {
         return vec![failed(
             PRINTERS_ITEM,
-            "system-state.json cannot be read this round, so it is unknown which printer queues MastersOS added; not changing printers this round"
+            "system-state.json cannot be read this round, so it is unknown which printer queues Arbella OS added; not changing printers this round"
                 .into(),
         )];
     }
@@ -190,7 +190,7 @@ fn apply_printers(env: &mut Env, list: &[NetDevice], superseded: &AtomicBool) ->
             (Some((cq, _)), None) => {
                 out.push(failed(
                     &item,
-                    format!("this computer already has a printer queue named {cq:?} that MastersOS did not add; leaving it alone"),
+                    format!("this computer already has a printer queue named {cq:?} that Arbella OS did not add; leaving it alone"),
                 ));
                 continue;
             }

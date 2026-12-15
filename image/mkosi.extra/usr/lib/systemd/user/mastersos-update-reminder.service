@@ -6,7 +6,7 @@
 # gnome-session.target, which the locked-app session reaches too; the greeter runs no gnome-session@gnome target.
 # No [Install].
 [Unit]
-Description=MastersOS: remind the user to restart for a system update
+Description=Arbella OS: remind the user to restart for a system update
 PartOf=gnome-session.target
 After=gnome-session.target
 ConditionUser=!@system

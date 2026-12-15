@@ -111,7 +111,7 @@ check "loader_partuuid has no dd if=... skip=" none "$(printf '%s\n' "$lp_body" 
 # --- uki_field (stubbed ukify prints the shape seen on VM 170) ---------------------------------------------------
 cat >"$tmp/ukify-stub" <<STUB
 #!/bin/bash
-printf '%s\n' '{".osrel": {"size": 204, "sha256": "71f3", "text": "NAME=\"MastersOS\"\nID=ubuntu\nIMAGE_ID=\"MastersOS\"\nIMAGE_VERSION=\"20261026.1\"\n"}, ".cmdline": {"size": 456, "sha256": "4c3a", "text": "usrhash=$RH root=dissect mount.usr=dissect rw console=tty0"}}'
+printf '%s\n' '{".osrel": {"size": 204, "sha256": "71f3", "text": "NAME=\"Arbella OS\"\nID=ubuntu\nIMAGE_ID=\"MastersOS\"\nIMAGE_VERSION=\"20261026.1\"\n"}, ".cmdline": {"size": 456, "sha256": "4c3a", "text": "usrhash=$RH root=dissect mount.usr=dissect rw console=tty0"}}'
 STUB
 chmod +x "$tmp/ukify-stub"
 if command -v jq >/dev/null; then
@@ -121,7 +121,7 @@ if command -v jq >/dev/null; then
 	# a UKI without IMAGE_VERSION / usrhash must be an error, not an empty success
 	cat >"$tmp/ukify-stub-empty" <<'STUB'
 #!/bin/bash
-printf '%s\n' '{".osrel": {"text": "NAME=\"MastersOS\"\nIMAGE_VERSION=\"\"\n"}, ".cmdline": {"text": "root=dissect rw usrhash= console=tty0"}}'
+printf '%s\n' '{".osrel": {"text": "NAME=\"Arbella OS\"\nIMAGE_VERSION=\"\"\n"}, ".cmdline": {"text": "root=dissect rw usrhash= console=tty0"}}'
 STUB
 	chmod +x "$tmp/ukify-stub-empty"
 	check "uki_field empty IMAGE_VERSION -> 1" 1 "$(MASTERSOS_UKIFY=$tmp/ukify-stub-empty rc_of uki_field /x.efi version)"

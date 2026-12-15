@@ -4,7 +4,7 @@
 # 读不懂计数时单元失败 → 不标好、也不重启（不会让单版本的机器循环）。只看镜像本身，见脚本开头。
 # 由 /usr/lib 的 boot-complete.target.requires 链接启用（不靠 preset）。
 [Unit]
-Description=MastersOS image health check
+Description=Arbella OS image health check
 After=display-manager.service
 Before=boot-complete.target
 

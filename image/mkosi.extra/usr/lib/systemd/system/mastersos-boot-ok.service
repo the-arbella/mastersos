@@ -4,7 +4,7 @@
 # No Nice or IO class: the work is one unlink, it should be quick. Enabled by the multi-user.target.wants link under /usr/lib
 # (not by preset: machines updated to an image with this unit never get presets re-applied).
 [Unit]
-Description=MastersOS clear the boot-pending marker
+Description=Arbella OS clear the boot-pending marker
 Documentation=file:/usr/lib/mastersos/integrity
 Requisite=boot-complete.target
 After=boot-complete.target

@@ -1,4 +1,4 @@
-//! `mastersos seed make` and `mastersos seed check`. A seed is a Device's root of trust: the
+//! `arbella-os seed make` and `arbella-os seed check`. A seed is a Device's root of trust: the
 //! first trusted keys, the lowest version it accepts, its server and school, and the school's
 //! fetch token (protocol §3.8, §4.9).
 //!
@@ -180,7 +180,7 @@ fn check_answer(a: &SeedAnswer, origin: &str, school_id: &str) -> Result<(), Cli
 pub fn nothing_published(mut e: CliError) -> CliError {
     if e.code == "no_published_version" {
         e.message = "nothing is published for this school yet: publish the first version first \
-                     (`mastersos publish --key-file <FILE>`), then make the seed"
+                     (`arbella-os publish --key-file <FILE>`), then make the seed"
             .into();
     }
     e
@@ -253,7 +253,7 @@ async fn self_verifying(
             Some(signer) => format!(
             "Not made: version {v} is signed by school key {}, which is not among its own trusted \
              keys, so a Device starting from this seed could not verify it. Publish once with the \
-             new school key first (`mastersos publish --key-file <FILE>`), then make the seed",
+             new school key first (`arbella-os publish --key-file <FILE>`), then make the seed",
             safe::field(&signer)
         ),
             None => format!(

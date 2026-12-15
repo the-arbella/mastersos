@@ -3,7 +3,7 @@
 # NetworkManager 连上网时由 /usr/lib/NetworkManager/dispatcher.d/90-mastersos 发 SIGUSR1，立即拉取一次。
 # 进程因 bug 退出（panic = "abort"）由 Restart=on-failure 拉起。
 [Unit]
-Description=MastersOS agent
+Description=Arbella OS agent
 Documentation=file:/usr/bin/mastersos-agent
 After=mastersos-agent-local.service NetworkManager.service network.target
 ConditionPathExists=|/var/lib/mastersos/seed.toml

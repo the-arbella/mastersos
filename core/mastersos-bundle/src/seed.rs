@@ -101,7 +101,7 @@ impl Seed {
     /// The strict checks [`Seed::parse`] leaves out on purpose (like [`crate::checks`] stays out
     /// of manifest parsing): the `server_url` is an origin ([`crate::checks::server_origin`]),
     /// each Wi-Fi entry passes [`crate::checks::wifi`] and no SSID appears twice. The installer
-    /// (an invalid seed in its menu), the server before serving a seed and `mastersos seed check`
+    /// (an invalid seed in its menu), the server before serving a seed and `arbella-os seed check`
     /// call it; an installed agent never does, so a later rule change
     /// cannot stop a machine from starting — its wifi step skips bad entries one at a time.
     /// Messages name the entry and its SSID, never a secret.
@@ -149,7 +149,7 @@ impl Seed {
             ));
         }
         out.push_str(
-            "# Compare these fingerprints with the ones IT verified (mastersos verify).\n\n",
+            "# Compare these fingerprints with the ones IT verified (arbella-os verify).\n\n",
         );
         out.push_str(&self.to_toml());
         out
@@ -157,7 +157,7 @@ impl Seed {
 }
 
 /// 钥匙指纹：`sha256(解码后的公钥字节)` 的前 16 位小写十六进制，每 4 位一组用 `-` 连接
-/// （`xxxx-xxxx-xxxx-xxxx`）。服务端、`mastersos seed check`、网页都显示这一种格式。
+/// （`xxxx-xxxx-xxxx-xxxx`）。服务端、`arbella-os seed check`、网页都显示这一种格式。
 /// 公钥不是合法 base64 时改为对原文取摘要：仍是确定的值，且不会与任何真钥匙相同。
 pub fn trust_fingerprint(k: &TrustKey) -> String {
     let digest = match STANDARD.decode(&k.public_key) {
@@ -318,7 +318,7 @@ mod tests {
             trust_fingerprint(&key())
         )));
         assert!(with_header.contains(
-            "# Compare these fingerprints with the ones IT verified (mastersos verify).\n"
+            "# Compare these fingerprints with the ones IT verified (arbella-os verify).\n"
         ));
         assert_eq!(Seed::parse(&with_header).unwrap(), seed);
         // 不写 min_version 就没有这个键。

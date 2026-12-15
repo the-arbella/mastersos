@@ -1,4 +1,4 @@
-//! `mastersos key add|remove`: the trusted keys and the disk-unlocking recipients of the local
+//! `arbella-os key add|remove`: the trusted keys and the disk-unlocking recipients of the local
 //! manifest.toml come only from school key files; the server is only asked whether a key is
 //! registered (and, for display, which key a recipient is bound to).
 
@@ -27,7 +27,7 @@ fn prefix() -> String {
     format!("/api/cli/v1/schools/{SID}/mastersos/")
 }
 
-/// A home folder signed in to `uri` with `mastersos login` (no arbella on PATH).
+/// A home folder signed in to `uri` with `arbella-os login` (no arbella on PATH).
 fn signed_in(uri: &str) -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     let login = StoredLogin {
@@ -96,7 +96,7 @@ async fn server_listing(keys: Value, recipients: Value) -> MockServer {
 }
 
 fn mastersos(home: &Path, args: &[&std::ffi::OsStr]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .env("HOME", home)
         .env("APPDATA", home)
@@ -192,7 +192,7 @@ async fn keys_add_then_remove_round_trip() {
     let (out, err) = text(&o);
     assert!(o.status.success(), "{out}{err}");
     assert!(
-        out.contains("Now publish with a school key that is already trusted: mastersos publish --key-file <file>"),
+        out.contains("Now publish with a school key that is already trusted: arbella-os publish --key-file <file>"),
         "{out}"
     );
     let abs = std::path::absolute(&dir).unwrap().display().to_string();
@@ -215,7 +215,10 @@ async fn keys_add_then_remove_round_trip() {
     .await;
     let (out, err) = text(&o);
     assert!(o.status.success(), "{out}{err}");
-    assert!(out.contains("mastersos publish --key-file <file>"), "{out}");
+    assert!(
+        out.contains("arbella-os publish --key-file <file>"),
+        "{out}"
+    );
     let (trust, recipients) = manifest(&dir);
     assert_eq!(trust, [a.trust_key()]);
     assert_eq!(recipients, [a.escrow_recipient()]);

@@ -7,8 +7,8 @@
 # mastersos-browser-wait, mastersos-signin-import and mastersos-update-reminder.
 # DesktopNames: XDG_CURRENT_DESKTOP=MastersOS:GNOME (still GNOME for apps; xdg-desktop-portal reads mastersos-portals.conf first).
 # postinst removes every other session file, so GDM has this one and mastersos-kiosk.
-Name=MastersOS
-Comment=This session logs you into MastersOS
+Name=Arbella OS
+Comment=This session logs you into Arbella OS
 Exec=gnome-session --session=gnome
 TryExec=gnome-session
 Type=Application

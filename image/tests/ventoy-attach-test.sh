@@ -115,10 +115,10 @@ add_part() { # add_part <name> <fstype>
 add_disk() { # a whole disk, no partition file: must be ignored
 	mkdir -p "$case_dir/sys/$1"
 }
-# put_raw <part> <version> <bytes-of-payload>: MastersOS/MastersOS-system_<v>_x86-64.raw with a payload of 'x' bytes
+# put_raw <part> <version> <bytes-of-payload>: ArbellaOS/ArbellaOS-system_<v>_x86-64.raw with a payload of 'x' bytes
 put_raw() {
-	mkdir -p "$case_dir/content/$1/MastersOS"
-	head -c "$3" /dev/zero | tr '\0' x >"$case_dir/content/$1/MastersOS/MastersOS-system_$2_x86-64.raw"
+	mkdir -p "$case_dir/content/$1/ArbellaOS"
+	head -c "$3" /dev/zero | tr '\0' x >"$case_dir/content/$1/ArbellaOS/ArbellaOS-system_$2_x86-64.raw"
 }
 RAW_BYTES=9000
 
@@ -160,14 +160,14 @@ run_va
 check "one_folder_attaches: exit 0" 0 "$(cat "$case_dir/rc")"
 check "one_folder_attaches: .part names the partition" /dev/sdb1 "$(cat "$case_dir/run/mastersos-ventoy.part")"
 check "one_folder_attaches: dissect --attach with the loop ref and --read-only" \
-	"--attach --loop-ref=mastersos-ventoy --read-only $case_dir/run/mastersos-ventoy/MastersOS/MastersOS-system_${V}_x86-64.raw" \
+	"--attach --loop-ref=mastersos-ventoy --read-only $case_dir/run/mastersos-ventoy/ArbellaOS/ArbellaOS-system_${V}_x86-64.raw" \
 	"$(cat "$case_dir/dissect.log")"
 check "one_folder_attaches: sleep is not called" no "$(called "$case_dir/sleep.log")"
 check "one_folder_attaches: no restart question" no "$(called "$case_dir/ask.log")"
 check "one_folder_attaches: no reboot" no "$(called "$case_dir/systemctl.log")"
 check "one_folder_attaches: the final mount is read-only, nosuid, nodev, noexec" yes \
 	"$(has "$case_dir/mount.log" "-o ro,nosuid,nodev,noexec /dev/sdb1 $case_dir/run/mastersos-ventoy")"
-check "one_folder_attaches: the final mount is left in place" yes "$([ -d "$case_dir/run/mastersos-ventoy/MastersOS" ] && echo yes || echo no)"
+check "one_folder_attaches: the final mount is left in place" yes "$([ -d "$case_dir/run/mastersos-ventoy/ArbellaOS" ] && echo yes || echo no)"
 check "one_folder_attaches: the probe mount is read-only, nosuid, nodev, noexec" yes \
 	"$(has "$case_dir/mount.log" "-o ro,nosuid,nodev,noexec /dev/sdb1 $case_dir/run/mastersos-ventoy.probe/sdb1")"
 check "one_folder_attaches: the probe directory is removed" no "$([ -e "$case_dir/run/mastersos-ventoy.probe" ] && echo yes || echo no)"
@@ -182,7 +182,7 @@ check "one_folder_attaches: English only" no "$(cjk "$case_dir/out")"
 new_case damaged_bytes_attach
 add_part sdb1 exfat
 put_raw sdb1 "$V" "$RAW_BYTES"
-printf 'y' | dd of="$case_dir/content/sdb1/MastersOS/MastersOS-system_${V}_x86-64.raw" bs=1 seek=4096 conv=notrunc status=none
+printf 'y' | dd of="$case_dir/content/sdb1/ArbellaOS/ArbellaOS-system_${V}_x86-64.raw" bs=1 seek=4096 conv=notrunc status=none
 run_va
 check "damaged_bytes_attach: exit 0" 0 "$(cat "$case_dir/rc")"
 check "damaged_bytes_attach: attached" yes "$(called "$case_dir/dissect.log")"
@@ -197,7 +197,7 @@ check "old_sha_word_ignored: attached" yes "$(called "$case_dir/dissect.log")"
 # --- mac_dot_raw_ignored -----------------------------------------------------------------------------------------
 new_case mac_dot_raw_ignored
 good_stick
-echo junk >"$case_dir/content/sdb1/MastersOS/._MastersOS-system_${V}_x86-64.raw"
+echo junk >"$case_dir/content/sdb1/ArbellaOS/._ArbellaOS-system_${V}_x86-64.raw"
 run_va
 check "mac_dot_raw_ignored: exit 0" 0 "$(cat "$case_dir/rc")"
 check "mac_dot_raw_ignored: attached" yes "$(called "$case_dir/dissect.log")"
@@ -207,7 +207,7 @@ check "mac_dot_raw_ignored: sleep is not called" no "$(called "$case_dir/sleep.l
 new_case no_folder_refuse
 add_part sdb1 exfat
 run_va
-check "no_folder_refuse: says no MastersOS folder" yes "$(has "$case_dir/out" 'No MastersOS folder was found')"
+check "no_folder_refuse: says no ArbellaOS folder" yes "$(has "$case_dir/out" 'No ArbellaOS folder was found')"
 check "no_folder_refuse: no exFAT hint without an NTFS partition" no "$(has "$case_dir/out" 'must be exFAT')"
 refused no_folder_refuse
 
@@ -225,17 +225,17 @@ put_raw sdb1 "$V" "$RAW_BYTES"
 add_part sdc1 vfat
 put_raw sdc1 "$V" "$RAW_BYTES"
 run_va
-check "two_folders_refuse: says more than one folder" yes "$(has "$case_dir/out" 'More than one MastersOS folder was found')"
+check "two_folders_refuse: says more than one folder" yes "$(has "$case_dir/out" 'More than one ArbellaOS folder was found')"
 check "two_folders_refuse: no .part is written" no "$([ -e "$case_dir/run/mastersos-ventoy.part" ] && echo yes || echo no)"
 refused two_folders_refuse
 
 # --- file problems ------------------------------------------------------------------------------------------------
 new_case missing_raw_refuse
 add_part sdb1 exfat
-mkdir -p "$case_dir/content/sdb1/MastersOS"
-echo x >"$case_dir/content/sdb1/MastersOS/seed.toml"
+mkdir -p "$case_dir/content/sdb1/ArbellaOS"
+echo x >"$case_dir/content/sdb1/ArbellaOS/seed.toml"
 run_va
-check "missing_raw_refuse: says the system file is missing" yes "$(has "$case_dir/out" "MastersOS-system_${V}_x86-64.raw is missing")"
+check "missing_raw_refuse: says the system file is missing" yes "$(has "$case_dir/out" "ArbellaOS-system_${V}_x86-64.raw is missing")"
 check "missing_raw_refuse: the final mount is released" yes "$(has "$case_dir/mount.log" "umount $case_dir/run/mastersos-ventoy")"
 refused missing_raw_refuse
 
@@ -291,7 +291,7 @@ new_case no_answer_stays
 add_part sdb1 exfat
 : >"$case_dir/no_answer"
 run_va
-check "no_answer_stays: the refusal is shown" yes "$(has "$case_dir/out" 'No MastersOS folder was found')"
+check "no_answer_stays: the refusal is shown" yes "$(has "$case_dir/out" 'No ArbellaOS folder was found')"
 check "no_answer_stays: asked" yes "$(called "$case_dir/ask.log")"
 check "no_answer_stays: no reboot" no "$(called "$case_dir/systemctl.log")"
 check "no_answer_stays: stays on the screen" infinity "$(tail -n1 "$case_dir/sleep.log" 2>/dev/null || true)"
@@ -310,8 +310,8 @@ check "reboot_falls_back_to_sysrq: stays on the screen" infinity "$(tail -n1 "$c
 # --- slow stick: the folder appears on a later scan ---------------------------------------------------------------------
 new_case late_stick_attaches
 add_part sdb2 vfat # Ventoy's VTOYEFI is there from the start, the data partition shows up later
-mkdir -p "$case_dir/prepared/MastersOS"
-head -c "$RAW_BYTES" /dev/zero | tr '\0' x >"$case_dir/prepared/MastersOS/MastersOS-system_${V}_x86-64.raw"
+mkdir -p "$case_dir/prepared/ArbellaOS"
+head -c "$RAW_BYTES" /dev/zero | tr '\0' x >"$case_dir/prepared/ArbellaOS/ArbellaOS-system_${V}_x86-64.raw"
 cat >"$case_dir/on_sleep" <<EOF2
 #!/bin/bash
 n=\$(grep -c . "$case_dir/sleep.log")
@@ -319,7 +319,7 @@ if [ "\$n" = 2 ]; then
 	mkdir -p "$case_dir/sys/sdb1" "$case_dir/content/sdb1"
 	: >"$case_dir/sys/sdb1/partition"
 	echo exfat >"$case_dir/types/sdb1"
-	cp -R "$case_dir/prepared/MastersOS" "$case_dir/content/sdb1/"
+	cp -R "$case_dir/prepared/ArbellaOS" "$case_dir/content/sdb1/"
 fi
 EOF2
 chmod +x "$case_dir/on_sleep"
@@ -333,7 +333,7 @@ new_case never_appears_refuse
 add_part sdb1 exfat
 SCAN_TRIES=4 run_va
 check "never_appears_refuse: rescans 3 times (1 s each) before the final stop" "1 1 1 infinity" "$(tr '\n' ' ' <"$case_dir/sleep.log" | sed 's/ $//')"
-check "never_appears_refuse: says no MastersOS folder" yes "$(has "$case_dir/out" 'No MastersOS folder was found')"
+check "never_appears_refuse: says no ArbellaOS folder" yes "$(has "$case_dir/out" 'No ArbellaOS folder was found')"
 refused never_appears_refuse
 
 # a second folder is final at once: no rescans
@@ -349,7 +349,7 @@ check "two_folders_no_rescan: only the final sleep infinity" infinity "$(tr '\n'
 new_case second_stick_late_refuse
 add_part sdb1 exfat
 put_raw sdb1 "$V" "$RAW_BYTES"
-mkdir -p "$case_dir/prepared/MastersOS"
+mkdir -p "$case_dir/prepared/ArbellaOS"
 cat >"$case_dir/on_sleep" <<EOF2
 #!/bin/bash
 n=\$(grep -c . "$case_dir/sleep.log")
@@ -357,12 +357,12 @@ if [ "\$n" = 2 ]; then
 	mkdir -p "$case_dir/sys/sdc1" "$case_dir/content/sdc1"
 	: >"$case_dir/sys/sdc1/partition"
 	echo vfat >"$case_dir/types/sdc1"
-	cp -R "$case_dir/prepared/MastersOS" "$case_dir/content/sdc1/"
+	cp -R "$case_dir/prepared/ArbellaOS" "$case_dir/content/sdc1/"
 fi
 EOF2
 chmod +x "$case_dir/on_sleep"
 SCAN_SETTLE=5 run_va
-check "second_stick_late_refuse: says more than one folder" yes "$(has "$case_dir/out" 'More than one MastersOS folder was found')"
+check "second_stick_late_refuse: says more than one folder" yes "$(has "$case_dir/out" 'More than one ArbellaOS folder was found')"
 check "second_stick_late_refuse: stopped rescanning once it saw two" "1 1 infinity" "$(tr '\n' ' ' <"$case_dir/sleep.log" | sed 's/ $//')"
 check "second_stick_late_refuse: not attached" no "$(called "$case_dir/dissect.log")"
 

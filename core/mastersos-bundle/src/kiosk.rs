@@ -186,7 +186,7 @@ pub fn uses_start_page(app: &KioskApp) -> bool {
 }
 
 /// The rules for the contents of an `inject` script, where the contents are at hand (the agent,
-/// `mastersos check`): at most [`MAX_INJECT_BYTES`], UTF-8, no NUL. The reason otherwise.
+/// `arbella-os check`): at most [`MAX_INJECT_BYTES`], UTF-8, no NUL. The reason otherwise.
 pub fn check_inject_source(bytes: &[u8]) -> Result<(), String> {
     if bytes.len() > MAX_INJECT_BYTES {
         return Err(format!(
@@ -559,7 +559,7 @@ pub fn chrome_policy(
                 "kiosk_extension_invalid",
                 "extensions",
                 format!(
-                    "Extension {} is this app's MastersOS platform extension and need not be listed in extensions",
+                    "Extension {} is this app's Arbella OS platform extension and need not be listed in extensions",
                     p.id
                 ),
             );
@@ -704,7 +704,7 @@ fn extensions(app: &KioskApp, exam: &ExamExtension) -> Result<Map<String, Value>
         }
         if e.id == exam.id {
             return bad(format!(
-                "Extension {} is the MastersOS exam extension: it is always force-installed and need not be listed in extensions",
+                "Extension {} is the Arbella OS exam extension: it is always force-installed and need not be listed in extensions",
                 e.id
             ));
         }

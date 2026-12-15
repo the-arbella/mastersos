@@ -1,4 +1,4 @@
-//! `mastersos key new|register|list|add|remove` over the protocol v1 CLI API: what is signed is
+//! `arbella-os key new|register|list|add|remove` over the protocol v1 CLI API: what is signed is
 //! built here, the server's answers are compared, and the school key never leaves its file.
 
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ fn prefix() -> String {
     format!("/api/cli/v1/schools/{SID}/mastersos/")
 }
 
-/// A home folder signed in to `uri` with `mastersos login` (no arbella on PATH).
+/// A home folder signed in to `uri` with `arbella-os login` (no arbella on PATH).
 fn signed_in(uri: &str) -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     let login = StoredLogin {
@@ -48,7 +48,7 @@ fn signed_in(uri: &str) -> tempfile::TempDir {
 }
 
 fn mastersos(home: &Path, cwd: Option<&Path>, args: &[std::ffi::OsString]) -> Output {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_mastersos"));
+    let mut c = Command::new(env!("CARGO_BIN_EXE_arbella-os"));
     c.args(args)
         .env("HOME", home)
         .env("APPDATA", home)
@@ -667,7 +667,10 @@ async fn key_add_then_remove_edit_only_the_directory() {
     let o = run(home.path(), None, &[&"key", &"add", &pb, &"--dir", &dir]).await;
     let (out, err) = text(&o);
     assert!(o.status.success(), "{out}{err}");
-    assert!(out.contains("mastersos publish --key-file <file>"), "{out}");
+    assert!(
+        out.contains("arbella-os publish --key-file <file>"),
+        "{out}"
+    );
     let m = std::fs::read_to_string(dir.join("manifest.toml")).unwrap();
     assert!(m.contains(&b.trust_key().public_key) && m.contains(&b.escrow_recipient()));
     // Without the comments that tie each disk-unlocking entry to its key, nothing can match

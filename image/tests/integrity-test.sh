@@ -339,8 +339,8 @@ notify_case() { # notify_case <name> <LANG|-> -> case dir with a bad active slot
 d=$(notify_case notify_en)
 ACTIVE=0 run "$d"
 check "notify: request-repair in actions" true "$(jqf "$d" '.actions | index("request-repair") != null')"
-check "notify: one call, English, MastersOS title, session bus of uid 1000" \
-	"unix:path=/run/user/1000/bus|--app-name=MastersOS|--urgency=normal|MastersOS|$want_en|" "$(cat "$d/notify.log" | tr -d '\n')"
+check "notify: one call, English, Arbella OS title, session bus of uid 1000" \
+	"unix:path=/run/user/1000/bus|--app-name=Arbella OS|--urgency=normal|Arbella OS|$want_en|" "$(cat "$d/notify.log" | tr -d '\n')"
 check "notify: exactly one notification" 1 "$(wc -l <"$d/notify.log" | tr -d ' ')"
 d=$(notify_case notify_zh)
 EXTRA_ENV="LANG=zh_CN.UTF-8" ACTIVE=0 run "$d"

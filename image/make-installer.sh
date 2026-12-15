@@ -1,16 +1,16 @@
 #!/bin/bash
 # 由 build.sh 构建好的某个版本做安装 U 盘镜像（在构建机 VM 161 上跑；build.sh 构建完会自己调用）：
 #   make-installer.sh <version> [--profile lab]
-# 输出 mkosi.output/<version>/MastersOS-installer_<version>_x86-64.img.zst（Rufus / Etcher / dd 直接写），
-# 以及 U 盘 ESP 上的安装器 UKI 的一份副本 MastersOS-installer_<version>_x86-64.efi（看签名、看命令行用）。
-# Also the Ventoy package MastersOS-ventoy_<version>_x86-64.zip: MastersOS/ with a second installer UKI (signed command line
-# from installer/ventoy.cmdline: usrhash=, the version and the system file's size), MastersOS-system_<version>_x86-64.raw (this
+# 输出 mkosi.output/<version>/ArbellaOS-installer_<version>_x86-64.img.zst（Rufus / Etcher / dd 直接写），
+# 以及 U 盘 ESP 上的安装器 UKI 的一份副本 ArbellaOS-installer_<version>_x86-64.efi（看签名、看命令行用）。
+# Also the Ventoy package ArbellaOS-ventoy_<version>_x86-64.zip: ArbellaOS/ with a second installer UKI (signed command line
+# from installer/ventoy.cmdline: usrhash=, the version and the system file's size), ArbellaOS-system_<version>_x86-64.raw (this
 # USB image, uncompressed) and README.txt. Needs zip and unzip on the build machine.
 #
-# U 盘 = mkosi 的 .raw（ESP + A 槽的 /usr 三个分区）原样，末尾加 64 MiB 的 MASTERSOS-SEED 分区：
-#   - MASTERSOS-SEED：FAT、GPT 类型 Microsoft basic data、GPT 标签 mastersos-usb-seed——Windows 与 Mac 都能直接
+# U 盘 = mkosi 的 .raw（ESP + A 槽的 /usr 三个分区）原样，末尾加 64 MiB 的 ARBELLASEED 分区：
+#   - ARBELLASEED：FAT、GPT 类型 Microsoft basic data、GPT 标签 mastersos-usb-seed——Windows 与 Mac 都能直接
 #     打开它、把学校的 seed.toml 拖进去；里面先放一份 README.txt；
-#   - ESP：加上安装器 UKI（EFI/Linux/MastersOS-installer_<v>_x86-64.efi：主 UKI 的内核与 initrd、
+#   - ESP：加上安装器 UKI（EFI/Linux/ArbellaOS-installer_<v>_x86-64.efi：主 UKI 的内核与 initrd、
 #     installer/installer.cmdline，用同一把 Secure Boot 钥匙签），loader.conf 换成 installer/usb-loader.conf
 #     （默认启动安装器），根目录有 mastersos-mok.der（第一次从 U 盘启动时 MokManager「Enroll key from disk」选它）。
 #     主 UKI 挪到 EFI/mastersos/MastersOS_<v>_x86-64.efi：安装器从这里把它复制到内置盘的 EFI/Linux/（Task 10）。
@@ -61,7 +61,7 @@ out=${MASTERSOS_OUTPUT_DIR:-$here/mkosi.output}/$version
 info=$out/build-info.txt
 raw=$out/MastersOS_${version}_x86-64.raw
 uki=$out/MastersOS_${version}_x86-64.efi
-name=MastersOS-installer_${version}_x86-64
+name=ArbellaOS-installer_${version}_x86-64
 for t in objcopy objdump python3 ukify sbverify sfdisk mformat mcopy mdir mtype mmd mmove jq zstd zip unzip; do
 	command -v "$t" >/dev/null || die "缺少 $t"
 done
@@ -138,7 +138,7 @@ cmdline="$(sed 's/#.*//' "$here/installer/installer.cmdline" | tr -s '[:space:]'
 printf '%s' "$cmdline" >"$work/cmdline.installer"
 echo "make-installer.sh: 安装器命令行：$cmdline"
 # 启动菜单里与主 UKI 区分开（其余字段不变，IMAGE_VERSION 仍是这个版本）
-sed -E "s/^PRETTY_NAME=.*/PRETTY_NAME=\"MastersOS Installer ${version}\"/" "$work/osrel" >"$work/osrel.installer"
+sed -E "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Arbella OS Installer ${version}\"/" "$work/osrel" >"$work/osrel.installer"
 grep -qxE "IMAGE_VERSION=\"?${version//./\\.}\"?" "$work/osrel.installer" || die "主 UKI 的 .osrel 里 IMAGE_VERSION 不是 $version"
 
 ukify build \
@@ -184,17 +184,17 @@ read -r seed_start seed_size < <(part_of name mastersos-usb-seed)
 read -r esp_start _ < <(part_of type C12A7328-F81F-11D2-BA4B-00A0C93EC93B)
 if [ -z "${seed_start:-}" ] || [ -z "${esp_start:-}" ]; then die "新分区表里找不到 ESP 或 mastersos-usb-seed：$table"; fi
 [ "$(part_of name mastersos-usb-seed | wc -l)" = 1 ] || die "mastersos-usb-seed 不止一个"
-echo "make-installer.sh: MASTERSOS-SEED 起于扇区 ${seed_start}，$((seed_size / 2048)) MiB"
+echo "make-installer.sh: ARBELLASEED 起于扇区 ${seed_start}，$((seed_size / 2048)) MiB"
 seed="$img@@$((seed_start * 512))"
 esp="$img@@$((esp_start * 512))"
 
-# MASTERSOS-SEED：FAT（64 MiB 是 FAT16），卷标 MASTERSOS-SEED；隐藏扇区数写成分区的起点
-mformat -i "$seed" -T "$seed_size" -h 64 -s 32 -H "$seed_start" -v MASTERSOS-SEED ::
+# ARBELLASEED：FAT（64 MiB 是 FAT16），卷标 ARBELLASEED；隐藏扇区数写成分区的起点
+mformat -i "$seed" -T "$seed_size" -h 64 -s 32 -H "$seed_start" -v ARBELLASEED ::
 printf '%s\r\n' \
-	'MastersOS installer / MastersOS 安装 U 盘' \
+	'Arbella OS installer / Arbella OS 安装 U 盘' \
 	'' \
-	'Put your school'"'"'s seed.toml in this folder (MASTERSOS-SEED), and nothing else.' \
-	'把学校的 seed.toml 放在这里（MASTERSOS-SEED），只放这一份。' \
+	'Put your school'"'"'s seed.toml in this folder (ARBELLASEED), and nothing else.' \
+	'把学校的 seed.toml 放在这里（ARBELLASEED），只放这一份。' \
 	'' \
 	'- If the browser saved it as "seed (1).toml", rename it to seed.toml and delete the other copies.' \
 	'  浏览器存成「seed (1).toml」时改名为 seed.toml，并删掉多余的。' \
@@ -239,13 +239,13 @@ echo "make-installer.sh: U 盘 ESP：loader/keys/auto ${usb_keys_auto}，secure-
 sfdisk -d "$img" | sed "s|$img|<img>|"
 
 # --- Ventoy package ---------------------------------------------------------------------
-# MastersOS-ventoy_<v>_x86-64.zip unpacks to MastersOS/ on the Ventoy stick: a second installer UKI (same kernel, initrd and
+# ArbellaOS-ventoy_<v>_x86-64.zip unpacks to ArbellaOS/ on the Ventoy stick: a second installer UKI (same kernel, initrd and
 # .osrel, command line from ventoy.cmdline) and the system file, which is exactly this USB image (the same bytes as the
 # .img.zst unpacked, not a separate build). The initrd checks only the system file's version and size from the command line; its
 # bytes are not hashed (2026-10-29: the copy on the stick is trusted; a damaged copy is not detected at install time and shows
 # up later as I/O errors on the installed machine, fixed by reinstalling from a fresh copy).
-sys_name=MastersOS-system_${version}_x86-64.raw
-zip_name=MastersOS-ventoy_${version}_x86-64.zip
+sys_name=ArbellaOS-system_${version}_x86-64.raw
+zip_name=ArbellaOS-ventoy_${version}_x86-64.zip
 sys_size=$(stat -c %s "$img")
 # A FAT32 Ventoy stick cannot hold a file of 4 GiB or more (exFAT can); refuse rather than ship a zip that fails there
 [ "$sys_size" -le 4294967295 ] ||
@@ -263,7 +263,7 @@ installer_base=$(sed 's/#.*//' "$here/installer/installer.cmdline" | tr -s '[:sp
 ventoy_cmdline="$installer_base $ventoy_add $(tr '\n' ' ' <<<"$inherit" | sed 's/ $//')"
 printf '%s' "$ventoy_cmdline" >"$work/cmdline.ventoy"
 echo "make-installer.sh: Ventoy installer command line: $ventoy_cmdline"
-vdir=$work/ventoy/MastersOS
+vdir=$work/ventoy/ArbellaOS
 mkdir -p "$vdir"
 ukify build \
 	--linux="$work/linux" \
@@ -296,15 +296,15 @@ done
 echo "make-installer.sh: Ventoy installer UKI ok: signed with db.crt and the MOK key, no .pcrsig/.pcrpkey, usrhash=$usrhash, mastersos.ventoy_size=$sys_size, no mount.usr=dissect"
 
 printf '%s\r\n' \
-	'MastersOS for Ventoy / MastersOS（Ventoy U 盘用）' \
+	'Arbella OS for Ventoy / Arbella OS（Ventoy U 盘用）' \
 	'' \
-	'This MastersOS folder must sit at the top of the Ventoy stick (exFAT). Keep exactly one MastersOS folder on the stick.' \
-	'这个 MastersOS 文件夹要放在 Ventoy 盘（exFAT）的根目录。盘上只放一个 MastersOS 文件夹。' \
-	'To upgrade, delete the old MastersOS folder, then unzip the new zip.' \
-	'升级时先删掉旧的 MastersOS 文件夹，再解压新的 zip。' \
+	'This ArbellaOS folder must sit at the top of the Ventoy stick (exFAT). Keep exactly one ArbellaOS folder on the stick.' \
+	'这个 ArbellaOS 文件夹要放在 Ventoy 盘（exFAT）的根目录。盘上只放一个 ArbellaOS 文件夹。' \
+	'To upgrade, delete the old ArbellaOS folder, then unzip the new zip.' \
+	'升级时先删掉旧的 ArbellaOS 文件夹，再解压新的 zip。' \
 	'' \
-	'Put your school'"'"'s seed.toml in this folder (MastersOS), and no other .toml file.' \
-	'把学校的 seed.toml 放在这个文件夹（MastersOS）里，不放别的 .toml 文件。' \
+	'Put your school'"'"'s seed.toml in this folder (ArbellaOS), and no other .toml file.' \
+	'把学校的 seed.toml 放在这个文件夹（ArbellaOS）里，不放别的 .toml 文件。' \
 	'' \
 	'- If the browser saved it as "seed (1).toml", rename it to seed.toml and delete the other copies.' \
 	'  浏览器存成「seed (1).toml」时改名为 seed.toml，并删掉多余的。' \
@@ -318,26 +318,26 @@ printf '%s\r\n' \
 	'1. The first time this computer starts from the Ventoy stick: enroll Ventoy'"'"'s key (Ventoy'"'"'s own steps).' \
 	'   第一次从 Ventoy 盘启动：登记 Ventoy 的钥匙（Ventoy 自己的步骤）。' \
 	'2. After the installation, press Enter to restart and remove the stick when the screen goes dark: "Security Violation" -> Enter -> "Enroll key from disk"' \
-	'   -> MASTERSOS -> mastersos-mok.der -> "Continue" -> "Yes". The installer'"'"'s last screen shows these steps.' \
-	'   装完回车重启，屏幕黑了再拔盘：「Security Violation」→ 回车 → Enroll key from disk → MASTERSOS → mastersos-mok.der' \
+	'   -> ARBELLAOS -> mastersos-mok.der -> "Continue" -> "Yes". The installer'"'"'s last screen shows these steps.' \
+	'   装完回车重启，屏幕黑了再拔盘：「Security Violation」→ 回车 → Enroll key from disk → ARBELLAOS → mastersos-mok.der' \
 	'   → Continue → Yes。安装器的最后一屏会写出这几步。' \
 	'' \
 	"Image version / 镜像版本: $version" >"$vdir/README.txt"
 ln "$img" "$vdir/$sys_name"
 # -1: fast deflate (the image has long runs of zeros); -X: no uid/gid extras; -D: no directory entries. zip 3.0 switches to
 # zip64 by itself when a member needs it.
-(cd "$work/ventoy" && zip -q -X -D -1 "$work/$zip_name" "MastersOS/$name.efi" "MastersOS/$sys_name" MastersOS/README.txt)
+(cd "$work/ventoy" && zip -q -X -D -1 "$work/$zip_name" "ArbellaOS/$name.efi" "ArbellaOS/$sys_name" ArbellaOS/README.txt)
 rm "$vdir/$sys_name"
 
 # --- Ventoy zip: what IT unpacks is what the signed command line describes ------------------
 listing=$(unzip -Z1 "$work/$zip_name" | sort)
-[ "$listing" = "$(printf '%s\n' "MastersOS/$name.efi" "MastersOS/$sys_name" MastersOS/README.txt | sort)" ] ||
-	die "$zip_name should hold exactly MastersOS/{$name.efi,$sys_name,README.txt}, holds: $(tr '\n' ' ' <<<"$listing")"
-unzip -p "$work/$zip_name" "MastersOS/$name.efi" | cmp -s - "$vdir/$name.efi" || die "$zip_name: the installer UKI is not the one checked above"
-unzip -p "$work/$zip_name" MastersOS/README.txt | cmp -s - "$vdir/README.txt" || die "$zip_name: README.txt differs"
-unzip -p "$work/$zip_name" "MastersOS/$sys_name" | cmp -s - "$img" ||
-	die "$zip_name: MastersOS/$sys_name is not byte-identical to the USB image $name.img"
-echo "make-installer.sh: Ventoy zip ok: $(tr '\n' ' ' <<<"$listing"); MastersOS/$sys_name is byte-identical to $name.img ($sys_size bytes = signed command line)"
+[ "$listing" = "$(printf '%s\n' "ArbellaOS/$name.efi" "ArbellaOS/$sys_name" ArbellaOS/README.txt | sort)" ] ||
+	die "$zip_name should hold exactly ArbellaOS/{$name.efi,$sys_name,README.txt}, holds: $(tr '\n' ' ' <<<"$listing")"
+unzip -p "$work/$zip_name" "ArbellaOS/$name.efi" | cmp -s - "$vdir/$name.efi" || die "$zip_name: the installer UKI is not the one checked above"
+unzip -p "$work/$zip_name" ArbellaOS/README.txt | cmp -s - "$vdir/README.txt" || die "$zip_name: README.txt differs"
+unzip -p "$work/$zip_name" "ArbellaOS/$sys_name" | cmp -s - "$img" ||
+	die "$zip_name: ArbellaOS/$sys_name is not byte-identical to the USB image $name.img"
+echo "make-installer.sh: Ventoy zip ok: $(tr '\n' ' ' <<<"$listing"); ArbellaOS/$sys_name is byte-identical to $name.img ($sys_size bytes = signed command line)"
 
 # --- 输出 -------------------------------------------------------------------------------
 rm -f "$out/$name.img.zst" "$out/$zip_name"

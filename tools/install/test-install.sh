@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests tools/install/install.sh against a release served from this computer (python3 -m http.server).
 #
-#   test-install.sh                      a fake release: stub binaries that print "mastersos 0.0.0-stub", tag cli-test
-#   test-install.sh <RELEASE DIR> <TAG>  real assets: the directory holds mastersos-<target>.tar.gz and SHA256SUMS
+#   test-install.sh                      a fake release: stub binaries that print "arbella-os 0.0.0-stub", tag cli-test
+#   test-install.sh <RELEASE DIR> <TAG>  real assets: the directory holds arbella-os-<target>.tar.gz and SHA256SUMS
 #
 # Each case runs with its own empty HOME, so nothing outside a temporary directory is touched.
 set -euo pipefail
@@ -37,12 +37,12 @@ mkdir -p "$www"
 
 if [ $# -eq 0 ]; then
   tag=cli-test
-  expect='^mastersos 0\.0\.0-stub$'
+  expect='^arbella-os 0\.0\.0-stub$'
   mkdir -p "$www/$tag" "$tmp/stub"
-  printf '#!/bin/sh\necho "mastersos 0.0.0-stub"\n' >"$tmp/stub/mastersos"
-  chmod 755 "$tmp/stub/mastersos"
+  printf '#!/bin/sh\necho "arbella-os 0.0.0-stub"\n' >"$tmp/stub/arbella-os"
+  chmod 755 "$tmp/stub/arbella-os"
   for target in aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
-    tar -czf "$www/$tag/mastersos-$target.tar.gz" -C "$tmp/stub" mastersos
+    tar -czf "$www/$tag/arbella-os-$target.tar.gz" -C "$tmp/stub" arbella-os
   done
   if command -v sha256sum >/dev/null 2>&1; then
     (cd "$www/$tag" && sha256sum -- *.tar.gz >SHA256SUMS)
@@ -51,7 +51,7 @@ if [ $# -eq 0 ]; then
   fi
 elif [ $# -eq 2 ]; then
   tag=$2
-  expect='^mastersos [0-9]'
+  expect='^arbella-os [0-9]'
   [ -f "$1/SHA256SUMS" ] || fail "no SHA256SUMS in $1"
   mkdir -p "$www/$tag"
   cp "$1"/* "$www/$tag/"
@@ -95,25 +95,30 @@ home=$tmp/home1
 mkdir -p "$home/.local/bin"
 printf '#!/bin/sh\necho stale\n' >"$home/.local/bin/mastersos-sign"
 chmod 755 "$home/.local/bin/mastersos-sign"
+printf '#!/bin/sh\necho "mastersos 0.0.0-old-name"\n' >"$home/.local/bin/mastersos"
+chmod 755 "$home/.local/bin/mastersos"
 run_install "$home" "$tmp/1.log" --version "$tag" || { cat "$tmp/1.log"; fail "install --version $tag"; }
-[ -x "$home/.local/bin/mastersos" ] || { cat "$tmp/1.log"; fail "mastersos not installed"; }
+[ -x "$home/.local/bin/arbella-os" ] || { cat "$tmp/1.log"; fail "arbella-os not installed"; }
 [ ! -e "$home/.local/bin/mastersos-sign" ] || { cat "$tmp/1.log"; fail "stale mastersos-sign not removed"; }
 [ "$(grep -c 'mastersos-sign' "$tmp/1.log")" = 1 ] || { cat "$tmp/1.log"; fail "removal not reported in exactly one line"; }
-grep -qF "Removed the old $home/.local/bin/mastersos-sign (now part of mastersos)" "$tmp/1.log" \
+grep -qF "Removed the old $home/.local/bin/mastersos-sign (now part of arbella-os)" "$tmp/1.log" \
   || { cat "$tmp/1.log"; fail "removal message missing"; }
-"$home/.local/bin/mastersos" --version | grep -Eq "$expect" || fail "installed mastersos --version"
-grep -qF "$home/.local/bin/mastersos" "$tmp/1.log" || { cat "$tmp/1.log"; fail "installed path not printed"; }
+[ ! -e "$home/.local/bin/mastersos" ] || { cat "$tmp/1.log"; fail "the old mastersos program not removed"; }
+grep -qF "Removed the old $home/.local/bin/mastersos (the program is called arbella-os now)" "$tmp/1.log" \
+  || { cat "$tmp/1.log"; fail "removal of mastersos not reported"; }
+"$home/.local/bin/arbella-os" --version | grep -Eq "$expect" || fail "installed arbella-os --version"
+grep -qF "$home/.local/bin/arbella-os" "$tmp/1.log" || { cat "$tmp/1.log"; fail "installed path not printed"; }
 grep -Eq "$expect" "$tmp/1.log" || { cat "$tmp/1.log"; fail "version not printed"; }
 pass "install --version $tag"
 
-# 2. Over an older installed copy (an upgrade): the installed mastersos is the archive's, never the older one;
+# 2. Over an older installed copy (an upgrade): the installed arbella-os is the archive's, never the older one;
 # with nothing stale left, the installer says nothing about mastersos-sign
-printf '#!/bin/sh\necho "mastersos 0.0.0-old"\n' >"$home/.local/bin/mastersos"
-chmod 755 "$home/.local/bin/mastersos"
+printf '#!/bin/sh\necho "arbella-os 0.0.0-old"\n' >"$home/.local/bin/arbella-os"
+chmod 755 "$home/.local/bin/arbella-os"
 run_install "$home" "$tmp/2.log" --version "$tag" || { cat "$tmp/2.log"; fail "reinstall"; }
-installed=$("$home/.local/bin/mastersos" --version)
-case $installed in *-old*) fail "upgrade left the older mastersos: $installed" ;; esac
-printf '%s\n' "$installed" | grep -Eq "$expect" || fail "upgrade: installed mastersos prints: $installed"
+installed=$("$home/.local/bin/arbella-os" --version)
+case $installed in *-old*) fail "upgrade left the older arbella-os: $installed" ;; esac
+printf '%s\n' "$installed" | grep -Eq "$expect" || fail "upgrade: installed arbella-os prints: $installed"
 if grep -q 'mastersos-sign' "$tmp/2.log"; then cat "$tmp/2.log"; fail "installer names mastersos-sign with nothing to remove"; fi
 pass "upgrade over an older copy"
 
@@ -121,7 +126,7 @@ pass "upgrade over an older copy"
 home=$tmp/home3
 run_install "$home" "$tmp/3.log" || { cat "$tmp/3.log"; fail "install the newest"; }
 grep -qF "$tag" "$tmp/3.log" || { cat "$tmp/3.log"; fail "newest release was not $tag"; }
-[ -x "$home/.local/bin/mastersos" ] || fail "newest: not installed"
+[ -x "$home/.local/bin/arbella-os" ] || fail "newest: not installed"
 pass "install the newest release"
 
 # 4. A tampered SHA256SUMS: refused, nothing installed
@@ -131,7 +136,7 @@ if release_base=$base/tampered run_install "$home" "$tmp/4.log" --version "$tag"
   fail "tampered SHA256SUMS accepted"
 fi
 grep -qi 'sha-256' "$tmp/4.log" || { cat "$tmp/4.log"; fail "tampered: no checksum message"; }
-if [ -e "$home/.local/bin/mastersos" ]; then
+if [ -e "$home/.local/bin/arbella-os" ]; then
   fail "tampered: something was installed"
 fi
 pass "tampered SHA256SUMS refused, nothing installed"
@@ -142,7 +147,7 @@ if run_install "$home" "$tmp/5.log" --version cli-ffffffffffff; then
   cat "$tmp/5.log"
   fail "missing release accepted"
 fi
-[ ! -e "$home/.local/bin/mastersos" ] || fail "missing release: something was installed"
+[ ! -e "$home/.local/bin/arbella-os" ] || fail "missing release: something was installed"
 pass "missing release refused"
 
 # 6. A version that is not a cli-* tag: refused before any download
@@ -161,7 +166,7 @@ if run_install "$home" "$tmp/7.log" --version "$tag
   fail "version with a newline accepted"
 fi
 grep -q 'must look like' "$tmp/7.log" || { cat "$tmp/7.log"; fail "newline version: not refused as a bad version"; }
-[ ! -e "$home/.local/bin/mastersos" ] || fail "newline version: something was installed"
+[ ! -e "$home/.local/bin/arbella-os" ] || fail "newline version: something was installed"
 pass "version with a newline refused"
 
 # 8. Without the test override, plain http is refused before anything is downloaded
@@ -190,7 +195,7 @@ if latest_api=$base/image-latest/releases/latest run_install "$home" "$tmp/10.lo
 fi
 grep -qF 'the latest release is image-release-20261201.1, not a command line release' "$tmp/10.log" \
   || { cat "$tmp/10.log"; fail "image as latest: no clear message"; }
-[ ! -e "$home/.local/bin/mastersos" ] || fail "image as latest: something installed"
+[ ! -e "$home/.local/bin/arbella-os" ] || fail "image as latest: something installed"
 pass "an image release as latest refused"
 
 echo "all install.sh tests passed"

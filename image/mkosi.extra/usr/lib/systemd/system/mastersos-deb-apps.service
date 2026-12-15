@@ -2,7 +2,7 @@
 # against the image's Ubuntu snapshot, /usr/lib/mastersos/ubuntu-source), assembles them and asks PID 1 to merge. One round, then
 # it exits; mastersos-deb-apps.timer starts it. It runs with the same sandbox as mastersos-chrome.service.
 [Unit]
-Description=MastersOS: build and merge the .deb app extensions (sysext)
+Description=Arbella OS: build and merge the .deb app extensions (sysext)
 Documentation=file:/usr/bin/mastersos-agent
 After=NetworkManager.service NetworkManager-wait-online.service systemd-sysext.service
 # Not in the installer: see mastersos-chrome.service.

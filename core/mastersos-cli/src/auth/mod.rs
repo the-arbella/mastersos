@@ -1,5 +1,5 @@
 //! Credentials for the CLI API (protocol §6): `arbella` when it is on `PATH`, else the sign-in of
-//! `mastersos login` ([`store`]), else none (`not_logged_in`).
+//! `arbella-os login` ([`store`]), else none (`not_logged_in`).
 //!
 //! - Tokens never appear in Debug output, errors, logs or `--json` output.
 //! - Credentials are only used for the server they name: a `--server` (or work directory) naming
@@ -32,7 +32,7 @@ pub enum Credentials {
         origin: String,
         cache: Arc<std::sync::Mutex<Option<Cached>>>,
     },
-    /// The sign-in saved by `mastersos login`.
+    /// The sign-in saved by `arbella-os login`.
     Stored(Arc<store::Session>),
 }
 
@@ -155,7 +155,7 @@ fn same_server(t: arbella::ArbellaToken, origin: &str) -> Result<String, CliErro
 }
 
 /// The credentials to use and the server origin they name: `arbella` on `PATH` wins, else the
-/// saved `mastersos login`, else `not_logged_in`. `server_flag` (from `--server` or the work
+/// saved `arbella-os login`, else `not_logged_in`. `server_flag` (from `--server` or the work
 /// directory) must name the same server.
 pub async fn resolve(server_flag: Option<&str>) -> Result<(Credentials, Option<String>), CliError> {
     resolve_with(arbella::find(), &store::path()?, server_flag, true).await
@@ -197,20 +197,20 @@ pub(crate) async fn resolve_with(
     let Some(login) = store::load_from(creds)? else {
         return Err(CliError::new(
             "not_logged_in",
-            "not signed in: run `mastersos login --server <URL>`, or install arbella",
+            "not signed in: run `arbella-os login --server <URL>`, or install arbella",
         ));
     };
     let origin = origin_of(&login.server_url).map_err(|_| {
         CliError::new(
             "not_logged_in",
-            "the saved sign-in names no valid server: run `mastersos login --server <URL>` again",
+            "the saved sign-in names no valid server: run `arbella-os login --server <URL>` again",
         )
     })?;
     if let Some(w) = wanted.filter(|w| *w != origin) {
         return Err(CliError::new(
             "not_logged_in",
             &format!(
-                "you are signed in to {origin}, not to {w}: run `mastersos login --server {w}`"
+                "you are signed in to {origin}, not to {w}: run `arbella-os login --server {w}`"
             ),
         ));
     }
@@ -218,7 +218,7 @@ pub(crate) async fn resolve_with(
     Ok((Credentials::Stored(Arc::new(session)), Some(origin)))
 }
 
-/// `mastersos login --server URL [--no-browser]`: the device grant against the server's issuer,
+/// `arbella-os login --server URL [--no-browser]`: the device grant against the server's issuer,
 /// saved in the credentials file. What to print on stdout (never a token).
 pub async fn login(
     server_flag: Option<&str>,
@@ -232,7 +232,7 @@ pub async fn login(
         ));
     }
     let flag = server_flag.ok_or_else(|| {
-        CliError::usage("mastersos login needs --server <URL>, for example https://server.example")
+        CliError::usage("arbella-os login needs --server <URL>, for example https://server.example")
     })?;
     let origin = server::check_origin(flag)?;
     let origin_s = origin.origin().ascii_serialization();
@@ -257,7 +257,7 @@ pub async fn login(
     })
 }
 
-/// `mastersos logout`: remove the credentials file. What to print on stdout.
+/// `arbella-os logout`: remove the credentials file. What to print on stdout.
 pub fn logout(json: bool) -> Result<String, CliError> {
     let removed = store::remove()?;
     Ok(if json {
@@ -361,7 +361,7 @@ mod tests {
             let p = t.path().join("m").join(FILE_NAME);
             let e = resolve_with(None, &p, None, false).await.unwrap_err();
             assert_eq!(e.code, "not_logged_in");
-            assert!(e.message.contains("mastersos login --server"), "{e:?}");
+            assert!(e.message.contains("arbella-os login --server"), "{e:?}");
             assert!(e.message.contains("arbella"), "{e:?}");
         }
 

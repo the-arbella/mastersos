@@ -1,4 +1,4 @@
-//! Reads the seeds in `MASTERSOS-SEED` on the stick: `seed.toml` and `seed-<name>.toml`. A stick whose seeds are all invalid
+//! Reads the seeds in `ARBELLASEED` on the stick: `seed.toml` and `seed-<name>.toml`. A stick whose seeds are all invalid
 //! refuses the install, never falling back to an unmanaged install (Ruling 11); one valid seed is used without a question,
 //! several are chosen from a numbered list. The chosen one is installed as `seed.toml`. Reason texts never carry seed content
 //! (it holds the `fetch_token` and Wi-Fi passwords); the few fields shown (school, server, SSID, file name) are ASCII-sanitized.

@@ -4,7 +4,7 @@
 # 这个单元失败，GDM 照常起来——健康检查等显示管理器最多 120 秒，这里最多占 60 秒。
 # 两条 Condition 任一成立就跑（|）：没有种子的机器是未受管的个人电脑，agent 不跑。
 [Unit]
-Description=MastersOS agent: apply settings before the login screen
+Description=Arbella OS agent: apply settings before the login screen
 Documentation=file:/usr/bin/mastersos-agent
 After=local-fs.target systemd-tmpfiles-setup.service NetworkManager.service
 Before=display-manager.service gdm.service

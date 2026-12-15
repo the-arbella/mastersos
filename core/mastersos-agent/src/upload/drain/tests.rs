@@ -306,7 +306,7 @@ async fn notice_shown_when_collect_starts() {
         notify[0]
     );
     assert!(
-        notify[0].ends_with(" MastersOS IT is collecting diagnostic info from this computer."),
+        notify[0].ends_with(" Arbella OS IT is collecting diagnostic info from this computer."),
         "{}",
         notify[0]
     );

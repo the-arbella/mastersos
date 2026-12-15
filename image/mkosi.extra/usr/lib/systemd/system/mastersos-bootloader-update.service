@@ -11,7 +11,7 @@
 # 由 /usr/lib 的 multi-user.target.wants 链接启用（不靠 preset：已装好的机器更新到带本单元的镜像后
 # preset 不会再套用，Task 1 的发现）。
 [Unit]
-Description=MastersOS bootloader update (shim, systemd-boot, MokManager on the ESP)
+Description=Arbella OS bootloader update (shim, systemd-boot, MokManager on the ESP)
 Documentation=file:/usr/lib/mastersos/bootloader-update
 Requisite=boot-complete.target
 After=boot-complete.target systemd-bless-boot.service

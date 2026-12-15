@@ -3,10 +3,21 @@
 use std::process::{Command, Output};
 
 fn mastersos(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .output()
         .expect("run mastersos")
+}
+
+#[test]
+fn the_program_is_called_arbella_os() {
+    let out = mastersos(&["--version"]);
+    assert!(out.status.success());
+    let v = String::from_utf8_lossy(&out.stdout);
+    assert!(v.starts_with("arbella-os "), "{v}");
+    let help = String::from_utf8_lossy(&mastersos(&["--help"]).stdout).into_owned();
+    assert!(help.contains("Usage: arbella-os"), "{help}");
+    assert!(help.contains("Arbella OS admin command line"), "{help}");
 }
 
 #[test]
@@ -50,9 +61,9 @@ fn text(o: &Output) -> String {
     )
 }
 
-/// `mastersos` with `home` as the home folder (nothing configured there).
+/// `arbella-os` with `home` as the home folder (nothing configured there).
 fn mastersos_in(home: &std::path::Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .env("HOME", home)
         .env("APPDATA", home)
@@ -118,7 +129,7 @@ fn key_new_names_file_in_dir() {
     assert!(t.contains(n.as_str()), "{t}");
     assert!(!t.contains("recipient") && !t.contains("kit file"), "{t}");
     assert!(
-        t.contains("mastersos key register --key-file <file>"),
+        t.contains("arbella-os key register --key-file <file>"),
         "{t}"
     );
 }
@@ -126,7 +137,7 @@ fn key_new_names_file_in_dir() {
 #[test]
 fn key_new_prints_an_absolute_path() {
     let dir = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    let out = Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(["key", "new", "--out", "own.kit"])
         .current_dir(dir.path())
         .output()
@@ -183,7 +194,7 @@ fn pkcs8_file_is_refused_as_key_file() {
         assert_eq!(out.status.code(), Some(1), "{args:?}: {err}");
         assert!(
             err.contains(&format!(
-                "{shown} is a PEM key, not a school key file; school keys are made with mastersos key new"
+                "{shown} is a PEM key, not a school key file; school keys are made with arbella-os key new"
             )),
             "{args:?}: {err}"
         );
@@ -200,7 +211,7 @@ fn pem_text_on_stdin_is_refused_as_key_file() {
         "PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIA==\n-----END ",
         "PRIVATE KEY-----\n"
     );
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_mastersos"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_arbella-os"));
     cmd.env("HOME", home.path())
         .env("APPDATA", home.path())
         .current_dir(home.path())
@@ -353,9 +364,9 @@ fn help_is_english() {
     }
 }
 
-/// `mastersos` with `home` as the home folder and nothing on PATH (no `arbella`).
+/// `arbella-os` with `home` as the home folder and nothing on PATH (no `arbella`).
 fn bare(home: &std::path::Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .env("HOME", home)
         .env("APPDATA", home)
@@ -573,7 +584,7 @@ fn version_names_the_source_commit() {
     assert_eq!(
         String::from_utf8(out.stdout).unwrap(),
         format!(
-            "mastersos {} (source {})\n",
+            "arbella-os {} (source {})\n",
             env!("CARGO_PKG_VERSION"),
             mastersos_bundle::source::SOURCE_COMMIT
         )

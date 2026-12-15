@@ -291,7 +291,7 @@ impl Server {
         self.school.as_deref().ok_or_else(|| {
             CliError::new(
                 "not_configured",
-                "no school is set: run `mastersos init`, or pass --school",
+                "no school is set: run `arbella-os init`, or pass --school",
             )
         })
     }

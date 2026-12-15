@@ -9,7 +9,7 @@ VM 161 的 tmpfs，签完抹掉。明文从来不在任何磁盘上、不到 EIS
 |---|---|
 | `ceremony/mac-ceremony.sh` | Mac 上跑：在 colima 的断网容器里依次 `generate`、`seal`、`export-public`、`wipe` |
 | `ceremony/gen-release-keys.sh` | 断网环境里以 root 跑：`generate`、`seal`（age）、`write-stick`（LUKS U 盘，旧做法）、`export-public`、`wipe` |
-| `keys-load.sh --age <文件>\|A\|B [--verify-only] [--no-repo-check]` | VM 161 上以 `mastersos` 用户跑：age 文件（或 U 盘）→ `/run/mastersos-release-keys`（tmpfs，0700） |
+| `keys-load.sh --age <文件>\|A\|B [--verify-only] [--no-repo-check]` | VM 161 上以 `arbella-os` 用户跑：age 文件（或 U 盘）→ `/run/mastersos-release-keys`（tmpfs，0700） |
 | `keys-unload.sh` | 停 gpg-agent、`shred -u`、删目录；重复跑不报错 |
 | `key-leak-check.py <钥匙目录> <路径…>` | 在磁盘上找私钥片段（只报「路径：哪把钥匙」，不打印片段）；0 干净、1 找到、3 有读不了的 |
 | `keyset.sh` 的 `keyset_priv release` | 目录不在、属主不对、不是 0700、不在 tmpfs/ramfs、或有 swap → 返回 2；`MASTERSOS_RELEASE_KEYS` 只给测试 |
@@ -130,7 +130,7 @@ poweroff
 
 ## 签名会话（每次发版）
 
-在 VM 161 上以 `mastersos` 用户：
+在 VM 161 上以 `arbella-os` 用户：
 
 0. 先在这个会话的 shell 里关掉 core dump：`ulimit -c 0`（之后的 build/publish 与它们起的 gpg-agent 都继承）；systemd-coredump
    也收不到：`old=$(sysctl -n kernel.core_pattern); sudo sysctl -w kernel.core_pattern='|/bin/false'`，会话结束

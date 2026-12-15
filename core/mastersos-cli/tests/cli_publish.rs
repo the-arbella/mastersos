@@ -1,4 +1,4 @@
-//! `mastersos publish` and `mastersos heartbeat` over protocol v1: the frame and the digest
+//! `arbella-os publish` and `arbella-os heartbeat` over protocol v1: the frame and the digest
 //! uploaded, the signed archive committed, the monthly check-in signed after it, in plain words.
 //! Without a person to confirm, only `--yes` goes on.
 
@@ -17,7 +17,7 @@ use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 const SID: &str = "0192f3a4-5b6c-7d8e-9f00-112233445566";
 const PID: &str = "0192f3a4-0000-4000-8000-0000000000aa";
-const STALE: &str = "Computers may soon show \"settings may be out of date\". Fix it with: mastersos heartbeat --key-file <file>";
+const STALE: &str = "Computers may soon show \"settings may be out of date\". Fix it with: arbella-os heartbeat --key-file <file>";
 
 fn prefix() -> String {
     format!("/api/cli/v1/schools/{SID}/mastersos/")
@@ -31,7 +31,7 @@ fn config_dir(home: &Path) -> PathBuf {
     }
 }
 
-/// A home folder signed in to `uri` with `mastersos login` (no arbella on PATH).
+/// A home folder signed in to `uri` with `arbella-os login` (no arbella on PATH).
 fn signed_in(uri: &str) -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     let login = StoredLogin {
@@ -169,12 +169,12 @@ async fn new_school() -> (MockServer, School) {
     (s, school)
 }
 
-/// Run `mastersos` with `stdin` as its input (`None`: no input at all).
+/// Run `arbella-os` with `stdin` as its input (`None`: no input at all).
 async fn run(home: &Path, cwd: Option<&Path>, args: &[&dyn AsRef<std::ffi::OsStr>]) -> Output {
     let args: Vec<std::ffi::OsString> = args.iter().map(|a| a.as_ref().to_owned()).collect();
     let (home, cwd) = (home.to_owned(), cwd.map(Path::to_owned));
     tokio::task::spawn_blocking(move || {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_mastersos"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_arbella-os"));
         c.args(&args)
             .env("HOME", &home)
             .env("APPDATA", &home)
@@ -201,7 +201,7 @@ fn text(o: &Output) -> (String, String) {
     )
 }
 
-/// A folder as `mastersos init` makes it for the school on `uri`, trusting `kit`.
+/// A folder as `arbella-os init` makes it for the school on `uri`, trusting `kit`.
 fn folder(t: &Path, uri: &str, kit: &Kit) -> PathBuf {
     use mastersos_cli::workdir::{set_trusted_keys, template, Meta, Workdir};
     let dir = t.join("school");
@@ -428,7 +428,7 @@ async fn publish_without_school_key_uploads_nothing() {
     assert_eq!(o.status.code(), Some(2), "{out}{err}");
     assert_eq!(
         err.trim_end(),
-        "mastersos: Publishing needs the school key file: mastersos publish --key-file <PATH>"
+        "mastersos: Publishing needs the school key file: arbella-os publish --key-file <PATH>"
     );
     assert_eq!(school.held.lock().unwrap().requests, 0);
 }
@@ -524,7 +524,7 @@ async fn heartbeat_signs_the_latest_version() {
     assert_eq!(st.not_after - st.issued_at, 7 * 86_400);
 }
 
-/// No help text of `mastersos` sends IT to a signing page, and none uses the words kept out of
+/// No help text of `arbella-os` sends IT to a signing page, and none uses the words kept out of
 /// IT-facing text.
 #[test]
 fn help_texts_are_in_plain_words() {
@@ -537,7 +537,7 @@ fn help_texts_are_in_plain_words() {
     commands.push(vec!["key", "add"]);
     commands.push(vec!["key", "remove"]);
     for c in commands {
-        let o = Command::new(env!("CARGO_BIN_EXE_mastersos"))
+        let o = Command::new(env!("CARGO_BIN_EXE_arbella-os"))
             .args(&c)
             .arg("--help")
             .output()
@@ -594,7 +594,7 @@ async fn yes_and_key_file_never_read_stdin() {
     let run_open = |args: Vec<std::ffi::OsString>| {
         let (home, bin) = (home.path().to_owned(), bin.path().to_owned());
         tokio::task::spawn_blocking(move || {
-            let mut child = Command::new(env!("CARGO_BIN_EXE_mastersos"))
+            let mut child = Command::new(env!("CARGO_BIN_EXE_arbella-os"))
                 .args(&args)
                 .env("HOME", &home)
                 .env("APPDATA", &home)
@@ -681,7 +681,7 @@ async fn a_trust_with_one_public_key_twice_is_refused_before_upload() {
         "the issue is named: {out}"
     );
     assert!(school.held.lock().unwrap().uploads.is_empty());
-    // `mastersos check` says the same.
+    // `arbella-os check` says the same.
     let o = run(home.path(), None, &[&"check", &dir]).await;
     assert_eq!(o.status.code(), Some(2));
     assert!(text(&o).0.contains("trust_duplicate_key"));

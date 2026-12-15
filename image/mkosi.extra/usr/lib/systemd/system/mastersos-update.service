@@ -10,7 +10,7 @@
 # 现在是不是 active，不是就让这次启动失败、什么都不做。boot-complete.target 由
 # multi-user.target.wants 里的链接保证每次开机都被拉起（不带计数的启动也一样）。
 [Unit]
-Description=MastersOS system update (download, apply on next boot)
+Description=Arbella OS system update (download, apply on next boot)
 Documentation=file:/usr/lib/sysupdate.d
 Requisite=boot-complete.target
 Wants=network-online.target

@@ -105,7 +105,7 @@ write_status() { # libc6 version
 mkdeb() { # name extra-control-lines
 	local d=$T/build-$1
 	mkdir -p "$d/DEBIAN"
-	printf 'Package: %s\nVersion: 1.0\nArchitecture: amd64\nMaintainer: MastersOS test <test@invalid>\nDepends: x11-utils\n%sDescription: deb-apps apt test\n' "$1" "$2" >"$d/DEBIAN/control"
+	printf 'Package: %s\nVersion: 1.0\nArchitecture: amd64\nMaintainer: Arbella OS test <test@invalid>\nDepends: x11-utils\n%sDescription: deb-apps apt test\n' "$1" "$2" >"$d/DEBIAN/control"
 	dpkg-deb --root-owner-group --build "$d" "$T/$1.deb" >/dev/null
 }
 mkdeb mastersos-apt-probe ""

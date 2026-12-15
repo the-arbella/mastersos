@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=MastersOS
-Description=MastersOS boot splash: the M with its light breathing over a thin progress bar (design 2026-11-04 visual identity §5.2).
+Name=Arbella OS
+Description=Arbella OS boot splash: the M with its light breathing over a thin progress bar (design 2026-11-04 visual identity §5.2).
 ModuleName=two-step
 
 [two-step]

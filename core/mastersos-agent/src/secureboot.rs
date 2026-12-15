@@ -1115,7 +1115,7 @@ pub fn shim_ca_item(var_dir: &Path) -> ItemResult {
         Some(true) => item(
             true,
             format!(
-                "the boot loader matches the one MastersOS {} carries",
+                "the boot loader matches the one Arbella OS {} carries",
                 field("image_version")
             ),
         ),
@@ -1124,16 +1124,16 @@ pub fn shim_ca_item(var_dir: &Path) -> ItemResult {
             let (ver, exit, reason) = (field("image_version"), field("exit"), field("reason"));
             let detail = if reason.contains(REVOKED_MARK) || reason.contains(LEGACY_REVOKED_MARK) {
                 format!(
-                    "the shim in the new image (MastersOS {ver}) is revoked by this machine's dbx, the boot loader stays at the old version. {REVOKED_ADVICE} ({reason})"
+                    "the shim in the new image (Arbella OS {ver}) is revoked by this machine's dbx, the boot loader stays at the old version. {REVOKED_ADVICE} ({reason})"
                 )
             } else if exit == "1" {
                 format!(
-                    "the shim in the new image (MastersOS {ver}) does not chain to this machine's Secure Boot db, the boot loader stays at the old version: update the BIOS and \
+                    "the shim in the new image (Arbella OS {ver}) does not chain to this machine's Secure Boot db, the boot loader stays at the old version: update the BIOS and \
                      Reset All Keys as in §6.9 (shim-check exited 1: {reason})"
                 )
             } else {
                 format!(
-                    "cannot check whether the shim in the new image (MastersOS {ver}) can start on this machine, the boot loader stays at the old version (shim-check exited {exit}: {reason})"
+                    "cannot check whether the shim in the new image (Arbella OS {ver}) can start on this machine, the boot loader stays at the old version (shim-check exited {exit}: {reason})"
                 )
             };
             item(false, detail)

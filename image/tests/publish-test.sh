@@ -457,47 +457,47 @@ expect "ESP 带 loader/keys/auto 的 lab 构建 → lab 根" ok "" pub "$tmp/lab
 mkdir -p "$tmp/inst"
 printf 'base=%s\nlab=no\n' "$PROD_BASE" >"$tmp/inst/mastersos-root.conf"
 # One make-installer run: the zip (with the system file as its member) is finished first, zstd writes the img.zst later
-# from the same bytes. mkzip <v> <raw>: a zip with MastersOS/MastersOS-system_<v>_x86-64.raw and a stand-in UKI.
+# from the same bytes. mkzip <v> <raw>: a zip with ArbellaOS/ArbellaOS-system_<v>_x86-64.raw and a stand-in UKI.
 mkzip() {
 	python3 -I -c 'import sys, zipfile
 v, raw, dst = sys.argv[1:4]
 z = zipfile.ZipFile(dst, "w", zipfile.ZIP_STORED)
-z.writestr("MastersOS/MastersOS-installer_%s_x86-64.efi" % v, b"ventoy-uki")
-z.write(raw, "MastersOS/MastersOS-system_%s_x86-64.raw" % v)
-z.writestr("MastersOS/README.txt", "x")
-z.close()' "$1" "$2" "$tmp/out/$1/MastersOS-ventoy_$1_x86-64.zip"
+z.writestr("ArbellaOS/ArbellaOS-installer_%s_x86-64.efi" % v, b"ventoy-uki")
+z.write(raw, "ArbellaOS/ArbellaOS-system_%s_x86-64.raw" % v)
+z.writestr("ArbellaOS/README.txt", "x")
+z.close()' "$1" "$2" "$tmp/out/$1/ArbellaOS-ventoy_$1_x86-64.zip"
 }
 stick() {
 	head -c 65536 /dev/urandom >"$tmp/raw.$1"
 	mkzip "$1" "$tmp/raw.$1"
-	zstd -q -f "$tmp/raw.$1" -o "$tmp/out/$1/MastersOS-installer_$1_x86-64.img.zst"
+	zstd -q -f "$tmp/raw.$1" -o "$tmp/out/$1/ArbellaOS-installer_$1_x86-64.img.zst"
 }
-inst_has() { [ -f "$tmp/inst/installer/MastersOS-installer_$1_x86-64.img.zst" ] && [ -f "$tmp/inst/installer/MastersOS-ventoy_$1_x86-64.zip" ]; }
+inst_has() { [ -f "$tmp/inst/installer/ArbellaOS-installer_$1_x86-64.img.zst" ] && [ -f "$tmp/inst/installer/ArbellaOS-ventoy_$1_x86-64.zip" ]; }
 for v in 20261012.40 20261012.41 20261012.42 20261012.43; do make_build "$v" release "" "$PROD_BASE"; done
 expect "U 盘：没有 U 盘镜像的构建" refused "make-installer.sh" pub "$tmp/inst" 20261012.40 installer
 stick 20261012.40
 expect "U 盘：版本还不在 stable" refused "stable 里没有" pub "$tmp/inst" 20261012.40 installer
-check "  installer/ 里没有它" sh -c "! [ -e '$tmp/inst/installer/MastersOS-installer_20261012.40_x86-64.img.zst' ]"
+check "  installer/ 里没有它" sh -c "! [ -e '$tmp/inst/installer/ArbellaOS-installer_20261012.40_x86-64.img.zst' ]"
 expect "U 盘：先发到 stable" ok "" pub "$tmp/inst" 20261012.40 stable
 expect "U 盘：已在 stable 的版本" ok "" pub "$tmp/inst" 20261012.40 installer
 check "  installer/ 里有它" inst_has 20261012.40
-check "  installer/ 里有 Ventoy 包，SHA256SUMS 也列着它" grep -q ' MastersOS-ventoy_20261012.40_x86-64.zip$' "$tmp/inst/installer/SHA256SUMS"
-check "  installer/ 里没有 zip 里那个同名的 UKI" sh -c "! [ -e '$tmp/inst/installer/MastersOS-installer_20261012.40_x86-64.efi' ] && ! [ -e '$tmp/inst/installer/MastersOS' ]"
-check "  installer/SHA256SUMS 签名验得过、列着它" sh -c "gpgv --keyring '$tmp/pubring.pgp' '$tmp/inst/installer/SHA256SUMS.gpg' '$tmp/inst/installer/SHA256SUMS' 2>/dev/null && grep -q 'MastersOS-installer_20261012.40_x86-64.img.zst' '$tmp/inst/installer/SHA256SUMS'"
+check "  installer/ 里有 Ventoy 包，SHA256SUMS 也列着它" grep -q ' ArbellaOS-ventoy_20261012.40_x86-64.zip$' "$tmp/inst/installer/SHA256SUMS"
+check "  installer/ 里没有 zip 里那个同名的 UKI" sh -c "! [ -e '$tmp/inst/installer/ArbellaOS-installer_20261012.40_x86-64.efi' ] && ! [ -e '$tmp/inst/installer/ArbellaOS' ]"
+check "  installer/SHA256SUMS 签名验得过、列着它" sh -c "gpgv --keyring '$tmp/pubring.pgp' '$tmp/inst/installer/SHA256SUMS.gpg' '$tmp/inst/installer/SHA256SUMS' 2>/dev/null && grep -q 'ArbellaOS-installer_20261012.40_x86-64.img.zst' '$tmp/inst/installer/SHA256SUMS'"
 expect "U 盘：同样字节再发一次（只重签）" ok "" pub "$tmp/inst" 20261012.40 installer
 stick 20261012.40
 expect "U 盘：同一版本换了字节" refused "字节不同" pub "$tmp/inst" 20261012.40 installer
 # new zip next to the old published img.zst: not one run, refused before installer/ is touched
-cp "$tmp/inst/installer/MastersOS-installer_20261012.40_x86-64.img.zst" "$tmp/out/20261012.40/MastersOS-installer_20261012.40_x86-64.img.zst"
+cp "$tmp/inst/installer/ArbellaOS-installer_20261012.40_x86-64.img.zst" "$tmp/out/20261012.40/ArbellaOS-installer_20261012.40_x86-64.img.zst"
 expect "U 盘：同一版本只有 zip 是新的（内容对不上）" refused "different make-installer.sh runs" pub "$tmp/inst" 20261012.40 installer
 stick 20261012.41
-rm -f "$tmp/out/20261012.41/MastersOS-ventoy_20261012.41_x86-64.zip"
-expect "U 盘：有 img.zst 没有 Ventoy 包" refused "MastersOS-ventoy_20261012.41_x86-64.zip" pub "$tmp/inst" 20261012.41 installer
+rm -f "$tmp/out/20261012.41/ArbellaOS-ventoy_20261012.41_x86-64.zip"
+expect "U 盘：有 img.zst 没有 Ventoy 包" refused "ArbellaOS-ventoy_20261012.41_x86-64.zip" pub "$tmp/inst" 20261012.41 installer
 check "  没发出去的 .41 在 installer/ 里什么都没有" sh -c "! ls '$tmp/inst/installer' | grep -q 20261012.41"
 stick 20261012.41
-cp "$tmp/out/20261012.41/MastersOS-installer_20261012.41_x86-64.img.zst" "$tmp/keep.41.zst"
+cp "$tmp/out/20261012.41/ArbellaOS-installer_20261012.41_x86-64.img.zst" "$tmp/keep.41.zst"
 stick 20261012.41
-cp "$tmp/keep.41.zst" "$tmp/out/20261012.41/MastersOS-installer_20261012.41_x86-64.img.zst"
+cp "$tmp/keep.41.zst" "$tmp/out/20261012.41/ArbellaOS-installer_20261012.41_x86-64.img.zst"
 expect "U 盘：zip 与 img.zst 内容不同（两次 make-installer）" refused "different make-installer.sh runs" pub "$tmp/inst" 20261012.41 installer
 check "  没发出去的 .41 在 installer/ 里什么都没有" sh -c "! ls '$tmp/inst/installer' | grep -q 20261012.41"
 stick 20261012.41
@@ -509,8 +509,8 @@ for v in 20261012.42 20261012.43; do
 	stick "$v"
 	# mtimes are no evidence of one run: .42 has an img.zst far older than the zip, .43 a zip far older than the img.zst
 	case $v in
-	*.42) touch -d '2 hours ago' "$tmp/out/$v/MastersOS-installer_${v}_x86-64.img.zst" ;;
-	*.43) touch -d '2 hours ago' "$tmp/out/$v/MastersOS-ventoy_${v}_x86-64.zip" ;;
+	*.42) touch -d '2 hours ago' "$tmp/out/$v/ArbellaOS-installer_${v}_x86-64.img.zst" ;;
+	*.43) touch -d '2 hours ago' "$tmp/out/$v/ArbellaOS-ventoy_${v}_x86-64.zip" ;;
 	esac
 	expect "U 盘：发 $v（stable → installer）" ok "" sh -c "MASTERSOS_PUBLISH_ROOT='$tmp/inst' '$img/publish.sh' $v stable && MASTERSOS_PUBLISH_ROOT='$tmp/inst' '$img/publish.sh' $v installer"
 done
@@ -518,8 +518,8 @@ check "  installer/ 只留最近 3 个（.40 .42 .43，.41 没发成）" inst_ha
 make_build 20261012.44 release "" "$PROD_BASE"
 stick 20261012.44
 expect "U 盘：第 4 个版本" ok "" sh -c "MASTERSOS_PUBLISH_ROOT='$tmp/inst' '$img/publish.sh' 20261012.44 stable && MASTERSOS_PUBLISH_ROOT='$tmp/inst' '$img/publish.sh' 20261012.44 installer"
-check "  最旧的 .40 删掉了（img.zst 与 zip）" sh -c "! [ -e '$tmp/inst/installer/MastersOS-installer_20261012.40_x86-64.img.zst' ] && ! [ -e '$tmp/inst/installer/MastersOS-ventoy_20261012.40_x86-64.zip' ]"
-check "  SHA256SUMS 正好列着 .42 .43 .44 的 img.zst 与 zip" sh -c "[ \"\$(awk '{print \$2}' '$tmp/inst/installer/SHA256SUMS' | tr '\n' ' ')\" = 'MastersOS-installer_20261012.42_x86-64.img.zst MastersOS-ventoy_20261012.42_x86-64.zip MastersOS-installer_20261012.43_x86-64.img.zst MastersOS-ventoy_20261012.43_x86-64.zip MastersOS-installer_20261012.44_x86-64.img.zst MastersOS-ventoy_20261012.44_x86-64.zip ' ]"
+check "  最旧的 .40 删掉了（img.zst 与 zip）" sh -c "! [ -e '$tmp/inst/installer/ArbellaOS-installer_20261012.40_x86-64.img.zst' ] && ! [ -e '$tmp/inst/installer/ArbellaOS-ventoy_20261012.40_x86-64.zip' ]"
+check "  SHA256SUMS 正好列着 .42 .43 .44 的 img.zst 与 zip" sh -c "[ \"\$(awk '{print \$2}' '$tmp/inst/installer/SHA256SUMS' | tr '\n' ' ')\" = 'ArbellaOS-installer_20261012.42_x86-64.img.zst ArbellaOS-ventoy_20261012.42_x86-64.zip ArbellaOS-installer_20261012.43_x86-64.img.zst ArbellaOS-ventoy_20261012.43_x86-64.zip ArbellaOS-installer_20261012.44_x86-64.img.zst ArbellaOS-ventoy_20261012.44_x86-64.zip ' ]"
 check "  installer/ 里的文件正好是这六个加签名与清单" sh -c "[ \"\$(ls '$tmp/inst/installer' | wc -l)\" = 8 ]"
 make_build 20261012.45 lab "" "$LAB_BASE"
 stick 20261012.45

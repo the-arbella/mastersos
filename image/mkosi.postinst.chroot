@@ -7,10 +7,10 @@ set -euo pipefail
 # shellcheck disable=SC1091
 . /usr/lib/os-release
 cat >/usr/lib/os-release <<OSR
-NAME="MastersOS"
+NAME="Arbella OS"
 ID=ubuntu
 ID_LIKE="mastersos-ubuntu debian"
-PRETTY_NAME="MastersOS ${IMAGE_VERSION:-dev} (Ubuntu $VERSION_ID)"
+PRETTY_NAME="Arbella OS ${IMAGE_VERSION:-dev} (Ubuntu $VERSION_ID)"
 VERSION_ID="$VERSION_ID"
 VERSION_CODENAME=$VERSION_CODENAME
 IMAGE_ID=MastersOS
@@ -192,7 +192,7 @@ done
 # The logo PNGs went in after the hicolor package built its cache: rebuild it so the about page and the shell find them
 # (always: a missing tool fails the build rather than leave a stale cache that hides mastersos-logo)
 gtk-update-icon-cache -f -q /usr/share/icons/hicolor
-echo "postinst: GNOME defaults: one set, no Yaru; light style; MastersOS wallpapers"
+echo "postinst: GNOME defaults: one set, no Yaru; light style; Arbella OS wallpapers"
 # Boot splash (design 2026-11-04 visual identity §5.2): our theme is the default and two-step, which it uses, is installed
 grep -qx 'Theme=mastersos' /usr/share/plymouth/plymouthd.defaults || { echo "postinst: plymouthd.defaults does not choose mastersos" >&2; exit 1; }
 test -f /usr/share/plymouth/themes/mastersos/mastersos.plymouth || { echo "postinst: mastersos Plymouth theme missing" >&2; exit 1; }

@@ -766,7 +766,7 @@ pub fn it_password_hash(h: &str) -> Result<(), String> {
     } else {
         Err(
             "the IT account password hash is not a yescrypt ($y$) or SHA-512 ($6$rounds=500000$) \
-             crypt hash of at most 256 characters; make a new one with `mastersos hash-password`"
+             crypt hash of at most 256 characters; make a new one with `arbella-os hash-password`"
                 .into(),
         )
     }
@@ -1519,7 +1519,7 @@ mod tests {
             assert!(bad.len() < 4 || !e.contains(bad), "echoes {bad:?}: {e}");
             // The hash comes from the command line, not from the console.
             assert!(
-                e.ends_with("make a new one with `mastersos hash-password`"),
+                e.ends_with("make a new one with `arbella-os hash-password`"),
                 "{e}"
             );
         }

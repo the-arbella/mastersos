@@ -1,4 +1,4 @@
-//! The source commit a binary was built from, shown by `--version` of `mastersos` and `mastersos-agent`.
+//! The source commit a binary was built from, shown by `--version` of `arbella-os` and `mastersos-agent`.
 //!
 //! Set by `MASTERSOS_SOURCE_COMMIT` at build time (40 lowercase hex digits; the `linux-bins` labtest build sets
 //! it from `.source-commit`, written by `tools/e2e/stamp-source.sh`); every other build says `unknown`. A test

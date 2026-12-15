@@ -123,7 +123,7 @@ expect "promote: a planted file in stable" "stable/ in the bucket has files its 
 mkdir -m 700 "$tmp/rk"
 cp -a "$tmp/gpg" "$tmp/rk/gpg"
 mkdir -p "$tmp/assets"
-echo stick >"$tmp/assets/MastersOS-installer_${v}_x86-64.img.zst"
+echo stick >"$tmp/assets/ArbellaOS-installer_${v}_x86-64.img.zst"
 (cd "$tmp/assets" && sha256sum -- * >SHA256SUMS)
 t_n=$((t_n + 1))
 if MASTERSOS_RELEASE_KEYS=$tmp/rk "$img/ci-publish.sh" sign-release "$v" "$tmp/assets" >/dev/null 2>&1 &&

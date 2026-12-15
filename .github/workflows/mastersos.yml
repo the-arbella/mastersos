@@ -34,7 +34,7 @@ jobs:
 
   core:
     # The public repository has the faster runners; the test host runs this suite for the internal one
-    if: github.repository == 'the-arbella/mastersos' || github.event_name == 'workflow_dispatch'
+    if: github.repository_id == '1442444126' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -59,7 +59,7 @@ jobs:
   # stayed hidden for weeks while only cli-release.yml tested it. Linux runs its tests in the core job, macOS
   # in cli-release.yml before it builds.
   cli-windows:
-    if: github.repository == 'the-arbella/mastersos' || github.event_name == 'workflow_dispatch'
+    if: github.repository_id == '1442444126' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     # As in cli-release.yml: the image tree has file names NTFS refuses (systemd's \x2d escapes), so git must not
     # refuse the checkout over them (only core and skills are written), and files keep their line endings
@@ -136,7 +136,7 @@ jobs:
       - run: bash image/tests/golden-fetch-test.sh
       # usr-repair: initrd decision table, block-for-block repair from the golden copy, attempt count, lab hook; whole runs under an initrd-only PATH (usr-self-repair Task 6)
       - run: bash image/tests/usr-repair-test.sh
-      # ventoy-attach: finds the one MastersOS folder, checks version and size of the system file (no hash: the copy is trusted; a damaged one shows up later as I/O errors on the installed machine), attaches it; every refusal waits for Enter, then restarts (Ventoy installer Task 2)
+      # ventoy-attach: finds the one ArbellaOS folder, checks version and size of the system file (no hash: the copy is trusted; a damaged one shows up later as I/O errors on the installed machine), attaches it; every refusal waits for Enter, then restarts (Ventoy installer Task 2)
       - run: bash image/tests/ventoy-attach-test.sh
       # installer-mount: stick mode needs LoaderDevicePartUUID and mounts ESP + seed; Ventoy mode mounts only the loop disk's partition 1 read-only (Ventoy installer Task 3)
       - run: bash image/tests/installer-mount-test.sh

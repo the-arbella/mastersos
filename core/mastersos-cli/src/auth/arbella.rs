@@ -1,4 +1,4 @@
-//! Tokens from `arbella` (protocol §6): when it is on `PATH`, `mastersos` runs
+//! Tokens from `arbella` (protocol §6): when it is on `PATH`, `arbella-os` runs
 //! `arbella auth token [--step-up] --json` and uses `{"fleet_url","access_token","expires_at"}`.
 //!
 //! - stdin is closed; stdout is read as one JSON object (unknown fields ignored).

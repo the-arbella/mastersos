@@ -1,4 +1,4 @@
-//! The IT maintenance account's password: `mastersos hash-password` turns what IT types into a
+//! The IT maintenance account's password: `arbella-os hash-password` turns what IT types into a
 //! yescrypt hash in crypt(3) form (`$y$…`), the form libxcrypt (`chpasswd -e`, `/etc/shadow`)
 //! reads. Same algorithm and cost as the admin server's. The plain password is never stored,
 //! logged or put in a message.

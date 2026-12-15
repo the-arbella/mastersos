@@ -110,7 +110,7 @@ pub fn create_user_with(r: &dyn Runner, name: &str, password: &str) -> Result<()
 /// The tty dialogue: asks for the username and the password (twice), asks again when something is wrong, then creates the user.
 pub fn run_interactive(r: &dyn Runner) -> Result<()> {
     tty::say(
-        "\nMastersOS first-time setup\nCreate the first user (administrator) of this computer.\n",
+        "\nArbella OS first-time setup\nCreate the first user (administrator) of this computer.\n",
     );
     loop {
         let name = loop {

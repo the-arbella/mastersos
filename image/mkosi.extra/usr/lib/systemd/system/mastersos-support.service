@@ -2,7 +2,7 @@
 # /var/lib/mastersos/support-queue/ (at most 3 per hour per machine) and starts mastersos-upload.service to send it. Started
 # by mastersos-support.socket, which it gets as stdin (Accept=no, one socket); exits after two idle minutes.
 [Unit]
-Description=MastersOS: Get help requests
+Description=Arbella OS: Get help requests
 Documentation=file:/usr/bin/mastersos-agent
 Requires=mastersos-support.socket
 After=mastersos-support.socket

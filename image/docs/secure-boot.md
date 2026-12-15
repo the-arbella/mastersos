@@ -53,7 +53,7 @@ EFI/BOOT/mmx64.efi   MokManager（Ubuntu 签），shim 验不过 grubx64.efi 或
 
 ## Secure Boot 关着时：`mokutil --import`
 
-安装时 Secure Boot 关着的机器（安装器检测到时执行，Task 10/11），登记口令固定为 `mastersos`（只证明「有人在机器前」，
+安装时 Secure Boot 关着的机器（安装器检测到时执行，Task 10/11），登记口令固定为 `arbella-os`（只证明「有人在机器前」，
 MokManager 本身就要求在场，公开它不降低安全性；印在安装完成屏与安装说明里）：
 
 ```bash
@@ -69,7 +69,7 @@ mokutil --import /usr/share/mastersos/mastersos-mok.der --hash-file /run/mok.has
 | 菜单：Continue boot / **Enroll MOK** / Enroll key from disk / … | ↓ 回车 | `4a-t4-import-1-menu.png` |
 | `[Enroll MOK]`：View key 0 / **Continue** | ↓ 回车 | `4a-t4-import-2-enroll-mok.png` |
 | `Enroll the key(s)?`：No / **Yes** | ↓ 回车 | `4a-t4-import-3-confirm.png` |
-| `Password:` | 输入 `mastersos` 回车 | `4a-t4-import-4-password.png` |
+| `Password:` | 输入 `arbella-os` 回车 | `4a-t4-import-4-password.png` |
 | 菜单第一项 **Reboot** | 回车 | `4a-t4-import-5-reboot.png` |
 
 **坑（VM 167 实测）**：这一次的「Press any key」没人按，**登记请求就作废了**——shim 照样清掉 `MokNew`，接着因为
@@ -217,7 +217,7 @@ agent 做的：
 - Canonical：2026 Q4 起的新版本与稳定版更新的 shim 要求 db 里有 2023 CA。我们镜像里的 shim 来自 `shim-signed` 1.59
   （shim 15.8），今天只有 2011 签名。
 - Dell：BIOS 更新只换「默认」密钥库，开机用的是「活动」库；二手机抹掉了 Windows，没人写活动库。要在 BIOS 里
-  Expert Key Management → Custom Mode → **Reset All Keys**（用默认库覆盖活动库）。改 db 会改 PCR 7，所以要在装 MastersOS **之前**做。
+  Expert Key Management → Custom Mode → **Reset All Keys**（用默认库覆盖活动库）。改 db 会改 PCR 7，所以要在装 Arbella OS **之前**做。
 - **我们不签 shim。** 双签（2011 + 2023）的 shim 由 Canonical 发，是外部依赖；我们只保证「装不上就不装、换不上就不换」。
 
 **两张证书**在 `keys/microsoft/`（公开证书，不是我们的钥匙），取自 <https://github.com/microsoft/secureboot_objects> 的

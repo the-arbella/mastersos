@@ -3,7 +3,7 @@
 # `mastersos-kiosk guard` fails for a kiosk uid (1900–1989) outside mastersos-kiosk; gnome-session-pre.target requires
 # this unit (gnome-session-pre.target.d/mastersos-kiosk-guard.conf), so the failure ends the session. Every other account passes.
 [Unit]
-Description=MastersOS: kiosk accounts only run the locked app session
+Description=Arbella OS: kiosk accounts only run the locked app session
 DefaultDependencies=no
 Before=gnome-session-pre.target
 OnFailure=gnome-session-shutdown.target

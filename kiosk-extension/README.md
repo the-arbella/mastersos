@@ -1,4 +1,4 @@
-# MastersOS 考试扩展
+# Arbella OS 考试扩展
 
 锁定会话（`[group.apps.kiosk]` 的网页 / PWA 应用，设计 `docs/superpowers/specs/2026-10-26-mastersos-kiosk-apps-design.md`
 §4.5、§4.7、§4.9）里强制安装的 MV3 扩展。它做两件事：页面右边缘一个浮动的「Options」把手，菜单里「Get help」给学校 IT 发求助单、「Exit」确认后结束锁定会话；以及替应用的

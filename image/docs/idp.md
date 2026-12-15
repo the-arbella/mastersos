@@ -7,11 +7,11 @@
 - 学校账号在本机**没有密码**，没有离线登录，也不用手机扫码或设备码。每次登录、每次解锁都走完整验证；学校开了两步验证就每次都要做。
 - 卡片里的 Chrome 每次都是一次性配置，不留登录状态。没有地址栏和标签页，登录界面关掉它开出的任何别的窗口；3 分钟没有操作或打开满 10 分钟就自动关闭。
 - 默认（`card_navigation = "open"`）卡片能打开登录页链接或跳转到的任何 `https` 页面（上游身份系统、人机验证、CDN 都不用配置），设备 Config 的 `chrome_policy` `URLBlocklist` 在卡片里同样生效；`"listed"` 时只放行 issuer 和 `card_hosts`。
-- Camera, microphone and sound (2026-11-27): the issuer's own pages, and only they, get the camera and the microphone without a question and may play sound without a click, so the sign-in page can read a QR code or speak. Chrome's policy names the issuer's origin (`VideoCaptureAllowedUrls`, `AudioCaptureAllowedUrls`, `AutoplayAllowlist`: this host and port, no subdomain); every other page the card reaches is refused, an open card's included, and an issuer on plain http gets none. The sign-in page learns what the machine has from the browser itself (`navigator.mediaDevices.enumerateDevices()`); there is no MastersOS-specific interface. Bluetooth is not opened.
+- Camera, microphone and sound (2026-11-27): the issuer's own pages, and only they, get the camera and the microphone without a question and may play sound without a click, so the sign-in page can read a QR code or speak. Chrome's policy names the issuer's origin (`VideoCaptureAllowedUrls`, `AudioCaptureAllowedUrls`, `AutoplayAllowlist`: this host and port, no subdomain); every other page the card reaches is refused, an open card's included, and an issuer on plain http gets none. The sign-in page learns what the machine has from the browser itself (`navigator.mediaDevices.enumerateDevices()`); there is no Arbella OS-specific interface. Bluetooth is not opened.
 - The card closes after 9 minutes 30 seconds (2026-11-25), half a minute before the sign-in service's own limit.
 - 设计：`docs/superpowers/specs/2026-11-01-mastersos-login-screen-design.md`。
 
-MastersOS 只认标准 OIDC，判断账号一律看 `email`，不写任何一家身份系统的专用逻辑。差异全部收在下面的配置项里。
+Arbella OS 只认标准 OIDC，判断账号一律看 `email`，不写任何一家身份系统的专用逻辑。差异全部收在下面的配置项里。
 
 早期以本机密码、离线、设备码、refresh token 为前提的说明与实测，已从这份文档删掉：要查旧行为看 git 历史、`spikes/s1/FINDINGS.md` 与 `lab/results/` 下的验收记录。
 
@@ -108,7 +108,7 @@ allowed_users = ALL
 
 - 身份系统（以及前面的 Dex）必须用公网 CA 签的证书（Let's Encrypt 之类）。**镜像不带私有 CA**：正式 profile 的树里没有任何额外的 CA（`tests/check-tree.sh` 第 16 条）；只有 lab profile 带试验 CA。
 - 只在校内网的服务器：在我们的域名下给每校一个子域，用 Let's Encrypt 的 **DNS-01** 签证书（不要求服务器能从公网访问）。每校的 `_acme-challenge.<学校>.<我们的域名>` 用 **CNAME 委派**到只能改这一条记录的地方（acme-dns 一类），学校的服务器拿不到我们整个域的改写权。
-- `router/idm` 的 Kanidm 现在用 fleetd 自管的 CA 签证书：**换成公网证书之前不能给生产的 MastersOS 机器当身份系统**（换证书是单独的项目）。
+- `router/idm` 的 Kanidm 现在用 fleetd 自管的 CA 签证书：**换成公网证书之前不能给生产的 Arbella OS 机器当身份系统**（换证书是单独的项目）。
 
 ## 接入：Zitadel
 
@@ -163,7 +163,7 @@ Kanidm 经 Dex 的组合在设备码时代验过（Task 20，`lab/idp/dex/`）�
 
 结构不变：Dex 作笔记本面对的 OIDC 提供者，Kanidm 作 Dex 的上游 OIDC 连接器（Dex 在 Kanidm 那边是一个普通的 OAuth2 客户端，可以有 secret，它在服务器上）。broker 的 issuer 是 Dex 的地址，Dex 也必须是公网信任的证书。
 
-1. **Kanidm 里给 Dex 建 OAuth2 客户端**：`kanidm system oauth2 create mastersos-dex "MastersOS Dex" https://<dex 的地址>/`，回调 `https://<dex 的地址>/callback`，scope 映射给允许登录的组：`openid profile email`。**PKCE 保持打开**。Dex 启动时读上游 discovery：要在 Kanidm 打开 PKCE 之后再重启 Dex，顺序反了 Kanidm 会拒绝授权（网页上 `Error Code: InvalidState`，试验网 10-20 实测）。
+1. **Kanidm 里给 Dex 建 OAuth2 客户端**：`kanidm system oauth2 create mastersos-dex "Arbella OS Dex" https://<dex 的地址>/`，回调 `https://<dex 的地址>/callback`，scope 映射给允许登录的组：`openid profile email`。**PKCE 保持打开**。Dex 启动时读上游 discovery：要在 Kanidm 打开 PKCE 之后再重启 Dex，顺序反了 Kanidm 会拒绝授权（网页上 `Error Code: InvalidState`，试验网 10-20 实测）。
 2. **Dex 的配置**：`issuer` 是笔记本看到的地址；连接器 `type: oidc`、`issuer` 是 Kanidm 的 `https://<kanidm>/oauth2/openid/mastersos-dex`、`insecureSkipEmailVerified: false`（Kanidm 的 `email_verified` 原样传下去）；静态客户端 `mastersos-authd`：`public: true`，`redirectURIs` 要有 `http://127.0.0.1:48123/callback`。
 3. **设置**：`[school.oidc] issuer = "https://<dex 的地址>"`、`client_id = "mastersos-authd"`。Kanidm 的登录页在另一个主机上，所以要把 Kanidm 的主机写进 `card_hosts`。
 
@@ -179,7 +179,7 @@ Kanidm 的 `authsession_expiry`、`oauth2_refresh_token_expiry`、Dex 的 `expir
 
 ## broker 的补丁
 
-MastersOS 带八个补丁（`patches/authd-oidc/`，按文件名顺序打）。
+Arbella OS 带八个补丁（`patches/authd-oidc/`，按文件名顺序打）。
 
 | 补丁 | 内容 | 现状 |
 |---|---|---|
@@ -189,7 +189,7 @@ MastersOS 带八个补丁（`patches/authd-oidc/`，按文件名顺序打）。
 | `0004-card-only-login.patch` | 见下 | 卡片的基础 |
 | `0005-follow-reselected-sign-in.patch` | 同一会话再次选登录方式时，新流程接替旧流程：已经在等旧流程的 `IsAuthenticated` 改等新流程（用新流程的 PKCE verifier 换令牌）；被取消的等待不关掉它跟过去的新流程 | 修重新登录卡在「Signed in. Starting your session…」：authd 0.6.1 的 PAM 模块在 GDM 回显自己的选择时会再选一次（canonical/authd#1121，authd 0.7.0 修了），`IsAuthenticated` 落在两次选择之间就会一直等已关掉的旧监听，而卡片里的页面回调到新监听（VM 123，2026-11-05）。自带测试 `TestMastersOSAuthCodeWaitFollowsHandOver`、`TestMastersOSAuthCodeCancelledFollowerKeepsNewFlow`、`TestMastersOSAuthCodeHandOverOfNothing`、`TestMastersOSReselectedSignInIsFollowed`、`TestMastersOSCancelledWaitLeavesNewSignIn`。authd 升到带 #1623 的版本后仍无害 |
 | `0006-allowed-domains.patch` | broker 启动时读 `broker.conf` 旁边的 `mastersos-allowed-domains`（不是 `broker.conf`、也不在 `broker.conf.d/`：不带补丁的 broker 永远不读它）。有这个文件时只有 `allowed_users` 里点名的用户（不分大小写）和用户名最后一个 `@` 之后正好是其中一个域名的账号能通过，`ALL`、`OWNER` 只对通过的人生效；drop-in 里有标记行而文件不在、或文件读不了时只放点名的用户；既没有文件也没有标记时与上游一样。上游 `TestParseConfig` 的 golden 不含这个字段 | 别的域名的账号在授权之前被拒，authd 不建用户（见上面的「域名限制」）。自带测试 `TestMastersOSAllowedDomainsLimitAllUsers`、`TestMastersOSNoDomainFileKeepsAll`、`TestMastersOSEmptyDomainFileLetsOnlyListedUsers`、`TestMastersOSUnreadableDomainFileFailsClosed`、`TestMastersOSMissingRequiredFileFailsClosed`、`TestMastersOSRequiredMarker`、`TestMastersOSAllowedDomainsWithoutAll`、`TestMastersOSAllowedDomainsSurviveClone`、`TestMastersOSDomainFileIsOutsideTheConfig`、`TestMastersOSLegacyDomainsKeyIsIgnored`、`TestMastersOSOtherDomainIsDeniedBeforeGrant`、`TestMastersOSSchoolDomainIsGranted` |
-| `0007-mastersos-issuer-profile.patch` | Only with `school.oidc.mastersos_claims = true` (see "Issuer profile (patch 0007)" below): the broker names the local user from the `login_name` claim instead of `email`, needs no `email_verified`, asks for the scopes `mastersos.facts` and `org:<school id>`, denies a token of another organisation before grant, and after a card login hands the person's facts to `pam-session` through `/run/mastersos/facts`. Profile off (no expected-org file, no marker): the broker behaves as before | Sign-in with an issuer that is not a MastersOS issuer is unchanged. Own tests: `TestMastersOSMissingExpectedOrgDeniesEveryone`, `TestMastersOSBadLoginNameIsDenied`, `TestMastersOSFactsDeletedAtNewSession`, `TestMastersOSUserinfoFailureWritesError`, `TestMastersOSUserinfoSubjectMismatchWritesError`, `TestMastersOSFactsNeverLeaveTheDirectory` and others (the list is in the patch) |
+| `0007-mastersos-issuer-profile.patch` | Only with `school.oidc.mastersos_claims = true` (see "Issuer profile (patch 0007)" below): the broker names the local user from the `login_name` claim instead of `email`, needs no `email_verified`, asks for the scopes `mastersos.facts` and `org:<school id>`, denies a token of another organisation before grant, and after a card login hands the person's facts to `pam-session` through `/run/mastersos/facts`. Profile off (no expected-org file, no marker): the broker behaves as before | Sign-in with an issuer that is not an Arbella OS issuer is unchanged. Own tests: `TestMastersOSMissingExpectedOrgDeniesEveryone`, `TestMastersOSBadLoginNameIsDenied`, `TestMastersOSFactsDeletedAtNewSession`, `TestMastersOSUserinfoFailureWritesError`, `TestMastersOSUserinfoSubjectMismatchWritesError`, `TestMastersOSFactsNeverLeaveTheDirectory` and others (the list is in the patch) |
 | `0008-callback-page-and-refused-port.patch` | Closing a sign-in flow (0003) frees the loopback port at once but shuts its server down gracefully (`Shutdown`, at most 2 s, then `Close`) instead of `server.Close`, which drops active connections: the waiting flow closes it as soon as it has the code (0005 does so before the token exchange), while the "Signed in" page may still be unwritten, and the browser got a closed connection. The refusal tests of 0001 point the token endpoint at port 1 instead of a port freed after `Listen(":0")`, which a parallel subtest's server could take | Fixes the flaky `TestMastersOSAuthCodeWaitFollowsHandOver` (EOF on the callback) and `TestMastersOSRefreshRefusalOffersDeviceCode/Connection_refused_falls_back_to_offline`; 0001-0007 stay byte-identical. Own test: `TestMastersOSAuthCodeCloseFinishesResponseUnderWay` |
 
 `0004` 在 `MASTERSOS_AUTH_CODE=1` 时生效：
@@ -209,7 +209,7 @@ MastersOS 带八个补丁（`patches/authd-oidc/`，按文件名顺序打）。
 
 ## Issuer profile (patch 0007)
 
-The profile is for an issuer that names every person itself (a MastersOS issuer). It is off unless the school sets `[school.oidc] mastersos_claims = true`, which needs `[school] id`. An issuer that is not a MastersOS issuer (Google, a lab issuer) sends neither claim and rejects the extra scopes, so it must stay on the plain `email` path. With the switch off nothing below applies: no extra scopes, no org check, no facts, and the user name comes from `email` as described above.
+The profile is for an issuer that names every person itself (an Arbella OS issuer). It is off unless the school sets `[school.oidc] mastersos_claims = true`, which needs `[school] id`. An issuer that is not an Arbella OS issuer (Google, a lab issuer) sends neither claim and rejects the extra scopes, so it must stay on the plain `email` path. With the switch off nothing below applies: no extra scopes, no org check, no facts, and the user name comes from `email` as described above.
 
 **Claims and scopes (profile on)**
 

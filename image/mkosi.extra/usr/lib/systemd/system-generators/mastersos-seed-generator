@@ -94,7 +94,7 @@ unit='var-lib-mastersos\x2dseed.mount'
 cat >"$out/$unit" <<UNIT
 # 由 mastersos-seed-generator 生成：启动盘 $boot_disk 上的 ${label}（/dev/${seed}）
 [Unit]
-Description=MastersOS seed partition
+Description=Arbella OS seed partition
 Documentation=file:/usr/lib/systemd/system-generators/mastersos-seed-generator
 Before=local-fs.target
 

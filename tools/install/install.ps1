@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-Installs the MastersOS command line (mastersos.exe) for the current Windows user.
+Installs the Arbella OS command line (arbella-os.exe) for the current Windows user.
 
 .DESCRIPTION
-Downloads mastersos-x86_64-pc-windows-msvc.zip and SHA256SUMS from the GitHub release, checks the SHA-256 before
+Downloads arbella-os-x86_64-pc-windows-msvc.zip and SHA256SUMS from the GitHub release, checks the SHA-256 before
 anything is installed, installs into %LOCALAPPDATA%\Programs\mastersos and adds that folder to the user PATH.
 No administrator rights.
 
@@ -24,7 +24,7 @@ param(
 
 # Everything runs inside the function, so `irm | iex` leaves IT's PowerShell session as it was (preferences,
 # strict mode). Errors throw instead of `exit`: run through `irm | iex`, exit would close IT's window.
-function Install-MastersOS([string]$Version) {
+function Install-ArbellaOS([string]$Version) {
     $ErrorActionPreference = 'Stop'
     Set-StrictMode -Version 3
     # Invoke-WebRequest in Windows PowerShell 5.1 is slow with its progress bar on
@@ -33,7 +33,7 @@ function Install-MastersOS([string]$Version) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     function Stop-Install([string]$Message) {
-        throw "mastersos install: $Message"
+        throw "arbella-os install: $Message"
     }
 
     $repo = 'the-arbella/mastersos'
@@ -52,7 +52,7 @@ function Install-MastersOS([string]$Version) {
         Stop-Install "no build for Windows on $arch"
     }
     $target = 'x86_64-pc-windows-msvc'
-    $asset = "mastersos-$target.zip"
+    $asset = "arbella-os-$target.zip"
 
     $localAppData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [Environment]::GetFolderPath('LocalApplicationData') }
     if (-not $localAppData) {
@@ -81,8 +81,8 @@ function Install-MastersOS([string]$Version) {
         Stop-Install "the version must look like cli-0123456789ab (a release tag), not: $version"
     }
 
-    Write-Output "Installing MastersOS command line $version for $target"
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("mastersos-install-" + [Guid]::NewGuid().ToString('N'))
+    Write-Output "Installing Arbella OS command line $version for $target"
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("arbella-os-install-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
         $sums = Join-Path $tmp 'SHA256SUMS'
@@ -113,7 +113,7 @@ function Install-MastersOS([string]$Version) {
 
         $unpacked = Join-Path $tmp 'x'
         Expand-Archive -LiteralPath $zip -DestinationPath $unpacked
-        $names = @('mastersos.exe')
+        $names = @('arbella-os.exe')
         foreach ($name in $names) {
             if (-not (Test-Path -LiteralPath (Join-Path $unpacked $name) -PathType Leaf)) {
                 Stop-Install "$asset has no ${name}: nothing installed"
@@ -129,7 +129,7 @@ function Install-MastersOS([string]$Version) {
             Remove-Item -Force -ErrorAction SilentlyContinue
         foreach ($name in $names) {
             $path = Join-Path $dir $name
-            # A running mastersos.exe cannot be overwritten, but it can be renamed; the name is new
+            # A running arbella-os.exe cannot be overwritten, but it can be renamed; the name is new
             # every time, so a locked leftover can never stop the program from being replaced
             if (Test-Path -LiteralPath $path) {
                 $old = "$path.$([Guid]::NewGuid().ToString('N')).old"
@@ -142,7 +142,7 @@ function Install-MastersOS([string]$Version) {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    $exe = Join-Path $dir 'mastersos.exe'
+    $exe = Join-Path $dir 'arbella-os.exe'
     $installed = & $exe --version
     if ($LASTEXITCODE -ne 0) {
         Stop-Install "installed $exe, but it does not run on this computer"
@@ -150,17 +150,20 @@ function Install-MastersOS([string]$Version) {
     Write-Output "Installed $exe"
     Write-Output "$installed"
 
-    # An earlier installer put a second program in this folder; its key commands are part of mastersos now.
-    # Renamed first like a running mastersos.exe, so a locked copy is reported, never fatal.
-    $stale = Join-Path $dir 'mastersos-sign.exe'
-    if (Test-Path -LiteralPath $stale) {
-        try {
-            $gone = "$stale.$([Guid]::NewGuid().ToString('N')).old"
-            Move-Item -LiteralPath $stale -Destination $gone -Force -ErrorAction Stop
-            Remove-Item -LiteralPath $gone -Force -ErrorAction SilentlyContinue
-            Write-Output "Removed the old $stale (now part of mastersos)"
-        } catch {
-            Write-Output "Could not remove the old $stale (now part of mastersos): close it and delete it by hand"
+    # Programs an earlier installer put in this folder: mastersos-sign.exe (its key commands are part of arbella-os now)
+    # and mastersos.exe (the program's old name). Renamed first like a running program, so a locked copy is reported,
+    # never fatal.
+    foreach ($old in @(@('mastersos-sign.exe', 'now part of arbella-os'), @('mastersos.exe', 'the program is called arbella-os now'))) {
+        $stale = Join-Path $dir $old[0]
+        if (Test-Path -LiteralPath $stale) {
+            try {
+                $gone = "$stale.$([Guid]::NewGuid().ToString('N')).old"
+                Move-Item -LiteralPath $stale -Destination $gone -Force -ErrorAction Stop
+                Remove-Item -LiteralPath $gone -Force -ErrorAction SilentlyContinue
+                Write-Output "Removed the old $stale ($($old[1]))"
+            } catch {
+                Write-Output "Could not remove the old $stale ($($old[1])): close it and delete it by hand"
+            }
         }
     }
 
@@ -175,7 +178,7 @@ function Install-MastersOS([string]$Version) {
             # Setting a user variable through .NET tells open programs (Explorer, new terminals) that the environment changed
             [Environment]::SetEnvironmentVariable('MASTERSOS_INSTALL_NOTIFY', '1', 'User')
             [Environment]::SetEnvironmentVariable('MASTERSOS_INSTALL_NOTIFY', $null, 'User')
-            Write-Output "Added $dir to your user PATH. Open a new terminal to use mastersos."
+            Write-Output "Added $dir to your user PATH. Open a new terminal to use arbella-os."
         }
     } finally {
         $key.Close()
@@ -184,11 +187,11 @@ function Install-MastersOS([string]$Version) {
         $env:Path = "$env:Path;$dir"
     }
     Write-Output ''
-    Write-Output "Next: sign in with arbella, or run: mastersos login --server <your school's server address>"
+    Write-Output "Next: sign in with arbella, or run: arbella-os login --server <your school's server address>"
 }
 
 try {
-    Install-MastersOS -Version $Version
+    Install-ArbellaOS -Version $Version
 } finally {
-    Remove-Item -LiteralPath Function:\Install-MastersOS -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath Function:\Install-ArbellaOS -ErrorAction SilentlyContinue
 }

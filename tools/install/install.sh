@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the MastersOS command line (mastersos) for the current user on macOS or Linux.
+# Installs the Arbella OS command line (arbella-os) for the current user on macOS or Linux.
 #
 #   curl -fsSL https://raw.githubusercontent.com/the-arbella/mastersos/master/tools/install/install.sh | sh
 #   curl -fsSL …/install.sh | sh -s -- --version cli-0123456789ab
@@ -19,11 +19,11 @@ api=${MASTERSOS_LATEST_API:-https://api.github.com/repos/$repo/releases/latest}
 version=${MASTERSOS_VERSION:-}
 
 say() { printf '%s\n' "$*"; }
-die() { printf 'mastersos install: %s\n' "$*" >&2; exit 1; }
+die() { printf 'arbella-os install: %s\n' "$*" >&2; exit 1; }
 
 usage() {
   say "Usage: install.sh [--version cli-<commit>]"
-  say "Installs mastersos into ~/.local/bin. Without --version: the newest cli-* release."
+  say "Installs arbella-os into ~/.local/bin. Without --version: the newest cli-* release."
 }
 
 while [ $# -gt 0 ]; do
@@ -120,9 +120,9 @@ case $os in
     die "this script is for macOS and Linux; on Windows use install.ps1"
     ;;
 esac
-asset=mastersos-$target.tar.gz
+asset=arbella-os-$target.tar.gz
 
-tmp=$(mktemp -d 2>/dev/null || mktemp -d -t mastersos-install)
+tmp=$(mktemp -d 2>/dev/null || mktemp -d -t arbella-os-install)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 
@@ -145,7 +145,7 @@ case $version in
   *) die "the version must look like cli-0123456789ab (a release tag), not: $version" ;;
 esac
 
-say "Installing MastersOS command line $version for $target"
+say "Installing Arbella OS command line $version for $target"
 fetch "$base/$version/SHA256SUMS" "$tmp/SHA256SUMS" || die "could not download $base/$version/SHA256SUMS"
 fetch "$base/$version/$asset" "$tmp/$asset" || die "could not download $base/$version/$asset"
 
@@ -157,29 +157,34 @@ actual=$(sha256 "$tmp/$asset")
 
 mkdir "$tmp/x"
 tar -xzf "$tmp/$asset" -C "$tmp/x"
-if [ ! -f "$tmp/x/mastersos" ] || [ -L "$tmp/x/mastersos" ]; then
-  die "$asset has no mastersos: nothing installed"
+if [ ! -f "$tmp/x/arbella-os" ] || [ -L "$tmp/x/arbella-os" ]; then
+  die "$asset has no arbella-os: nothing installed"
 fi
 
 mkdir -p "$bindir"
 # Copy next to the target, then rename: a running copy is never half written
-cp "$tmp/x/mastersos" "$bindir/.mastersos.new"
-chmod 755 "$bindir/.mastersos.new"
-mv -f "$bindir/.mastersos.new" "$bindir/mastersos"
+cp "$tmp/x/arbella-os" "$bindir/.arbella-os.new"
+chmod 755 "$bindir/.arbella-os.new"
+mv -f "$bindir/.arbella-os.new" "$bindir/arbella-os"
 
-installed=$("$bindir/mastersos" --version) || die "installed $bindir/mastersos, but it does not run on this computer"
-say "Installed $bindir/mastersos"
+installed=$("$bindir/arbella-os" --version) || die "installed $bindir/arbella-os, but it does not run on this computer"
+say "Installed $bindir/arbella-os"
 say "$installed"
 
-# An earlier installer put a second program in this folder; its key commands are part of mastersos now.
-# Removed only after the new program has run, so a broken download never costs the old one.
-if [ -e "$bindir/mastersos-sign" ] || [ -L "$bindir/mastersos-sign" ]; then
-  if rm -f "$bindir/mastersos-sign"; then
-    say "Removed the old $bindir/mastersos-sign (now part of mastersos)"
-  else
-    say "Could not remove the old $bindir/mastersos-sign (now part of mastersos): delete it by hand"
+# Programs an earlier installer put in this folder: mastersos-sign (its key commands are part of arbella-os now) and
+# mastersos (the program's old name). Removed only after the new program has run, so a broken download never costs the
+# old one.
+remove_old() {
+  if [ -e "$bindir/$1" ] || [ -L "$bindir/$1" ]; then
+    if rm -f "$bindir/$1"; then
+      say "Removed the old $bindir/$1 ($2)"
+    else
+      say "Could not remove the old $bindir/$1 ($2): delete it by hand"
+    fi
   fi
-fi
+}
+remove_old mastersos-sign "now part of arbella-os"
+remove_old mastersos "the program is called arbella-os now"
 
 case ":${PATH:-}:" in
   *":$bindir:"*) ;;
@@ -195,4 +200,4 @@ case ":${PATH:-}:" in
     ;;
 esac
 say ""
-say "Next: sign in with arbella, or run: mastersos login --server <your school's server address>"
+say "Next: sign in with arbella, or run: arbella-os login --server <your school's server address>"

@@ -1,4 +1,4 @@
-# mastersos
+# Arbella OS
 
 [English](README.en.md)
 
@@ -9,19 +9,19 @@
 
 - `mastersos-bundle`：设置包的清单、打包、签名与验签（Ed25519；旧的 WebAuthn 签名只验不产）、每月确认（心跳）、发布前 lint。
 - `mastersos-agent`：机器上拉取、验签、应用设置的服务；另有恢复密钥托管与 TPM 槽（`luks`）、Chrome sysext（`mastersos-agent chrome`）、开机快速应用（`apply-local`）。
-- `mastersos-cli`: the `mastersos` command line (the only one). Settings are edited in a local directory; the command line pulls, checks, diffs and publishes, makes and registers school keys, verifies the published versions, renews the monthly check-in and reads a computer's disk recovery code. An AI assistant only edits files and cannot publish.
+- `mastersos-cli`: the `arbella-os` command line (the only one). Settings are edited in a local directory; the command line pulls, checks, diffs and publishes, makes and registers school keys, verifies the published versions, renews the monthly check-in and reads a computer's disk recovery code. An AI assistant only edits files and cannot publish.
 - `mastersos-installer`：U 盘安装器（tty 上的纯文本流程）与未受管机器的首次开机建用户（`mastersos-firstrun`）。
 
 系统镜像在 `image/`（mkosi），见 `image/README.md`；给 IT 的装机说明在 `image/docs/install.md`。
 
 ## Getting started for school IT (macOS, Linux, Windows)
 
-You need the address of your school's MastersOS server, an administrator account on it, and a USB stick. The words used below
+You need the address of your school's Arbella OS server, an administrator account on it, and a USB stick. The words used below
 are explained in [docs/glossary.md](docs/glossary.md).
 
 ### 1. Install the command line
 
-The installers put `mastersos` in your own user folder: no administrator rights, no `sudo`.
+The installers put `arbella-os` in your own user folder: no administrator rights, no `sudo`.
 They check the download against the release's `SHA256SUMS` before installing anything, and print where they
 installed.
 
@@ -44,30 +44,30 @@ This installs into `%LOCALAPPDATA%\Programs\mastersos` and adds that folder to y
 PowerShell window afterwards. A given release:
 `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/the-arbella/mastersos/master/tools/install/install.ps1))) -Version cli-0123456789ab`.
 
-Check it with `mastersos --version`. Releases are tagged `cli-<commit>`; without a version the installers take the
+Check it with `arbella-os --version`. Releases are tagged `cli-<commit>`; without a version the installers take the
 newest one. macOS builds are not notarized yet; installed this way they run without a warning.
 
 ### 2. Sign in to your school
 
-If the `arbella` command line is installed, `mastersos` uses only its sign-in: run `arbella login` (once). Otherwise:
+If the `arbella` command line is installed, `arbella-os` uses only its sign-in: run `arbella login` (once). Otherwise:
 
 ```bash
-mastersos login --server https://<your school's server address>
+arbella-os login --server https://<your school's server address>
 ```
 
 `login` shows a short code and opens the browser: confirm the code there. The sign-in is saved for your user only. Commands that
 change something sensitive (publishing, making a seed, registering or removing a school key) may ask for one more
-confirmation: `mastersos` then opens a page on this computer in the browser and waits for you. `mastersos logout` forgets the
+confirmation: `arbella-os` then opens a page on this computer in the browser and waits for you. `arbella-os logout` forgets the
 sign-in. There are no token files and no tokens to paste.
 
 | | macOS, Linux | Windows |
 |---|---|---|
 | the sign-in (`credentials.json`, mode 0600) | `~/.config/mastersos/` | `%APPDATA%\mastersos\` |
-| what `mastersos` has verified of each server's versions (`--pin-dir`) | `~/.config/mastersos/pins/` | `%APPDATA%\mastersos\pins\` |
+| what `arbella-os` has verified of each server's versions (`--pin-dir`) | `~/.config/mastersos/pins/` | `%APPDATA%\mastersos\pins\` |
 
 Only your user account can read these files.
 
-The first time you use a school on a computer, `mastersos` prints the fingerprints of the school's trusted keys and asks you to
+The first time you use a school on a computer, `arbella-os` prints the fingerprints of the school's trusted keys and asks you to
 compare them with your own copy (the printed school key, or the **School keys** page): confirm them in person. Without a
 person (`--yes`, `--json` or no terminal) it refuses unless every trusted key is anchored with `--key-file <file>` or
 `--trust-fingerprint <xxxx-xxxx-xxxx-xxxx>` (repeatable).
@@ -75,11 +75,11 @@ person (`--yes`, `--json` or no terminal) it refuses unless every trusted key is
 ### 3. Make two school keys
 
 A **school key** is a small file, plus a printed copy, that approves settings for every computer and can unlock
-their disks. Make two on the command line with `mastersos key new --out <folder> --school-name <name>`, register each with `mastersos key register --key-file <file> --label <text>` (it uses your sign-in), and save each file to a USB stick. The file name ends in
+their disks. Make two on the command line with `arbella-os key new --out <folder> --school-name <name>`, register each with `arbella-os key register --key-file <file> --label <text>` (it uses your sign-in), and save each file to a USB stick. The file name ends in
 the key's **key code**, for example `myschool-school-key-11d903eb.kit`; the same code (`11d9-03eb`) is on the printed
 copy and on the **School keys** page. Keep the printed copies and the second stick in separate safe places.
 
-A USB stick formatted exFAT or FAT32 cannot keep the file private. `mastersos` then says: `Make sure no other user
+A USB stick formatted exFAT or FAT32 cannot keep the file private. `arbella-os` then says: `Make sure no other user
 can read this school key file. Keep it on a USB stick whenever you can.` Do that, and it works.
 
 ### 4. Start the settings folder
@@ -88,51 +88,51 @@ For a school that has published nothing yet, give both school keys:
 
 ```bash
 # macOS
-mastersos init ./school --key-file /Volumes/USB/myschool-school-key-11d903eb.kit --key-file /Volumes/USB2/myschool-school-key-7c42a915.kit
+arbella-os init ./school --key-file /Volumes/USB/myschool-school-key-11d903eb.kit --key-file /Volumes/USB2/myschool-school-key-7c42a915.kit
 # Linux
-mastersos init ./school --key-file /media/$USER/USB/myschool-school-key-11d903eb.kit --key-file /media/$USER/USB2/myschool-school-key-7c42a915.kit
+arbella-os init ./school --key-file /media/$USER/USB/myschool-school-key-11d903eb.kit --key-file /media/$USER/USB2/myschool-school-key-7c42a915.kit
 ```
 
 ```powershell
 # Windows
-mastersos init .\school --key-file E:\myschool-school-key-11d903eb.kit --key-file F:\myschool-school-key-7c42a915.kit
+arbella-os init .\school --key-file E:\myschool-school-key-11d903eb.kit --key-file F:\myschool-school-key-7c42a915.kit
 ```
 
 `init` prints the folder's full path and `Trusted keys: 11d9-03eb, 7c42-a915`: computers will accept settings
-approved with either key. For a school that has published before, use `mastersos pull ./school` instead.
+approved with either key. For a school that has published before, use `arbella-os pull ./school` instead.
 
 ### 5. Change, check, publish
 
 Edit `school/manifest.toml` (or let an AI assistant do it, see `skills/mastersos-admin/`), then:
 
 ```bash
-mastersos check ./school      # on this computer, no network
-mastersos diff ./school       # what changes since the last pull
-mastersos publish ./school --key-file <school key file>
+arbella-os check ./school      # on this computer, no network
+arbella-os diff ./school       # what changes since the last pull
+arbella-os publish ./school --key-file <school key file>
 ```
 
 `publish` prints `Checked: no problems`, the **check code** (`Check code: a1b2c3d4`) and `Published version N`.
 `publish` needs the school key file: without `--key-file` it stops before uploading anything and says so. Afterwards
-run `mastersos pull ./school`.
+run `arbella-os pull ./school`.
 
 Computers want a **monthly check-in** ("nothing new; what you have is current"). `publish --key-file` does it for
-you; if you have not published for a while, you are reminded. Publish again with `mastersos publish --key-file <file>`, or run `mastersos heartbeat --key-file <file>`.
+you; if you have not published for a while, you are reminded. Publish again with `arbella-os publish --key-file <file>`, or run `arbella-os heartbeat --key-file <file>`.
 
 ### 6. Add or remove a school key
 
 ```bash
 cd ./school                               # or give key list, key add and key remove --dir ./school
-mastersos key list                        # key code, label, registered date, trusted here or not
-mastersos key add <new school key file>   # make it with mastersos key new, register it with mastersos key register first
-mastersos key remove 11d9-03eb            # never the last one
-mastersos publish --key-file <a school key that is already trusted>
+arbella-os key list                        # key code, label, registered date, trusted here or not
+arbella-os key add <new school key file>   # make it with arbella-os key new, register it with arbella-os key register first
+arbella-os key remove 11d9-03eb            # never the last one
+arbella-os publish --key-file <a school key that is already trusted>
 ```
 
 `key add` and `key remove` change only the local `manifest.toml`; computers take the change once you publish it.
 
 ### 7. Firewall
 
-If your network filters outbound traffic, allow the address of the school's MastersOS server. Diagnostics uploads are a later phase.
+If your network filters outbound traffic, allow the address of the school's Arbella OS server. Diagnostics uploads are a later phase.
 
 ## 测试
 
@@ -153,13 +153,13 @@ The server keeps no draft: IT pulls the published version into a local directory
 `manifest.toml` there, checks and diffs it locally, and IT publishes.
 
 ```bash
-mastersos login --server https://server.example     # confirm the code in the browser; skip this when `arbella` is signed in
-mastersos init ./school --key-file <school key file> --key-file <second key>   # a new school; for one that has published, use pull
-mastersos pull ./school          # download the latest published version, verified version by version, unpacked into a directory
+arbella-os login --server https://server.example     # confirm the code in the browser; skip this when `arbella` is signed in
+arbella-os init ./school --key-file <school key file> --key-file <second key>   # a new school; for one that has published, use pull
+arbella-os pull ./school          # download the latest published version, verified version by version, unpacked into a directory
 $EDITOR ./school/manifest.toml   # or let an AI assistant do it; a new Wi-Fi password is psk = "secret:<name>", the value goes in secrets.toml
-mastersos check ./school && mastersos diff ./school     # local, no network; check exits 2 on errors
-mastersos publish ./school --key-file <school key file> # verify on this computer, approve and publish; also renews the monthly check-in
-mastersos publish ./school       # without --key-file: refused, nothing is uploaded
+arbella-os check ./school && arbella-os diff ./school     # local, no network; check exits 2 on errors
+arbella-os publish ./school --key-file <school key file> # verify on this computer, approve and publish; also renews the monthly check-in
+arbella-os publish ./school       # without --key-file: refused, nothing is uploaded
 ```
 
 The directory holds `mastersos.toml` (the school's host and `base_version`), `manifest.toml` (secrets only as references),
@@ -167,7 +167,7 @@ The directory holds `mastersos.toml` (the school's host and `base_version`), `ma
 pulled, byte for byte, used by `diff`). The base is an ordinary file tree anyone can edit, so `check`, `diff` and `publish`
 verify it first: when `base_version > 0` the content digest of the base (secrets filled back in, files included) must equal the
 digest this computer's pin (`<config dir>/mastersos/pins/<host>.toml`, outside the directory) recorded for that version;
-when `base_version = 0` the base must be empty. A mismatch is refused, and the message suggests `mastersos pull --force`.
+when `base_version = 0` the base must be empty. A mismatch is refused, and the message suggests `arbella-os pull --force`.
 After this computer approves a publish, the base becomes the copy stamped with `version` and `issued_at`, and an unedited
 `manifest.toml` is updated with it. `pull` refuses to overwrite unpublished changes unless `--force`; `--version N` takes only
 an older version this computer has verified. `publish` runs `check`, synthesises locally (references replaced by values,
@@ -198,9 +198,9 @@ by copy and paste or from the server:
   `secrets.toml` stay strict. Before uploading, `publish` confirms the key is trusted and registered with the server and
   uploads nothing otherwise. It then verifies the chain on this computer, compares the digest it computed itself at upload,
   asks IT to type the version number, signs and commits; on success it quietly signs a 30-day monthly check-in (heartbeat). A
-  failed check-in does not undo the publish; it prints `Computers may soon show "settings may be out of date". Fix it with: mastersos heartbeat --key-file <file>`
+  failed check-in does not undo the publish; it prints `Computers may soon show "settings may be out of date". Fix it with: arbella-os heartbeat --key-file <file>`
   The output is `Checked: no problems`, `Check code: a1b2c3d4`, `Published version N`.
-- `--allow-reroute=<secret name>` (repeatable): see `secret_rerouted` below. Only IT gives it, after running `mastersos diff`
+- `--allow-reroute=<secret name>` (repeatable): see `secret_rerouted` below. Only IT gives it, after running `arbella-os diff`
   to see where the secret will be sent.
 
 Other subcommands: `devices list|show`, `key new|register|list|add|remove`, `verify`, `heartbeat`, `recovery read`,
@@ -210,7 +210,7 @@ uploaded by the command line: the server does not host logos yet (phase 4). `--j
 global options: `--server <URL>`, `--school <UUID>`, `--pin-dir <DIR>`, `--yes` (nobody answers: nothing is asked) and `--trust-fingerprint <FP>`
 (repeatable). `--key-file` is taken by `init`, `publish`, `heartbeat`, `key register|remove` and `recovery read`; `key add` takes the key file as its argument.
 
-The credentials are the `arbella` sign-in when it exists, else the one `mastersos login` saved (`credentials.json` in the config
+The credentials are the `arbella` sign-in when it exists, else the one `arbella-os login` saved (`credentials.json` in the config
 folder, 0600). There are no token files. **Never hand `credentials.json` to an AI assistant.** An AI assistant runs only
 `check`, `diff`, `explain`, `spec` and `--json devices list|show`; IT runs `init`, `publish`, `key …` and `seed make`.
 `publish` needs `--yes` when there is no terminal; with `--json` errors are `{"error":{"code","message","problems"}}`.
@@ -224,8 +224,8 @@ folder, 0600). There are no token files. **Never hand `credentials.json` to an A
   层、`ssid`、字段与上面那些字段）就没事；送到过、但只在别的网络，算改道；base 里没有这个值、但有这个网络，是改密码，没事；
   值和网络都是 base 里没有的（新网络），算改道。只有还没发布过的第一版不比。`check` 末尾醒目列出这些秘密，
   `--json` 的结果里是 `rerouted_secrets`。`publish` 遇到它就拒绝、什么都不上传，除非 IT 先跑
-  `mastersos diff` 核对，再对每个改道的秘密都给 `--allow-reroute=<名字>`（可重复；给错名字不算），
-  例如 `mastersos publish ./school --key-file school.kit --allow-reroute=lab-corp-password`。
+  `arbella-os diff` 核对，再对每个改道的秘密都给 `--allow-reroute=<名字>`（可重复；给错名字不算），
+  例如 `arbella-os publish ./school --key-file school.kit --allow-reroute=lab-corp-password`。
   Only IT makes this decision; an AI assistant never passes it for IT.
 - `publish` 上传前先打印本地检查的全部警告。
 - An AI assistant never edits the trusted keys: only IT writes them, with `init`, `key add` and `key remove` from the school key files, and approves with a school key at publish.
@@ -237,11 +237,11 @@ folder, 0600). There are no token files. **Never hand `credentials.json` to an A
 SHA-256 再安装，不要管理员权限。release 由 `.github/workflows/cli-release.yml` 手动构建（输入 `ref`；勾上 `publish` 才建
 `cli-<12 位提交>` 的 tag 与 release），五个目标：`aarch64-apple-darwin`、`x86_64-apple-darwin`、`x86_64-unknown-linux-musl`、
 `aarch64-unknown-linux-musl`、`x86_64-pc-windows-msvc`。每次运行都在三个系统上用刚构建的包、经本机假 release
-（`MASTERSOS_RELEASE_BASE`）跑 `tools/install/test-install.sh` / `test-install.ps1`：装上的 `mastersos --version` 能跑，
+（`MASTERSOS_RELEASE_BASE`）跑 `tools/install/test-install.sh` / `test-install.ps1`：装上的 `arbella-os --version` 能跑，
 篡改过的 `SHA256SUMS` 什么都不装。安装脚本的测试在本地也能跑：`bash tools/install/test-install.sh`（桩程序）。
 
 skill 在 `skills/mastersos-admin/`（复制到 `~/.claude/skills/mastersos-admin/`）：在 IT 给的本地目录里改 `manifest.toml`、跑 `check` 与 `diff`、给人看差异，
-不读 `secrets.toml` 与合成出的包，改完请 IT `mastersos publish`；红线写在 `SKILL.md`。`reference/settings-reference.md` 是 `core/mastersos-bundle/docs/manifest-spec.md` 的逐字副本，改了规范要重新复制
+不读 `secrets.toml` 与合成出的包，改完请 IT `arbella-os publish`；红线写在 `SKILL.md`。`reference/settings-reference.md` 是 `core/mastersos-bundle/docs/manifest-spec.md` 的逐字副本，改了规范要重新复制
 （`skill_reference_matches_spec` 测试会红）；`reference/recipes.md` 的每个 TOML 块由 `skill_recipes_parse` 检查。
 
 ## 锁定应用
@@ -250,7 +250,7 @@ skill 在 `skills/mastersos-admin/`（复制到 `~/.claude/skills/mastersos-admi
 考试扩展见 `kiosk-extension/README.md`。**还没在 VM 上验过**：验收清单是 `image/lab/kiosk-acceptance.md`（V1–V9 与设计 §9 的五个细节）。
 
 一个锁定应用是一个独立、临时、锁住的会话：没有 GNOME Shell，只有全屏的这一个应用（网页、PWA 或本地程序）；学生自己的东西
-（Cookie、输入、下载）在会话结束时全部清掉。考试平台自己管登录、试卷与监考；MastersOS 只保证环境是锁住的，进出只写本机日志
+（Cookie、输入、下载）在会话结束时全部清掉。考试平台自己管登录、试卷与监考；Arbella OS 只保证环境是锁住的，进出只写本机日志
 （`journalctl MASTERSOS_KIOSK=<id>`），不上报、不截屏。
 
 ### 写法
@@ -300,7 +300,7 @@ PrintingEnabled = true
 
 **NWEA 的前提**：学区没有为本校打开「所有学生必须用安全测试」。NWEA 的安全测试只支持 Windows 11、macOS、ChromeOS 与 iPadOS，
 打开了它的学区，任何 Linux 方案都进不去；没打开时 NWEA 允许普通浏览器测试，由锁定会话锁住。开考要监考在 NWEA 的控制台里确认，
-中途离开、回来也要监考确认——这是 NWEA 自己的规矩，MastersOS 不另设老师的退出码。
+中途离开、回来也要监考确认——这是 NWEA 自己的规矩，Arbella OS 不另设老师的退出码。
 
 ### 入口
 
@@ -317,7 +317,7 @@ PrintingEnabled = true
 
 ### 退出
 
-- **网页 / PWA**：页面右边缘正中有 MastersOS 考试扩展的「Options」把手（三点图标，可拖到左右边缘的别处），菜单里选「Exit」并确认后会话结束、回到登录界面。
+- **网页 / PWA**：页面右边缘正中有 Arbella OS 考试扩展的「Options」把手（三点图标，可拖到左右边缘的别处），菜单里选「Exit」并确认后会话结束、回到登录界面。
 - **按钮不在的地方**：Chrome 自己的错误页与拦截页（「无法访问此网站」「被管理员阻止」）不跑扩展，**没有按钮**；没联网时扩展装不上，
   也没有按钮（锁定会话每次都从更新源重新装扩展）。这时：60 秒内按 5 次 Alt+F4 出本机错误页「这个应用无法启动，请举手找老师」，
   再按一次 Alt+F4 结束会话；或长按电源键。Alt+F4 关掉 Chrome 本身只会原地重开。
@@ -327,7 +327,7 @@ PrintingEnabled = true
 ### `user_agent` 的立场
 
 `user_agent` 只用于**兼容**：有的网站看到 Linux 就拒绝，改一下 UA 就能用。它改不到 UA Client Hints（lint 对每个写了它的应用给一条提示
-`kiosk_user_agent`）。考试厂商要求的安全客户端不靠它：MastersOS 是 ChromeOS 的替代，有需要时由考试扩展模拟 ChromeOS 或其他厂商支持的设备（NWEA 按 ChromeOS
+`kiosk_user_agent`）。考试厂商要求的安全客户端不靠它：Arbella OS 是 ChromeOS 的替代，有需要时由考试扩展模拟 ChromeOS 或其他厂商支持的设备（NWEA 按 ChromeOS
 kiosk PWA），同时联系厂商取得长期支持（设计 `docs/superpowers/specs/2026-10-26-mastersos-kiosk-apps-design.md` §4.9、裁定 K9）。
 
 ### 考试扩展的版本
@@ -343,45 +343,45 @@ kiosk PWA），同时联系厂商取得长期支持（设计 `docs/superpowers/s
 服务端没有签名钥匙（云端设计裁定 8）：每一版都由学校钥匙批准（签名），受信钥匙也由学校自己列，服务端从不替草稿写受信钥匙。
 
 **学校钥匙是唯一的签名钥匙**（2026-11-04 起 IT 的流程里没有 passkey）：一个小文件加一份打印件，批准每台电脑的设置，
-也能解开它们的磁盘。IT 在任何一台电脑上有这个文件就能批准：命令行 `mastersos publish --key-file <文件>`。
-Make a school key with `mastersos key new --out <folder> --school-name <name>` and register it with
-`mastersos key register --key-file <file> --label <text>` (it uses your sign-in). The file is named
+也能解开它们的磁盘。IT 在任何一台电脑上有这个文件就能批准：命令行 `arbella-os publish --key-file <文件>`。
+Make a school key with `arbella-os key new --out <folder> --school-name <name>` and register it with
+`arbella-os key register --key-file <file> --label <text>` (it uses your sign-in). The file is named
 `<school>-school-key-<key code>.kit` and the printed copy carries the same key code; keep each file on its own USB stick,
 and make two, kept apart.
 `mastersos-bundle` 与 agent 仍然验旧的 `webauthn-es256` 签名（没有在用的学校，以后再删），只是不再产生新的。
 
 ### Trust on this computer
 
-- **`mastersos publish`, `verify`, `heartbeat`, `recovery read`, `seed make` and `seed check`** do not trust the server. Before approving,
+- **`arbella-os publish`, `verify`, `heartbeat`, `recovery read`, `seed make` and `seed check`** do not trust the server. Before approving,
   they fetch every published version's original bundle from the version pinned on this computer and verify each like an agent
   does. The diff, digests and trusted-key changes are computed locally; the server's diff and lint are advisory.
 
 ### Commands for school keys and verification
 
-IT uses only `mastersos`. `--key-file` reads a school key file; `--key-file -` reads the first line of stdin (use a pipe or
+IT uses only `arbella-os`. `--key-file` reads a school key file; `--key-file -` reads the first line of stdin (use a pipe or
 a redirect: pasting into a terminal echoes it). The server comes from `--server`, the directory's `mastersos.toml` or the saved sign-in;
-the credentials from `arbella` or `mastersos login`.
+the credentials from `arbella` or `arbella-os login`.
 
 ```bash
 # Make a school key offline: written to a new file only its owner can read (an existing file is refused); the terminal
 # shows only the key code and fingerprint, never the key. When --out is a directory the file is <school>-school-key-<key code>.kit
-mastersos key new --out /Volumes/USB --school-name myschool
+arbella-os key new --out /Volumes/USB --school-name myschool
 # Register the school key and its disk-unlocking recipient; an already registered key only prints a note, and a run that failed midway can be repeated as is
-mastersos key register --key-file /Volumes/USB/myschool-school-key-11d903eb.kit --label "IT first key"
+arbella-os key register --key-file /Volumes/USB/myschool-school-key-11d903eb.kit --label "IT first key"
 # List the registered school keys, and add or remove one in the local settings directory
-mastersos key list
+arbella-os key list
 # Verify every published version on this computer (the first time you confirm the key fingerprints)
-mastersos verify
+arbella-os verify
 # Check an install file before using it: its trusted keys and min_version must equal the latest version verified here
-mastersos seed check seed.toml
+arbella-os seed check seed.toml
 # Make the install file (seed) from the latest version verified here; written 0600, the fetch token goes only into the file
-mastersos seed make --out seed.toml [--group <id>]
+arbella-os seed make --out seed.toml [--group <id>]
 # Monthly check-in (heartbeat): version and digest come from the latest version verified here; --days is 1 to 31, default 30.
 # This computer's clock must be right: a difference of more than 10 minutes from the server is refused.
-# `mastersos publish` does it with every publish and IT is reminded after a long gap, so this command is for special cases
-mastersos heartbeat --key-file <file> --days 30
+# `arbella-os publish` does it with every publish and IT is reminded after a long gap, so this command is for special cases
+arbella-os heartbeat --key-file <file> --days 30
 # Read a computer's escrowed disk recovery code: the ciphertext is fetched and opened on this computer with the school key (the server records every read)
-mastersos recovery read <device_id> --key-file <file>
+arbella-os recovery read <device_id> --key-file <file>
 ```
 
 **学校钥匙文件**：一个 32 字节主密钥，导出 Ed25519 的受信钥匙（`rk-…`，进 `[[trust]]`）和 age 的磁盘解锁收件人
@@ -393,7 +393,7 @@ mastersos recovery read <device_id> --key-file <file>
   签名的学校钥匙必须登记过、而且受信；服务端也用这一版自己的受信钥匙验。签完 pin 在第 1 版。
   本机已经有这台服务端的 pin 时，服务端却说什么都没发布过，拒绝签（可能是回滚或换了服务端），报出 pin 文件的路径；
   确知服务端是有意重建的，才删掉那个文件。pin 只会沿着验过的链往前走：版本不升、或不是从磁盘上那个 pin 验过来的，一律不写。
-  发布第一版之前没有装机文件可做（`mastersos seed make` 回 `no_published_version`）。
+  发布第一版之前没有装机文件可做（`arbella-os seed make` 回 `no_published_version`）。
 - **pin 与首次信任**：第一次对某台服务端批准时，本机还没有记录。它打印最新版受信钥匙的指纹，要求 IT 与自己的打印件对照后输入 `yes`，
   然后把 `(版本, trust)` 记进 `<配置目录>/mastersos/pins/` 下的 `<主机>.toml`（地址带端口时写成 `<主机>_<端口>.toml`；`--pin-dir` 可以改位置）。Pins kept by an earlier install in its own separate folder are not read, so IT confirms the key fingerprints once after upgrading.
   之后每一次都从这一版往下验，验过的最新版成为新的 pin。pin 按 `--server` 解析后的「主机[:端口]」命名：主机名转小写、默认端口去掉，
@@ -413,7 +413,7 @@ mastersos recovery read <device_id> --key-file <file>
 风险：
 
 - 所有学校钥匙（文件与打印件）都丢失时，只能逐台重刷。
-- 新电脑的装机文件是「首次信任」：服务器被攻破期间下载的装机文件，信任的是攻击者。用 `mastersos seed check` 核对。
+- 新电脑的装机文件是「首次信任」：服务器被攻破期间下载的装机文件，信任的是攻击者。用 `arbella-os seed check` 核对。
 
 ### 每月确认
 
@@ -424,4 +424,4 @@ mastersos recovery read <device_id> --key-file <file>
 
 每月确认说有更新的版本、而电脑立即重拉仍拿不到时，电脑回报「有更新被扣住」。**每月确认的有效期就是服务端扣住更新、
 而电脑看不出来的最长时间。** 服务端从不自签，由 IT 的学校钥匙签，最长 31 天（按签发时刻算；电脑容许签发时刻比本机快 1 天，所以从电脑的角度看最多约 32 天）：
-`mastersos publish --key-file` 每次发布都顺带签 30 天；长期没发布时，管理网站首页提醒，再发布一次 `mastersos publish --key-file <文件>`，或运行 `mastersos heartbeat --key-file <文件>`。
+`arbella-os publish --key-file` 每次发布都顺带签 30 天；长期没发布时，管理网站首页提醒，再发布一次 `arbella-os publish --key-file <文件>`，或运行 `arbella-os heartbeat --key-file <文件>`。

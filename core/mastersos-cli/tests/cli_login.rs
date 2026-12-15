@@ -1,4 +1,4 @@
-//! `mastersos login` and `logout`: the device grant against the server's issuer, saved for this
+//! `arbella-os login` and `logout`: the device grant against the server's issuer, saved for this
 //! user only; tokens never printed.
 
 use std::path::{Path, PathBuf};
@@ -18,7 +18,7 @@ fn config_dir(home: &Path) -> PathBuf {
 
 /// Run `mastersos <args>` with `home` as the home folder and `path` as PATH.
 fn mastersos(args: &[&str], home: &Path, path: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .env("HOME", home)
         .env("APPDATA", home)

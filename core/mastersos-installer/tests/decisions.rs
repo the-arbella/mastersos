@@ -256,7 +256,7 @@ fn plan_without_seed_has_no_seed_file() {
         "systemd-repart --dry-run=no --empty=force --definitions=/usr/lib/mastersos/install.repart.d /dev/nvme0n1"
     );
     assert!(l.iter().any(|x| x.starts_with(
-        "efibootmgr --create --disk /dev/nvme0n1 --part 1 --label MastersOS --loader"
+        "efibootmgr --create --disk /dev/nvme0n1 --part 1 --label Arbella OS --loader"
     )));
     assert_eq!(l.last().unwrap(), "sync");
     let pos = |p: &str| l.iter().position(|x| x.starts_with(p)).unwrap();
@@ -421,7 +421,7 @@ fn plan_sets_fat_labels_after_settle_before_mount() {
                 .unwrap_or_else(|| panic!("missing {want:?} in {l:?}"))
         };
         let settle = at("udevadm settle".into());
-        let esp_l = at(format!("fatlabel {esp} MASTERSOS"));
+        let esp_l = at(format!("fatlabel {esp} ARBELLAOS"));
         let gold_l = at(format!("fatlabel {golden} MOS-GOLDEN"));
         let mount = l.iter().position(|c| c.starts_with("mount ")).unwrap();
         assert!(
@@ -570,7 +570,7 @@ fn facts_parsing() {
     assert!(!secure_boot_from_efivar(&[6, 0, 0, 0, 0]));
     assert!(!secure_boot_from_efivar(&[]));
     assert_eq!(
-        image_version_from_os_release("NAME=\"MastersOS\"\nIMAGE_VERSION=20261012.1\n").as_deref(),
+        image_version_from_os_release("NAME=\"Arbella OS\"\nIMAGE_VERSION=20261012.1\n").as_deref(),
         Some("20261012.1")
     );
     assert_eq!(
@@ -1302,7 +1302,7 @@ fn plan_sets_mok_timeout_only_for_enroll_from_disk() {
 fn finish_text_enroll_from_disk() {
     let t = finish_text(MokStep::EnrollFromDisk);
     assert!(t.contains("Enroll key from disk"));
-    assert!(t.contains("Choose MASTERSOS"));
+    assert!(t.contains("Choose ARBELLAOS (not MOS-GOLDEN)"));
     // PVE (Task 8): the firmware still lists the golden ESP, and MokManager waits on its menu for "Reboot"
     assert!(t.contains("not MOS-GOLDEN"), "{t}");
     assert!(t.contains("\"Yes\" -> \"Reboot\""), "{t}");
@@ -1324,8 +1324,8 @@ fn ventoy_ignores_raw_efi_readme() {
     let d = tempfile::tempdir().unwrap();
     for f in [
         "seed.toml",
-        "MastersOS-system_x.raw",
-        "._MastersOS-system_x.raw",
+        "ArbellaOS-system_x.raw",
+        "._ArbellaOS-system_x.raw",
         "README.txt",
         ".efi",
     ] {
@@ -1377,7 +1377,7 @@ fn ventoy_seed_dir_not_mounted_refused() {
     let pf = d.path().join("part");
     fs::write(&pf, "/dev/sdb1\n").unwrap();
     // The real locate_seed: the folder sits on the temp fs, not on a mount of /dev/null's rdev.
-    fs::create_dir(d.path().join("MastersOS")).unwrap();
+    fs::create_dir(d.path().join("ArbellaOS")).unwrap();
     let seen = std::cell::RefCell::new(None);
     let (res, r) = ventoy_run(&pf, d.path(), &|s| {
         *seen.borrow_mut() = Some(s.clone());
@@ -1386,7 +1386,7 @@ fn ventoy_seed_dir_not_mounted_refused() {
     let msg = format!("{:#}", res.unwrap_err());
     assert!(msg.contains("The seed is invalid"), "{msg}");
     let s = seen.borrow().clone().unwrap();
-    assert_eq!(s.dir, d.path().join("MastersOS"));
+    assert_eq!(s.dir, d.path().join("ArbellaOS"));
     assert_eq!(s.part.as_deref(), Some("/dev/sdb1"));
     assert!(r.calls().iter().all(|c| !c.contains("repart")));
 }
@@ -1403,7 +1403,7 @@ fn ventoy_missing_part_file_refused() {
         let (res, r) = ventoy_run(&pf, d.path(), &|_| panic!("must not read the seed"));
         let msg = failure_text(&res.unwrap_err());
         assert!(
-            msg.contains("MastersOS folder on the Ventoy stick not found")
+            msg.contains("ArbellaOS folder on the Ventoy stick not found")
                 && msg.contains("The disk has not been touched."),
             "{msg}"
         );
@@ -1505,7 +1505,7 @@ fn ventoy_valid_seed_reaches_confirm_screen() {
     );
     assert!(!confirm.contains("tok-SECRET"));
     let s = seen.unwrap();
-    assert_eq!(s.dir, Path::new("/run/mastersos-ventoy/MastersOS"));
+    assert_eq!(s.dir, Path::new("/run/mastersos-ventoy/ArbellaOS"));
 }
 
 #[test]
@@ -1558,7 +1558,7 @@ fn failure_text_says_whether_the_disk_was_touched() {
     assert!(t.contains("Reason: systemd-repart exited with 1"), "{t}");
     assert!(!t.contains("has not been touched"), "{t}");
     assert!(
-        t.contains("The disk /dev/nvme0n1 was erased and MastersOS is not installed on it.")
+        t.contains("The disk /dev/nvme0n1 was erased and Arbella OS is not installed on it.")
             && t.contains("Run the installer again."),
         "{t}"
     );
@@ -1575,7 +1575,7 @@ fn failure_text_says_whether_the_disk_was_touched() {
     .into();
     let t = failure_text(&e);
     assert!(
-        t.contains("MastersOS was copied to /dev/nvme0n1, but the setup did not finish.")
+        t.contains("Arbella OS was copied to /dev/nvme0n1, but the setup did not finish.")
             && t.contains("Run the installer again to be safe."),
         "{t}"
     );
@@ -1986,7 +1986,7 @@ fn run_plan_reports_and_marks_written_when_repart_fails() {
     )
     .unwrap_err();
     assert!(e.downcast_ref::<DiskWritten>().is_some(), "{e:#}");
-    assert!(failure_text(&e).contains("was erased and MastersOS is not installed"));
+    assert!(failure_text(&e).contains("was erased and Arbella OS is not installed"));
     let calls = r.calls();
     let repart = calls
         .iter()
@@ -2033,7 +2033,7 @@ fn run_plan_failure_after_the_copy_says_copied() {
     assert!(w.copied, "{e:#}");
     let text = failure_text(&e);
     assert!(
-        text.contains("MastersOS was copied to /dev/nvme0n1"),
+        text.contains("Arbella OS was copied to /dev/nvme0n1"),
         "{text}"
     );
     assert!(!text.contains("was erased"), "{text}");

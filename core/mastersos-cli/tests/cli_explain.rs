@@ -1,4 +1,4 @@
-//! `mastersos explain user`, `mastersos explain device` and `mastersos migrate`: offline
+//! `arbella-os explain user`, `arbella-os explain device` and `arbella-os migrate`: offline
 //! commands on the local settings directory (user layer design §6).
 
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ fn settings(text: &str) -> (tempfile::TempDir, PathBuf) {
 }
 
 fn mastersos(home: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .env("HOME", home)
         .env("APPDATA", home)

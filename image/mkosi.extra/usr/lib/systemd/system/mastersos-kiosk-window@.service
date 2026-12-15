@@ -1,7 +1,7 @@
 # One request for a signed-in kiosk window (core/mastersos-agent/src/kiosk_window.rs): checks the peer and the app, then
 # starts or finds mastersos-kiosk-window-<id>-<uid>.service through systemd-run, and answers one line.
 [Unit]
-Description=MastersOS: signed-in kiosk window request
+Description=Arbella OS: signed-in kiosk window request
 Documentation=file:/usr/bin/mastersos-agent
 CollectMode=inactive-or-failed
 

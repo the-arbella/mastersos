@@ -1,4 +1,4 @@
-# 用 U 盘装 MastersOS（给学校 IT）
+# 用 U 盘装 Arbella OS（给学校 IT）
 
 一根 U 盘装一台机器，可以反复用。带上学校的种子（`seed.toml`），装出来就是受学校管理的电脑；不带种子，
 装出来是一台普通的个人电脑。每台机器大约 5 分钟（不算第一次开机）。
@@ -10,8 +10,8 @@
 更新源的 `installer/` 目录里放着最近 3 个版本的 U 盘镜像（只发已经在 `stable` 通道里的版本）：
 
 ```
-<更新源>/installer/MastersOS-installer_<版本>_x86-64.img.zst
-<更新源>/installer/MastersOS-ventoy_<版本>_x86-64.zip          （用 Ventoy U 盘时下这个，见第 9 节）
+<更新源>/installer/ArbellaOS-installer_<版本>_x86-64.img.zst
+<更新源>/installer/ArbellaOS-ventoy_<版本>_x86-64.zip          （用 Ventoy U 盘时下这个，见第 9 节）
 <更新源>/installer/SHA256SUMS
 <更新源>/installer/SHA256SUMS.gpg
 ```
@@ -24,25 +24,25 @@ sha256sum -c --ignore-missing SHA256SUMS                       # Mac：shasum -a
 ```
 
 整盘写入的 U 盘至少 8 GB，写入会抹掉 U 盘上原有的一切。已经有 Ventoy U 盘的话不用重写它，下 `.zip` 解压进去就行（第 9 节）。
-**两种 U 盘不要混着用：** 输出目录里整盘用的 `MastersOS-installer_<版本>_x86-64.efi` 与 zip 里的同名 `.efi` 是**不同的文件**，
+**两种 U 盘不要混着用：** 输出目录里整盘用的 `ArbellaOS-installer_<版本>_x86-64.efi` 与 zip 里的同名 `.efi` 是**不同的文件**，
 Ventoy 一定要用 zip 里解出来的那个。
 
 ## 2. 写进 U 盘
 
 镜像是 zstd 压缩的（`.img.zst`）。写盘工具不认 `.zst` 时先解开成 `.img`：Windows 用 7-Zip（较新的版本能解 zstd）
-或 PeaZip；Mac 用 `brew install zstd` 后 `unzstd MastersOS-installer_<版本>_x86-64.img.zst`。
+或 PeaZip；Mac 用 `brew install zstd` 后 `unzstd ArbellaOS-installer_<版本>_x86-64.img.zst`。
 
 - **Windows**：[Rufus](https://rufus.ie)，「选择」这个镜像，「开始」；问写入方式时选 **DD 镜像模式**。
 - **Mac / Windows / Linux**：[balenaEtcher](https://etcher.balena.io)，选文件 → 选 U 盘 → Flash。
 - **Linux**：
 
   ```bash
-  zstd -dc MastersOS-installer_<版本>_x86-64.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+  zstd -dc ArbellaOS-installer_<版本>_x86-64.img.zst | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
   ```
 
   `/dev/sdX` 是整块 U 盘（不是 `sdX1`），先用 `lsblk` 认准，写错了会抹掉别的盘。
 
-写好后拔下再插上，电脑上会出现一个叫 **MASTERSOS-SEED** 的盘（Windows 可能还会提示另一个分区「需要格式化」——
+写好后拔下再插上，电脑上会出现一个叫 **ARBELLASEED** 的盘（Windows 可能还会提示另一个分区「需要格式化」——
 **点取消，千万别格式化**，那是系统分区）。
 
 ## 3. 放种子（受管理的电脑才要）
@@ -51,9 +51,9 @@ Ventoy 一定要用 zip 里解出来的那个。
    需要让某个分组的机器第一次开机就进那个分组时，在 Install 页「Add seed for a group」再加一份，
    文件名 `seed-<学校短名>-<分组 id>.toml`。种子带的 Wi-Fi 与 IT 账号是那个分组展开后（Defaults + 覆盖）、**最新已发布版本**里的，
    草稿里改了要发布后新下载的种子才带上。
-2. 把它复制到 U 盘的 **MASTERSOS-SEED** 里，和 `README.txt` 放在一起。**一根盘可以放多份种子**：
+2. 把它复制到 U 盘的 **ARBELLASEED** 里，和 `README.txt` 放在一起。**一根盘可以放多份种子**：
    - 文件名只认 `seed.toml` 和 `seed-<名字>.toml`（`<名字>` 只许小写字母、数字、`-`）。浏览器存成 `seed (1).toml`、
-     `seed(2).toml`、`seed_MIS.toml` 之类，改名后再用；MASTERSOS-SEED 里不合这个规矩的 `.toml` 会在安装器的清单里
+     `seed(2).toml`、`seed_MIS.toml` 之类，改名后再用；ARBELLASEED 里不合这个规矩的 `.toml` 会在安装器的清单里
      标成无效（写明命名规则），不能选。
    - 只有一份有效种子（且没有别的 `.toml`）：安装器直接用，不问。有多份（或有一份无效的）：安装器在 TPM 与硬件检查之后、
      选盘之前列出编号清单（学校名、Wi-Fi 名、文件名），输编号选一份；无效的列出原因、没有编号。全部无效则拒装，内置盘没动。
@@ -64,7 +64,7 @@ Ventoy 一定要用 zip 里解出来的那个。
      同一根盘上的 `seed-<名字>.toml` 也要新安装器才会被当作种子。
    - 在 Mac 上，复制完先在 Finder 里「推出」再拔：Mac 会在 U 盘上留 `._seed-eis.toml` 这类隐藏文件。
      新安装器忽略 `._` 开头的文件；旧安装器会把它当成第二份种子而拒装，遇到时在 Mac 终端里
-     `dot_clean /Volumes/MASTERSOS-SEED`，或在 Windows 上显示隐藏文件后删掉它。
+     `dot_clean /Volumes/ARBELLASEED`，或在 Windows 上显示隐藏文件后删掉它。
 3. 种子里有学校服务器的地址、拉取令牌、首次联网用的 Wi-Fi 密码，设了 IT 账号时还有它的口令哈希（丢了可能被离线猜口令，所以口令要长）：
    **种子就是钥匙，带种子的 U 盘要当钥匙保管**，装完一批机器就把种子文件删掉。
    丢了 U 盘：把全校钥匙轮换掉，改 Wi-Fi 密码与 IT 口令并发布（设计稿 §11「C 之前」那句；有了按种子撤销之后，改为撤销那份种子，其余同）。
@@ -75,7 +75,7 @@ Ventoy 一定要用 zip 里解出来的那个。
 
 ## 4. 从 U 盘启动
 
-**装之前在 BIOS 里打开 TPM 2.0（SHA-256 PCR bank）**：MastersOS 用 TPM 加密数据分区，没有可用的 TPM 2.0 安装器拒装
+**装之前在 BIOS 里打开 TPM 2.0（SHA-256 PCR bank）**：Arbella OS 用 TPM 加密数据分区，没有可用的 TPM 2.0 安装器拒装
 （不管带不带种子）。Dell：开机按 **F2** 进 BIOS，Security → **TPM 2.0 Security** 打开「TPM On」，PCR bank 选 **SHA-256**
 （较新的 Dell 默认就是这样；有的型号写作「SHA2」）。我们卖的翻新 Dell 出货时已经设好。
 
@@ -88,7 +88,7 @@ Ventoy 一定要用 zip 里解出来的那个。
 
 ### 4.1 第一次从 U 盘启动：登记我们的证书（每台机器只做一次）
 
-MastersOS 用微软签名的 shim 启动，再由 shim 认我们自己的证书。每台机器第一次从 U 盘启动时要把这张证书登记进去
+Arbella OS 用微软签名的 shim 启动，再由 shim 认我们自己的证书。每台机器第一次从 U 盘启动时要把这张证书登记进去
 （叫「MOK」），屏幕是蓝底的，**五步**，不需要口令：
 
 | # | 屏幕 | 操作 | 截图 |
@@ -111,7 +111,7 @@ NVRAM 里，重装系统不用再登记；只有有人清空了 NVRAM（BIOS 里
 
 ## 5. 安装器
 
-U 盘的启动菜单只有 **MastersOS Installer** 一项，等 5 秒自动进入（`4a-t11-f1-usb-menu.png`）。安装器在黑底文字屏上
+U 盘的启动菜单只有 **Arbella OS Installer** 一项，等 5 秒自动进入（`4a-t11-f1-usb-menu.png`）。安装器在黑底文字屏上
 （只有英文：控制台字体没有中文字形）：
 
 1. **确认屏**（`4a-t11-s2-confirm.png`）：要抹掉的盘（型号、容量），以及
@@ -124,12 +124,12 @@ U 盘的启动菜单只有 **MastersOS Installer** 一项，等 5 秒自动进�
    `systemd-repart` 会报 `Failed to reread partition table: Device or resource busy`），再列出盘上有没有被占用的分区。
 3. **结束屏**（`4a-t11-s2-finish.png`）：`Installation complete` → 回车，机器重启，**屏幕黑了再拔 U 盘**。不要先拔再按回车：
    安装器自己的 `/usr` 在 U 盘上，拔了之后重启命令都跑不起来（真机上见过 `systemctl: Input/output error`）。U 盘还插着也
-   没关系：安装器把内置盘的 `MastersOS` 启动项排在第一；要是又看到 Ventoy 菜单或安装器，拔掉 U 盘再重启。
+   没关系：安装器把内置盘的 `Arbella OS` 启动项排在第一；要是又看到 Ventoy 菜单或安装器，拔掉 U 盘再重启。
 
 安装器出错时，屏幕上是 `Installation failed`、下一行 `Reason:` 是原因，然后说盘动没动过，最后一行 `Press Enter to restart.`，
 回车就重启（不进命令行）。在清旧分区表之前出的错（下表全部），写的是 `The disk has not been touched.`；从清旧分区表起出的错
 （例如 `The disk /dev/… could not be released: an old partition is still in use (busy: …)`，或 `systemd-repart` 失败），写的是
-`The disk /dev/… may have been partly erased or written: MastersOS is not installed on it.` / `Run the installer again.`，
+`The disk /dev/… may have been partly erased or written: Arbella OS is not installed on it.` / `Run the installer again.`，
 前面还会列出 `What holds the disk:`（lsblk、holders、挂载、swap、`dmsetup ls`），拍照发给我们。答 `y` 以外的都是
 `Installation cancelled`，同样 `The disk has not been touched.`。
 
@@ -137,20 +137,20 @@ U 盘的启动菜单只有 **MastersOS Installer** 一项，等 5 秒自动进�
 
 | 屏幕上 | 原因与处理 |
 |---|---|
-| `The seed is invalid, refusing to install: …`（`4a-t11-s4-invalid-seed.png`） | 所有种子都坏了（`trust` 是空的、TOML 写错、文件名不合 `seed-<名字>.toml`……）。有好的种子时坏的只在清单里标出、不能选。按提示改好 U 盘上的 MASTERSOS-SEED，重启再来 |
+| `The seed is invalid, refusing to install: …`（`4a-t11-s4-invalid-seed.png`） | 所有种子都坏了（`trust` 是空的、TOML 写错、文件名不合 `seed-<名字>.toml`……）。有好的种子时坏的只在清单里标出、不能选。按提示改好 U 盘上的 ARBELLASEED，重启再来 |
 | `Cannot mount the installer stick` / `Installer stick not found` | 不是用 make-installer.sh 做的 U 盘，或插了两根安装 U 盘。只留一根，重写 U 盘 |
-| `No MastersOS folder was found on any USB stick.`（Ventoy 盘，第 9 节） | 没在任何 U 盘上找到 `MastersOS` 文件夹。把 zip 解压到 Ventoy 数据分区根目录；数据分区须是 exFAT（或 FAT32）。`The disk has not been touched.` |
-| `MastersOS folder on the Ventoy stick not found`（Ventoy 盘） | 同上一行（安装器这一层的说法）：zip 解压到 Ventoy 盘根目录 |
-| `More than one MastersOS folder was found (…)` | 插着的盘里不止一个。拔掉别的 U 盘或删掉旧文件夹，只留一个 |
-| `The MastersOS folder on /dev/… could not be opened.` | 拔下 U 盘重新插好再重启；还不行就换 USB 口或换一根盘 |
-| `MastersOS-system_<版本>_x86-64.raw is missing from the MastersOS folder.` | 文件夹里缺系统文件。重新解压整个 zip |
-| `More than one system file is in the MastersOS folder.` | 只留与安装器版本相符的那一份 |
-| `The system file in the MastersOS folder is a different version (…); this installer is …` | 系统文件与安装器不是同一版。删掉 `MastersOS` 文件夹，重新解压**同一个** zip |
+| `No ArbellaOS folder was found on any USB stick.`（Ventoy 盘，第 9 节） | 没在任何 U 盘上找到 `ArbellaOS` 文件夹。把 zip 解压到 Ventoy 数据分区根目录；数据分区须是 exFAT（或 FAT32）。`The disk has not been touched.` |
+| `ArbellaOS folder on the Ventoy stick not found`（Ventoy 盘） | 同上一行（安装器这一层的说法）：zip 解压到 Ventoy 盘根目录 |
+| `More than one ArbellaOS folder was found (…)` | 插着的盘里不止一个。拔掉别的 U 盘或删掉旧文件夹，只留一个 |
+| `The ArbellaOS folder on /dev/… could not be opened.` | 拔下 U 盘重新插好再重启；还不行就换 USB 口或换一根盘 |
+| `ArbellaOS-system_<版本>_x86-64.raw is missing from the ArbellaOS folder.` | 文件夹里缺系统文件。重新解压整个 zip |
+| `More than one system file is in the ArbellaOS folder.` | 只留与安装器版本相符的那一份 |
+| `The system file in the ArbellaOS folder is a different version (…); this installer is …` | 系统文件与安装器不是同一版。删掉 `ArbellaOS` 文件夹，重新解压**同一个** zip |
 | `The system file is incomplete (copying did not finish).` | 大小不对，拷贝没完成。重新拷贝；Mac 上先「推出」再拔 |
 | `The system file could not be opened as a disk.` | 重启再试；再不行重新拷贝一遍 |
-| 种子问题（Ventoy 盘） | 同第一行种子的那条，只是位置是 `MastersOS` 文件夹而不是 MASTERSOS-SEED |
+| 种子问题（Ventoy 盘） | 同第一行种子的那条，只是位置是 `ArbellaOS` 文件夹而不是 ARBELLASEED |
 | `No suitable internal disk` | 没有至少 48 GiB 的内置盘（或 BIOS 里 SATA 是 RAID 模式：改成 AHCI） |
-| `No usable TPM 2.0, cannot install MastersOS`（`lab/results/2026-10-15-4b/4b-t3-166-no-tpm-refused.png`） | 下一行 `Reason:` 是原因，再下一行是 BIOS 里的改法（见下表）。在确认屏之前就停了，`The disk has not been touched.` |
+| `No usable TPM 2.0, cannot install Arbella OS`（`lab/results/2026-10-15-4b/4b-t3-166-no-tpm-refused.png`） | 下一行 `Reason:` 是原因，再下一行是 BIOS 里的改法（见下表）。在确认屏之前就停了，`The disk has not been touched.` |
 
 TPM 拒装的几种原因（检查在带不带种子都一样做，在确认屏之前，内置盘一个字节都不写；详见 `docs/keys.md`「TPM 2.0 是前提」）：
 
@@ -173,7 +173,7 @@ TPM 检查之后、选盘与确认屏之前，安装器先打一行 `Checking ha
   常见的警告：没有无线网卡或网卡用不了（`Wi-Fi will not work, only wired networking`；**VM 上每次都有这一条**）、网卡不在支持
   清单（`not on the support list`）、BIOS 设了管理员密码。截图：`lab/results/2026-10-17-4b/4b-t22-167-warn-wifi.png`
   （db 有 2023 的 VM：只有 Wi-Fi 这一条）、`4b-t22-167-warn-db-no-2023.png`（db 只有 2011 的 VM、lab 版：多一条证书的警告）。
-- **拒装**（正式版）：屏幕停在 `Secure Boot certificates are not right, cannot install MastersOS`，下一行 `Reason:` 是原因，
+- **拒装**（正式版）：屏幕停在 `Secure Boot certificates are not right, cannot install Arbella OS`，下一行 `Reason:` 是原因，
   几条原因都列完之后是**按顺序**的四步改法（只出现一次），最后一行 `The disk has not been touched.`。原因有：活动 db 读不到或是空的
   （Setup Mode）、db 里没有 Microsoft UEFI CA 2023、要装的 shim 链不到 db 里的任何一张证书、被这台的 dbx 吊销（或 dbx 读不懂）。
   lab 版的警告也一样：列完警告，改法与 PVE 的说明只给一次。**例外：被吊销的 shim**（`shim_revoked`）只给
@@ -181,14 +181,14 @@ TPM 检查之后、选盘与确认屏之前，安装器先打一行 `Checking ha
   那会把 dbx 退回出厂的那份、可能把这次吊销也退掉。正式版的拒装没在 VM 上拍
   （VM 只装 lab 版，lab 版把它降为警告；Task 21 在真机上拍），屏幕上的文字与 lab 版警告里的这一段相同。
 
-**`mok_untrusted`：机器上登记着 lab 或预发布的 MastersOS 证书**（只有正式安装器查，警告、不拒装）。这台机器的 MokList 里有试验用的
+**`mok_untrusted`：机器上登记着 lab 或预发布的 Arbella OS 证书**（只有正式安装器查，警告、不拒装）。这台机器的 MokList 里有试验用的
 证书（`MastersOS lab`，其 root 口令是公开的；或 `MastersOS 预发布 / pre-release`）：它会启动那套钥匙签的镜像，所以**出货的机器上这条警告必须没有**。
 不拒装，是因为拒装之后 IT 没有现成的路删它；装好之后删：以 root 运行
 `mokutil --delete /usr/share/mastersos/untrusted-mok/lab.der`（上一套 lab 证书是 `lab-2026-10.der`，预发布的是 `pre-release.der`；镜像带着这三张公开证书），重启，
 在蓝色的 MokManager 里选 Delete MOK 并确认（要输入 `mokutil` 提示设的一次性口令）。再装一次，警告应不再出现。
 只有我们自己的试验机会遇到。读不到 MokList 时安装器不提示。
 
-**缺 2023 证书时的四步**（顺序要紧：证书与 TPM 都要在装 MastersOS 之前弄好，装好之后再改 db，PCR 7 变，下次开机要恢复密钥）：
+**缺 2023 证书时的四步**（顺序要紧：证书与 TPM 都要在装 Arbella OS 之前弄好，装好之后再改 db，PCR 7 变，下次开机要恢复密钥）：
 
 1. **升级 BIOS**（Dell 官网，或 Ubuntu live U 盘里 `fwupdmgr refresh && fwupdmgr update`），不低于 `docs/hardware.md`
    支持清单里「带 2023 证书的最低 BIOS」。
@@ -249,7 +249,7 @@ After enabling Secure Boot, enroll the key when prompted.
 1. 结束屏回车重启时，**马上进 BIOS**（Dell 连按 **F2**）**打开 Secure Boot**，保存——要在装好的系统第一次从内置盘
    启动**之前**打开。
 2. **守在屏幕前**：接下来这次开机会出现蓝底的 `Press any key to perform MOK management`，**只等 10 秒**。
-   按任意键 → **Enroll MOK** → Continue → Yes → 口令 **`mastersos`** → Reboot（截图 `4a-t4-import-*.png`、
+   按任意键 → **Enroll MOK** → Continue → Yes → 口令 **`arbella-os`** → Reboot（截图 `4a-t4-import-*.png`、
    `4a-t11-s2b-mok-*.png`）。口令是公开的：它只证明有人在机器前，MokManager 本身就要求有人在场。
 3. **10 秒内没人按键，这次预约就作废了**（不会再问）。**没来得及进 BIOS 也一样**：Secure Boot 关着的那次开机同样会
    出这个蓝屏（`4a-t11-f1-sboff-firstboot-mok-prompt.png`），没人按就作废，系统以 Secure Boot 关着的状态进去。
@@ -292,7 +292,7 @@ Secure Boot 关着的机器也能用，但数据分区的保护弱一档（TPM �
 
 ## 8. 可选：防止学生自己重装
 
-MastersOS 不阻止有人用 U 盘重装（spec §2.2：这一点不防）。共用机想防的话，是可选的运维做法，不属于产品功能：
+Arbella OS 不阻止有人用 U 盘重装（spec §2.2：这一点不防）。共用机想防的话，是可选的运维做法，不属于产品功能：
 
 - 在 Dell BIOS 里设**管理员密码**（Setup Password），
 - 关掉 **USB 启动**（Boot Configuration → Enable USB Boot 取消），并把启动顺序锁定在内置盘。
@@ -302,31 +302,31 @@ MastersOS 不阻止有人用 U 盘重装（spec §2.2：这一点不防）。共
 
 ## 9. 用 Ventoy U 盘
 
-学校已经有 Ventoy U 盘（一根盘上放多个系统的那种）时，可以把 MastersOS 装进同一根盘，不用另备整盘 U 盘。
+学校已经有 Ventoy U 盘（一根盘上放多个系统的那种）时，可以把 Arbella OS 装进同一根盘，不用另备整盘 U 盘。
 **测过的 Ventoy 版本：1.1.18**（MBR 与 GPT 两种分区表都测过，Secure Boot 开、只信微软证书的机器）；新版本出来前先别升级 Ventoy。
 Ventoy 的数据分区须是 **exFAT**（或 FAT32；不支持 NTFS）。
 
 ### 9.1 拷什么
 
-1. 下载 `MastersOS-ventoy_<版本>_x86-64.zip`（第 1 节；它和 `.img.zst` 在同一个目录、同一份 `SHA256SUMS` 里）。
-2. 把 zip **解压到 Ventoy 数据分区的根目录**，得到一个 `MastersOS` 文件夹：
+1. 下载 `ArbellaOS-ventoy_<版本>_x86-64.zip`（第 1 节；它和 `.img.zst` 在同一个目录、同一份 `SHA256SUMS` 里）。
+2. 把 zip **解压到 Ventoy 数据分区的根目录**，得到一个 `ArbellaOS` 文件夹：
 
    ```
-   MastersOS/
-     MastersOS-installer_<版本>_x86-64.efi   Ventoy 菜单里唯一的一项
-     MastersOS-system_<版本>_x86-64.raw      系统文件（约 3 GB），Ventoy 不认它、菜单里看不到
+   ArbellaOS/
+     ArbellaOS-installer_<版本>_x86-64.efi   Ventoy 菜单里唯一的一项
+     ArbellaOS-system_<版本>_x86-64.raw      系统文件（约 3 GB），Ventoy 不认它、菜单里看不到
      README.txt
      seed.toml                               受管理的电脑才放（下一步）
    ```
 
-   盘上**只放一个 `MastersOS` 文件夹**。升级 = 删掉旧文件夹、解压新 zip。
-3. **放种子**（受管理的电脑才要）：从管理网页下载这个分组的种子，存成 **`seed-<学校短名>.toml`**（或 `seed.toml`），放进 `MastersOS` 文件夹。规矩同第 3 节
+   盘上**只放一个 `ArbellaOS` 文件夹**。升级 = 删掉旧文件夹、解压新 zip。
+3. **放种子**（受管理的电脑才要）：从管理网页下载这个分组的种子，存成 **`seed-<学校短名>.toml`**（或 `seed.toml`），放进 `ArbellaOS` 文件夹。规矩同第 3 节
    （可以放多份 `seed-<名字>.toml`，装机时选；浏览器存成 `seed (1).toml` 要改名；Mac 复制完先「推出」再拔；种子是钥匙，装完就删）。**这根盘的种子在
-   `MastersOS` 文件夹里，不在 MASTERSOS-SEED**——系统文件里自带的种子分区在 Ventoy 模式下不读。不放种子 = 装成不受管理的电脑。
+   `ArbellaOS` 文件夹里，不在 ARBELLASEED**——系统文件里自带的种子分区在 Ventoy 模式下不读。不放种子 = 装成不受管理的电脑。
 
 ### 9.2 第一次从 Ventoy 启动（每台机器两次蓝屏，各一次）
 
-Secure Boot 开着时，要登记两张证书：先是 **Ventoy 自己的**，装完之后是 **MastersOS 的**。两次都是蓝底的 MokManager，**都不要口令**（只有第 9.5 节说的「去掉 Ventoy 的证书」才要口令）。
+Secure Boot 开着时，要登记两张证书：先是 **Ventoy 自己的**，装完之后是 **Arbella OS 的**。两次都是蓝底的 MokManager，**都不要口令**（只有第 9.5 节说的「去掉 Ventoy 的证书」才要口令）。
 
 **第一次：登记 Ventoy 的证书**（这台机器第一次从任何 Ventoy 盘启动时都一样）：
 
@@ -353,11 +353,11 @@ Ventoy 自己的 shim 连启动都不行。
 
 ### 9.3 装系统
 
-1. 在 Ventoy 菜单里选 **`MastersOS-installer_<版本>_x86-64.efi`**（菜单里只有它一项，别的 `.raw` 不会出现）。
+1. 在 Ventoy 菜单里选 **`ArbellaOS-installer_<版本>_x86-64.efi`**（菜单里只有它一项，别的 `.raw` 不会出现）。
 2. 安装器只核对系统文件的版本与大小（不再算整个文件的 sha256：U 盘上的拷贝是信任的。拷坏了安装时发现不了——安装器把
    `/usr` 分区逐块复制、不核对——装好后表现为读 `/usr` 出 I/O 错，从新的拷贝重装即可），然后同第 5 节：确认屏（`y`）、安装、结束屏。拒装时的屏幕与处理见第 5 节的表。
 
-Ventoy 第一次启动安装器之后屏幕先黑十来秒（找 U 盘：最多等 30 秒，找到后再多看 5 秒有没有第二根带 `MastersOS` 文件夹的盘，合计约 35 秒；第二根盘若比第一根晚出现超过这 5 秒，不会被发现，安装器照第一根装），然后直接是安装器的检查与确认屏。
+Ventoy 第一次启动安装器之后屏幕先黑十来秒（找 U 盘：最多等 30 秒，找到后再多看 5 秒有没有第二根带 `ArbellaOS` 文件夹的盘，合计约 35 秒；第二根盘若比第一根晚出现超过这 5 秒，不会被发现，安装器照第一根装），然后直接是安装器的检查与确认屏。
 
 截图（PVE）：Ventoy 菜单、
 确认屏、
@@ -369,10 +369,10 @@ Ventoy 第一次启动安装器之后屏幕先黑十来秒（找 U 盘：最多�
 
 | 情况 | 屏幕上的英文（原句） |
 |---|---|
-| 没有 `MastersOS` 文件夹 | `No MastersOS folder was found on any USB stick.` / `Unzip the download into the root of the Ventoy stick so it has a MastersOS folder, then restart.` |
-| 两根盘上都有 `MastersOS` 文件夹 | `More than one MastersOS folder was found (sdb1 sdc1).` / `Keep only one: unplug the other sticks or delete the old folder, then restart.` |
-| 系统文件不在 | `MastersOS-system_<v>_x86-64.raw is missing from the MastersOS folder.` / `Unzip the whole download again, then restart.` |
-| 版本不对 | `The system file in the MastersOS folder is a different version (<x>); this installer is <v>.` / `Delete the MastersOS folder, unzip the same download again, then restart.` |
+| 没有 `ArbellaOS` 文件夹 | `No ArbellaOS folder was found on any USB stick.` / `Unzip the download into the root of the Ventoy stick so it has an ArbellaOS folder, then restart.` |
+| 两根盘上都有 `ArbellaOS` 文件夹 | `More than one ArbellaOS folder was found (sdb1 sdc1).` / `Keep only one: unplug the other sticks or delete the old folder, then restart.` |
+| 系统文件不在 | `ArbellaOS-system_<v>_x86-64.raw is missing from the ArbellaOS folder.` / `Unzip the whole download again, then restart.` |
+| 版本不对 | `The system file in the ArbellaOS folder is a different version (<x>); this installer is <v>.` / `Delete the ArbellaOS folder, unzip the same download again, then restart.` |
 | 不完整（大小不对） | `The system file is incomplete (copying did not finish).` / `Copy it again; on a Mac, eject the stick before unplugging. Then restart.` |
 
 截图：没有文件夹、两个文件夹、
@@ -384,15 +384,15 @@ Ventoy 第一次启动安装器之后屏幕先黑十来秒（找 U 盘：最多�
 两份、坏种子、
 `._seed.toml`。
 
-### 9.4 装完：登记 MastersOS 的证书（蓝屏）
+### 9.4 装完：登记 Arbella OS 的证书（蓝屏）
 
-Secure Boot 开着、这台机器还没登记过 MastersOS 的证书（新机器都是）时，结束屏会多一段，开头是
-`Next: one blue screen to approve MastersOS`。**按它说的六步做**：
+Secure Boot 开着、这台机器还没登记过 Arbella OS 的证书（新机器都是）时，结束屏会多一段，开头是
+`Next: one blue screen to approve Arbella OS`。**按它说的六步做**：
 
 1. 回车重启，**屏幕黑了再拔 U 盘**（不要先拔，理由见第 5 节的结束屏）；
 2. 蓝屏 `ERROR` / `Verification failed: (0x1A) Security Violation` → 回车（`OK`）；
 3. `Perform MOK management` 菜单（`Continue boot` / `Enroll key from disk` / `Enroll hash from disk`）→ 选 **Enroll key from disk**；
-4. `Select Key` 的卷列表 → 选 **`MASTERSOS`**（机器内置盘上的 ESP，第一项）。列表里**还会有一项 `MOS-GOLDEN`**（内置盘上
+4. `Select Key` 的卷列表 → 选 **`ARBELLAOS`**（机器内置盘上的 ESP，第一项）。列表里**还会有一项 `MOS-GOLDEN`**（内置盘上
    系统自修用的备份分区），**不要选它**；U 盘已拔掉，所以不会有别的；
 5. 文件列表（`EFI/`、`mastersos-mok.der`、`loader/`）→ 选 **`mastersos-mok.der`**；
 6. `[Enroll MOK]`（`View key 0` / `Continue`）→ **Continue**；`Enroll the key(s)?`（`No` / `Yes`）→ **Yes**；菜单第一项变成
@@ -405,13 +405,13 @@ Secure Boot 开着、这台机器还没登记过 MastersOS 的证书（新机器
 截图（PVE）：结束屏、
 Security Violation、
 菜单、
-卷列表：MASTERSOS 与 MOS-GOLDEN、
+卷列表：ARBELLAOS 与 MOS-GOLDEN、
 文件列表、
 Continue、
 Yes、
 Reboot。
 
-Secure Boot 开着且证书之前已登记过（重装、救机）：结束屏不提蓝屏。**Secure Boot 关着**：流程与口令 `mastersos` 都和第 6 节一样，没有变。
+Secure Boot 开着且证书之前已登记过（重装、救机）：结束屏不提蓝屏。**Secure Boot 关着**：流程与口令 `arbella-os` 都和第 6 节一样，没有变。
 
 ### 9.5 这条路径的安全性，要知道两件事
 
@@ -428,7 +428,7 @@ Secure Boot 开着且证书之前已登记过（重装、救机）：结束屏�
 换句话说，能在这根盘上换文件的人，也能把安装器一起换掉——**Ventoy 盘要放在 IT 的控制之下**，同第 3 节「当钥匙保管」。
 
 **Ventoy 的 CA 会留在这台电脑上。** 第一次登记之后，「Ventoy Secure Boot Root CA」留在这台电脑的 MOK 列表里。以后的开机都信它，
-**包括装好的 MastersOS**（内核会把它读进机器钥匙环）。学生数据的保护不靠这个：数据分区由 TPM 策略锁着，只认我们签名的 UKI。
+**包括装好的 Arbella OS**（内核会把它读进机器钥匙环）。学生数据的保护不靠这个：数据分区由 TPM 策略锁着，只认我们签名的 UKI。
 IT 想把它去掉也行，手动做。证书文件就是 Ventoy U 盘 **VTOYEFI** 分区根目录里的 `ENROLL_THIS_KEY_IN_MOKMANAGER.cer`（第 9.2 节第 4 步选的那个）；
 装好的机器上没有它，要自己拷过去：
 
@@ -440,13 +440,13 @@ IT 想把它去掉也行，手动做。证书文件就是 Ventoy U 盘 **VTOYEFI
 
 ## 给构建的人：U 盘镜像怎么来的
 
-- `build.sh <版本>` 成功后自动调用 `make-installer.sh <版本>`，产物 `mkosi.output/<版本>/MastersOS-installer_<版本>_x86-64.img.zst`。
+- `build.sh <版本>` 成功后自动调用 `make-installer.sh <版本>`，产物 `mkosi.output/<版本>/ArbellaOS-installer_<版本>_x86-64.img.zst`。
   `make-installer.sh` 只给 `profile=release`、ESP 不带 `loader/keys/auto`、`secure-boot-enroll off` 的构建做 U 盘，
   并对写好的 U 盘 ESP 再查一遍；lab 构建要显式 `--profile lab`。
 - 发布：版本先进 `stable`（`publish.sh <版本> stable` 或 `promote.sh`），再 `publish.sh <版本> installer`
   把 U 盘镜像放进 `<根>/installer/`（UKI 必须与 stable 里那份逐字节相同）。
-- U 盘的分区：mkosi 的 `.raw`（ESP + A 槽的三个 `/usr` 分区）加末尾 64 MiB 的 MASTERSOS-SEED（FAT，GPT 类型
-  Microsoft basic data，GPT 标签 `mastersos-usb-seed`）。ESP 上多了安装器 UKI（`EFI/Linux/MastersOS-installer_<版本>_x86-64.efi`，
+- U 盘的分区：mkosi 的 `.raw`（ESP + A 槽的三个 `/usr` 分区）加末尾 64 MiB 的 ARBELLASEED（FAT，GPT 类型
+  Microsoft basic data，GPT 标签 `mastersos-usb-seed`）。ESP 上多了安装器 UKI（`EFI/Linux/ArbellaOS-installer_<版本>_x86-64.efi`，
   主 UKI 的内核与 initrd、`installer/installer.cmdline`：`root=tmpfs`、屏蔽 repart、进 `mastersos-installer.target`），
   `loader/loader.conf` 换成 `installer/usb-loader.conf`。主 UKI 挪到 `EFI/mastersos/`（安装器从那里复制到内置盘的
   `EFI/Linux/`）：U 盘的 `EFI/Linux/` 里只有安装器，启动菜单里没有主系统与「恢复出厂」——选了它们会在 U 盘上建分区。

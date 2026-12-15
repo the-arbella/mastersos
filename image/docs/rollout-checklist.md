@@ -1,6 +1,6 @@
 # 学校上线验证清单（2026-11-06）
 
-学校第一次切到 MastersOS（或换一套登录方式）时照这份走。全部在 PVE 虚拟机上做（2026-11-06 David 定，不用真机）：
+学校第一次切到 Arbella OS（或换一套登录方式）时照这份走。全部在 PVE 虚拟机上做（2026-11-06 David 定，不用真机）：
 第 1 台虚拟机走完第 2 节，再用第 2 台虚拟机做第 3 节，两节都通过才切换（M4 切换的标准）。每一步写了**要看到什么**；看不到就停，
 留证据（截图 + 下面「留证据」的命令输出）再查，不要往下走。虚拟机测不了的项目列在第 4 节「未覆盖」。
 
@@ -18,8 +18,8 @@
 3. Actions → mastersos-promote → `version` 填版本号，运行，在 `release` 环境里批准。
 4. 推完验证：
    - `curl -fsS <更新源>/stable/SHA256SUMS` 列出这个版本的文件；`SHA256SUMS.gpg` 能下载。
-   - `curl -fsS <更新源>/installer/SHA256SUMS` 列出 `MastersOS-installer_<版本>_x86-64.img.zst` 与
-     `MastersOS-ventoy_<版本>_x86-64.zip`；下载其中一个，`sha256sum` 与列表一致（docs/install.md 第 1 节的做法）。
+   - `curl -fsS <更新源>/installer/SHA256SUMS` 列出 `ArbellaOS-installer_<版本>_x86-64.img.zst` 与
+     `ArbellaOS-ventoy_<版本>_x86-64.zip`；下载其中一个，`sha256sum` 与列表一致（docs/install.md 第 1 节的做法）。
    - 缺文件必须是 404 不是 403：`curl -s -o /dev/null -w '%{http_code}\n' <更新源>/stable/SHA256SUMS.sha256.asc` 应为 404
      （403 会让每台机器的 sysupdate 失败，见 docs/update-channels.md）。
    - 一台走 stable 的 lab 机器跑 `sudo systemctl start mastersos-update.service`，`journalctl -u mastersos-update` 里看到下载了这个

@@ -374,7 +374,7 @@ fn manifest_json(parts: &Parts) -> Result<Vec<u8>> {
     let mut scripts = Vec::new();
     let mut m = serde_json::json!({
         "manifest_version": 3,
-        "name": format!("MastersOS kiosk platform ({})", parts.id),
+        "name": format!("Arbella OS kiosk platform ({})", parts.id),
         "version": VERSION,
         "minimum_chrome_version": "120",
         "permissions": ["tabs"],
@@ -808,7 +808,7 @@ mod tests {
     /// An app with only `inject` gets no managed.js: its extension is byte for byte what it was before managed.js
     /// existed (the digest computed by the code before that change). When background.js, start.html, start.js,
     /// relay.js, inject-wrapper.js or `kiosk::platform_config` change on purpose, recompute the value and write it
-    /// here again.
+    /// here again (last: the extension name became "Arbella OS kiosk platform", 2026-12-15).
     #[test]
     fn inject_only_digest_is_unchanged() {
         let k = key();
@@ -819,7 +819,7 @@ mod tests {
         assert!(files.iter().all(|(n, _)| n != "managed.js"));
         assert_eq!(
             p.digest,
-            "764e68af537c56ac1f344132a302de49991ebdf4152d2ed0113727a21ed488b1"
+            "64c931ddd84b221de13a497dc2048914c41b7dab99d56437c243fb1b19e748ac"
         );
     }
 

@@ -4,7 +4,7 @@
 # 3 h. golden-fetch --booted starts mastersos-integrity again when the golden copy was fetched (that run requests the repair of the
 # bad active slot) and mastersos-update when the booted version is gone from the channel.
 [Unit]
-Description=MastersOS golden /usr copy download
+Description=Arbella OS golden /usr copy download
 Documentation=file:/usr/lib/mastersos/golden-fetch
 Requisite=boot-complete.target
 Wants=network-online.target

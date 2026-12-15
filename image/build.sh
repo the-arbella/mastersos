@@ -3,7 +3,7 @@
 #   build.sh <version> [--profile lab] [--broken userspace|initrd|bad-shim]
 # version 形如 20261012.1（日期 + 当天序号）。产物在 mkosi.output/<version>/，
 # 含 mkosi 的 JSON 清单（MastersOS_<v>_x86-64.manifest）、build-info.txt 与安装 U 盘镜像
-# MastersOS-installer_<v>_x86-64.img.zst（make-installer.sh；--broken 的构建不做）。
+# ArbellaOS-installer_<v>_x86-64.img.zst（make-installer.sh；--broken 的构建不做）。
 #
 # 环境变量：
 #   MASTERSOS_SNAPSHOT     Ubuntu 快照（YYYYMMDDTHHMMSSZ）；默认当天 00:00:00 UTC——同一天的构建用同一组包

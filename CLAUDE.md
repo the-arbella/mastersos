@@ -1,4 +1,4 @@
-# MastersOS
+# Arbella OS
 
 Open source education laptop OS (Ubuntu + mkosi). This repository is the only home of the system source; commits are public as soon as they land and cannot be taken back.
 

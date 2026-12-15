@@ -124,7 +124,7 @@ fn write_new_private(path: &Path, data: &[u8]) -> Result<()> {
 /// A key file that is a PEM file (an old PKCS#8 key) is refused by name, before it is parsed.
 fn parse(text: &str, from: &str) -> Result<Kit> {
     if text.trim_start().starts_with("-----BEGIN") {
-        bail!("{from} is a PEM key, not a school key file; school keys are made with mastersos key new");
+        bail!("{from} is a PEM key, not a school key file; school keys are made with arbella-os key new");
     }
     Kit::parse(text).with_context(|| format!("cannot read the school key from {from}"))
 }

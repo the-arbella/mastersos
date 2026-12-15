@@ -4,7 +4,7 @@
 # gnome-session.target: the locked-app session gnome-session@mastersos-kiosk.target reaches gnome-session.target too
 # (org.mastersos.KioskApp.service binds to it). The script also skips kiosk-* accounts. No [Install].
 [Unit]
-Description=MastersOS: wait for the web browser
+Description=Arbella OS: wait for the web browser
 PartOf=gnome-session.target
 After=gnome-session.target
 ConditionUser=!@system

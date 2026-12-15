@@ -1,6 +1,6 @@
 # image
 
-MastersOS 的系统镜像：Ubuntu 26.04（`resolute`）+ GNOME，mkosi v27.1 构建。由试验
+Arbella OS 的系统镜像：Ubuntu 26.04（`resolute`）+ GNOME，mkosi v27.1 构建。由试验
 `spikes/s2/mkosi/` 提升而来（试验树原样保留作证据）。设计见
 `docs/superpowers/specs/2026-10-10-mastersos-design.md` §6，实现计划见
 `docs/superpowers/plans/2026-10-12-mastersos-4a-image-platform.md`。
@@ -231,7 +231,7 @@ agent 的状态在加密根分区上的 `/var/lib/mastersos`（0700）；`/var/l
 
 | 号 | 分区 | 大小 | 谁建 |
 |---|---|---|---|
-| 1 | ESP（FAT 卷标 `MASTERSOS`） | 1 GiB | 安装器 |
+| 1 | ESP（FAT 卷标 `ARBELLAOS`，GPT 名 `MASTERSOS`） | 1 GiB | 安装器 |
 | 2–4 | A 槽（usr-verity-sig、usr-verity、usr） | 16 KiB、400 MiB、8 GiB | 安装器（从 U 盘逐块复制） |
 | 5–7 | B 槽（同上） | 同上 | 首次开机的 repart |
 | 8 | `mastersos-golden-sig` | 16 KiB | 安装器 `install.repart.d/25-golden-sig.conf` |
@@ -244,10 +244,10 @@ agent 的状态在加密根分区上的 `/var/lib/mastersos`（0700）；`/var/l
 黄金分区只在安装器的定义里：首次开机的 `/usr/lib/repart.d/` 不认识它们、恢复出厂不碰它们。类型 UUID 是我们自己生成的固定值
 （不是 `usr`/`esp`），gpt-auto、sysupdate 的 `MatchPartitionType=`、bootctl 都看不到。没有这四个分区的机器（试点机、安装 U 盘）
 initrd 里什么都不做（不写开机标记、不核对），用户态只检测与上报。安装器把第 8 号（golden-sig）清零：`--empty=force` 只重写分区表，
-旧安装留下的有效签名会原样留在同一扇区。新装机器的内置 ESP 与黄金 ESP 的 FAT 卷标由安装器在 repart 之后用 `fatlabel` 设（`MASTERSOS`、`MOS-GOLDEN`）：MokManager 的 “Enroll key from disk” 按 FAT 卷标列固件看得见的卷。
+旧安装留下的有效签名会原样留在同一扇区。新装机器的内置 ESP 与黄金 ESP 的 FAT 卷标由安装器在 repart 之后用 `fatlabel` 设（`ARBELLAOS`、`MOS-GOLDEN`；2026-12-15 之前装的机器是 `MASTERSOS`）：MokManager 的 “Enroll key from disk” 按 FAT 卷标列固件看得见的卷。
 黄金 ESP 的定义里留着 `Flags=0x2`（GPT 属性第 1 位，No Block IO Protocol）表示意图，但 PVE 实测 systemd-repart v259 不写第 0–2 位，属性是 0，
-MokManager 的列表里**照样有 `MOS-GOLDEN`**（排在 `MASTERSOS` 后面）。真正的防线是卷标 `MOS-GOLDEN` 加结束屏第 4 步的
-`Choose MASTERSOS (not MOS-GOLDEN)`；帮助台的步骤也要写成「选 `MASTERSOS`」，不要写成「选唯一的一项」。黄金 ESP 按类型 UUID 找、用户态与 initrd 经 Linux 读，不经固件；旧机器不变。
+MokManager 的列表里**照样有 `MOS-GOLDEN`**（排在 `ARBELLAOS` 后面）。真正的防线是卷标 `MOS-GOLDEN` 加结束屏第 4 步的
+`Choose ARBELLAOS (not MOS-GOLDEN)`；帮助台的步骤也要写成「选 `ARBELLAOS`」，不要写成「选唯一的一项」。黄金 ESP 按类型 UUID 找、用户态与 initrd 经 Linux 读，不经固件；旧机器不变。
 `tests/check-tree.sh` 第 36、37 条核对分区定义与两份 `golden-lib` 逐字节相同。
 
 ### 单元与脚本
@@ -425,11 +425,11 @@ ssh mastersos@198.51.100.21 'cd ~/mastersos-image && ./build.sh 20261012.1 --pro
 
 ## 安装 U 盘
 
-`build.sh` 成功后自动调 `make-installer.sh <版本>`，产出 `mkosi.output/<版本>/MastersOS-installer_<版本>_x86-64.img.zst`
-（`.raw` 加一个 Windows 与 Mac 都能写的 MASTERSOS-SEED 分区、ESP 上加安装器 UKI；只给正式构建做，lab 构建要
-`--profile lab`）。同时产出 Ventoy 包 `MastersOS-ventoy_<版本>_x86-64.zip`：解压得 `MastersOS/`，里面是 Ventoy 版安装器 UKI
+`build.sh` 成功后自动调 `make-installer.sh <版本>`，产出 `mkosi.output/<版本>/ArbellaOS-installer_<版本>_x86-64.img.zst`
+（`.raw` 加一个 Windows 与 Mac 都能写的 ARBELLASEED 分区、ESP 上加安装器 UKI；只给正式构建做，lab 构建要
+`--profile lab`）。同时产出 Ventoy 包 `ArbellaOS-ventoy_<版本>_x86-64.zip`：解压得 `ArbellaOS/`，里面是 Ventoy 版安装器 UKI
 （`installer/ventoy.cmdline`：签名命令行带主 UKI 的 `usrhash=` 与系统文件的大小（不带 sha256：U 盘上的拷贝是信任的，拷坏了安装时发现不了，装好后表现为读 /usr 出 I/O 错，从新的拷贝重装即可），`/usr` 从 initrd attach 的 loop 盘挂）、
-`MastersOS-system_<版本>_x86-64.raw`（就是这次的整盘 U 盘镜像，未压缩，脚本核对 zip 里的字节与刚做好的镜像逐字节相同）与 README.txt。
+`ArbellaOS-system_<版本>_x86-64.raw`（就是这次的整盘 U 盘镜像，未压缩，脚本核对 zip 里的字节与刚做好的镜像逐字节相同）与 README.txt。
 版本进了 `stable` 之后 `publish.sh <版本> installer` 把它放进 `<根>/installer/`。
 给 IT 的装机说明（写 U 盘、放种子、MOK 五步、Secure Boot 关着时的口令路线、未受管机器建用户）见 `docs/install.md`。
 
@@ -522,7 +522,7 @@ image/lab/accept-4a.sh 168 offline_first_boot online_first_boot unmanaged local_
   「坏版本开机时引导程序更新没跑」，`local_password_change` 要 `unmanaged` 建的 owner。
 - 要的版本由脚本在 VM 161 上构建（`MASTERSOS_SNAPSHOT` 固定为 `A4_SNAPSHOT`，默认 `20261013T000000Z`），只发 lab 根的 **beta**
   （坏版本也只进 beta），发完删掉构建产物；版本号见脚本开头的 `A4_V_*`。U 盘镜像做在 PVE 的 `/var/lib/vz/mastersos-lab/a4-<版本>-{seeded,plain}.img`。
-- 设置、设备、恢复密钥与种子经 VM 161 上的 protocol v1 命令行 `mastersos`（`lab/accept-cli.sh`）；环境变量 `LAB_SERVER_URL`、
+- 设置、设备、恢复密钥与种子经 VM 161 上的 protocol v1 命令行 `arbella-os`（`lab/accept-cli.sh`）；环境变量 `LAB_SERVER_URL`、
   `LAB_SCHOOL_ID`、`LAB_CONTROL_URL`、`LAB_ARBELLA_STUB` 必填，指向服务端团队的 lab harness（用之前要起好）。学校钥匙文件从 Mac 的
   `~/.config/testlab/mastersos/mastersos-lab-school.kit` and `mastersos-lab-school-2.kit` 读、经 stdin 交给构建机（0600）；恢复密钥只经 stdin（`qm guest exec --pass-stdin`、串口）。
   跨 check 的中间值（种子 sha256、试验口令）在仓库外的 `~/.cache/mastersos-accept-4a/<日期>/`。

@@ -3,7 +3,7 @@
 <!-- MastersOS wallpaper in Settings > Appearance: the day picture in light style, the night picture in dark style. -->
 <wallpapers>
   <wallpaper deleted="false">
-    <name>MastersOS</name>
+    <name>Arbella OS</name>
     <filename>/usr/share/backgrounds/mastersos/mastersos-day.jpg</filename>
     <filename-dark>/usr/share/backgrounds/mastersos/mastersos-night.jpg</filename-dark>
     <options>zoom</options>

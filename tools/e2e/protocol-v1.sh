@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Protocol v1 end to end: drives the `mastersos` command line and `mastersos-agent protocol-check`
+# Protocol v1 end to end: drives the `arbella-os` command line and `mastersos-agent protocol-check`
 # against a running server harness (a throwaway server, test issuer and stub `arbella` started by
 # the server team's harness; this script never starts a server).
 #
@@ -14,7 +14,7 @@
 #   --school-id     the harness's school, a lowercase UUID
 #   --arbella-stub  the folder holding the stub `arbella`; put first on PATH
 #   --control-url   the harness's control endpoint (exported as FLEET_E2E_CONTROL for the stub)
-#   --bin-dir       holds `mastersos` and `mastersos-agent` (Linux x86_64 builds)
+#   --bin-dir       holds `arbella-os` and `mastersos-agent` (Linux x86_64 builds)
 #   --work-dir      absent or empty; everything is written under it (HOME, XDG_*, TMPDIR, pin
 #                   folders, school keys, settings folders, seeds, logs/)
 #   --second-school-id  optional: the harness's second school, a lowercase UUID administered only
@@ -402,7 +402,7 @@ next_log() {
 	LOG=$(printf '%s/%02d-%s' "$LOGS" "$N_LOG" "$1")
 }
 
-# ms [-C DIR] [-S SCHOOL] LABEL PIN_DIR [VAR=VALUE...] -- ARGS...: one `mastersos` call with the
+# ms [-C DIR] [-S SCHOOL] LABEL PIN_DIR [VAR=VALUE...] -- ARGS...: one `arbella-os` call with the
 # fixed global options, run in DIR (default: the work dir, which is not a settings folder), for
 # SCHOOL (default: --school-id), stdin from /dev/null. Sets RC and LOG (LOG.out, LOG.err, LOG.flat).
 ms() {
@@ -421,7 +421,7 @@ ms() {
 	shift
 	next_log "$label"
 	log "mastersos $* (pins ${pins##*/}, in ${cwd#"$W"/}${envs[*]:+, ${envs[*]}})"
-	(cd "$cwd" && exec env ${envs[@]+"${envs[@]}"} "$BIN/mastersos" --json --yes \
+	(cd "$cwd" && exec env ${envs[@]+"${envs[@]}"} "$BIN/arbella-os" --json --yes \
 		--server "$SERVER" --school "$school" --pin-dir "$pins" "$@") \
 		>"$LOG.out" 2>"$LOG.err" </dev/null && RC=0 || RC=$?
 	json_flat <"$LOG.out" >"$LOG.flat" 2>/dev/null || true
@@ -546,7 +546,7 @@ s_preflight() {
 		DETAIL="missing commands: ${missing[*]}"
 		return 1
 	fi
-	for c in mastersos mastersos-agent; do
+	for c in arbella-os mastersos-agent; do
 		if [[ ! -f $BIN/$c || ! -x $BIN/$c ]]; then
 			DETAIL="$BIN/$c is not an executable file"
 			return 1
@@ -561,8 +561,8 @@ s_preflight() {
 		return 1
 	fi
 	local v1 v2
-	v1=$("$BIN/mastersos" --version 2>&1) || {
-		DETAIL="$BIN/mastersos --version failed (wrong architecture?): ${v1:0:200}"
+	v1=$("$BIN/arbella-os" --version 2>&1) || {
+		DETAIL="$BIN/arbella-os --version failed (wrong architecture?): ${v1:0:200}"
 		return 1
 	}
 	v2=$("$BIN/mastersos-agent" --version 2>&1) || {
@@ -1339,18 +1339,18 @@ s_cross_school_cli_refused() {
 	done
 	ms -S "$SECOND" cross-cli-first "$W/pins-s2" -- key list
 	expect_refusal forbidden || {
-		DETAIL="mastersos key list as the first admin on the second school: $DETAIL"
+		DETAIL="arbella-os key list as the first admin on the second school: $DETAIL"
 		return 1
 	}
 	ms cross-cli-second "$W/pins-a" FLEET_E2E_ADMIN=second -- key list
 	expect_refusal forbidden || {
-		DETAIL="mastersos key list as the second admin on the first school: $DETAIL"
+		DETAIL="arbella-os key list as the second admin on the first school: $DETAIL"
 		return 1
 	}
 	DETAIL="$(
 		IFS=';'
 		printf "%s" "${checked[*]}"
-	); mastersos key list refused with forbidden both ways"
+	); arbella-os key list refused with forbidden both ways"
 }
 
 # The second school with its own key and version 1; its seed reaches only its versions, and the

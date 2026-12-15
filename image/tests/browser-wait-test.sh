@@ -83,7 +83,7 @@ status_json "$c" "$msg_net" '"Wi-Fi \"Campus-IoT\" is not in range"'
 check "full: exit 0" 0 "$(run "$c")"
 check "full: one notification" 1 "$(count "$c/log/notify")"
 check "full: no window" 0 "$(count "$c/log/zenity")"
-check "full: app name" yes "$(has 'ARG --app-name=MastersOS' "$c/log/notify")"
+check "full: app name" yes "$(has 'ARG --app-name=Arbella OS' "$c/log/notify")"
 check "full: English first line" yes "$(has 'ARG The web browser is not installed yet.' "$c/log/notify")"
 check "full: body is the status sentence" yes "$(has "ARG $msg_net" "$c/log/notify")"
 
@@ -154,7 +154,7 @@ status_json "$c" "$msg_net" '"Wi-Fi \"Campus-IoT\" is not in range"'
 check "learning: exit 0" 0 "$(run "$c")"
 wait
 check "learning: one window" 1 "$(count "$c/log/zenity")"
-for a in --progress --pulsate --no-cancel --auto-close --title=MastersOS; do
+for a in --progress --pulsate --no-cancel --auto-close '--title=Arbella OS'; do
 	check "learning: zenity $a" yes "$(has "ARG $a" "$c/log/zenity")"
 done
 check "learning: no other zenity options" 5 "$(grep -c '^ARG' "$c/log/zenity")"

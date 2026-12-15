@@ -91,12 +91,12 @@ pub fn failure_text(e: &anyhow::Error) -> String {
     if let Some(w) = e.downcast_ref::<DiskWritten>() {
         let disk = if w.copied {
             format!(
-                "MastersOS was copied to {}, but the setup did not finish.\nRun the installer again to be safe.",
+                "Arbella OS was copied to {}, but the setup did not finish.\nRun the installer again to be safe.",
                 w.disk
             )
         } else {
             format!(
-                "The disk {} was erased and MastersOS is not installed on it.\nRun the installer again.",
+                "The disk {} was erased and Arbella OS is not installed on it.\nRun the installer again.",
                 w.disk
             )
         };
@@ -170,7 +170,7 @@ pub fn reboot(r: &dyn Runner, tty: &mut dyn Tty, restart: Restart) {
 pub fn panic_text(info: &str) -> String {
     format!(
         "\nInstallation failed\nReason: internal error: {info}\n\n\
-         If the installer had started writing the disk, MastersOS is not installed on it.\nRun the installer again.\n"
+         If the installer had started writing the disk, Arbella OS is not installed on it.\nRun the installer again.\n"
     )
 }
 
@@ -248,7 +248,7 @@ pub fn run_install_with(r: &dyn Runner, tty: &mut dyn Tty, env: &InstallEnv) -> 
                 .map(|s| s.trim().to_string())
                 .unwrap_or_default();
             if part.is_empty() {
-                bail!("MastersOS folder on the Ventoy stick not found\nUnzip the download to the root of the Ventoy stick");
+                bail!("ArbellaOS folder on the Ventoy stick not found\nUnzip the download to the root of the Ventoy stick");
             }
             mark_ventoy_disk(&mut disks, &part)?;
             SeedSource {

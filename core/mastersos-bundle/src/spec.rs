@@ -769,7 +769,7 @@ mod tests {
             "the real Wi-Fi keys and the IT account's password hash are in `secrets.toml`",
             "You never read, print, quote, summarise or copy `secrets.toml` or any secret value",
             "You never paste `manifest.toml` wholesale",
-            "You never run `mastersos publish` or `mastersos seed make`",
+            "You never run `arbella-os publish` or `arbella-os seed make`",
             "Never read, print or paste `credentials.json`",
             "Never read `secrets.toml`",
         ] {

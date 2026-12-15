@@ -22,7 +22,7 @@
 #     mok-enroll-mastersos-label  After a Ventoy install with Secure Boot on (the installer ran mokutil --timeout -1), stick
 #                               removed, first boot from the internal disk: shim's Security Violation → OK → straight into the
 #                               MokManager menu (MokTimeout -1: no "Press any key" countdown) → Enroll key from disk → the
-#                               first volume, MASTERSOS (the internal ESP; MOS-GOLDEN is listed second when the firmware shows
+#                               first volume, ARBELLAOS (the internal ESP, MASTERSOS before 2026-12-15; MOS-GOLDEN is listed second when the firmware shows
 #                               it) → 2nd entry mastersos-mok.der (the ESP root lists EFI/, mastersos-mok.der, loader/) →
 #                               [Enroll MOK] Continue → "Enroll the key(s)?" Yes → Reboot (MokManager does not restart by
 #                               itself). No password. Starts with wait:blue (lab/results/2026-10-28-ventoy/shots/t8-r1-mbr-*)
@@ -85,7 +85,7 @@ for k in "$@"; do
 		expanded+=(ret wait:1 down down down ret wait:1 down ret wait:1 down ret wait:1.5 ret)
 		;;
 	mok-enroll-mastersos-label)
-		# Security Violation OK → menu (no countdown) → Enroll key from disk → MASTERSOS → mastersos-mok.der →
+		# Security Violation OK → menu (no countdown) → Enroll key from disk → ARBELLAOS → mastersos-mok.der →
 		# Continue → Yes → Reboot
 		expanded+=(wait:blue ret wait:1.5 down ret wait:1 ret wait:1 down ret wait:1 down ret wait:1 down ret wait:1.5 ret)
 		;;

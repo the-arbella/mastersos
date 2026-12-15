@@ -5,7 +5,7 @@
 # 由 /usr/lib 里的 sysinit.target.wants 链接启用，不靠 preset——preset 只在首次开机套用一次，
 # 镜像更新后新加的单元靠它是起不来的。
 [Unit]
-Description=Replace stale /etc symlinks for MastersOS writable directories
+Description=Replace stale /etc symlinks for Arbella OS writable directories
 Documentation=file:/usr/lib/mastersos/etc-dirs
 DefaultDependencies=no
 After=local-fs.target

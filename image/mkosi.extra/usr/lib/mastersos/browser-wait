@@ -61,7 +61,7 @@ status_text() {
 notify() {
 	local body
 	body=$(field message)
-	notify-send --app-name=MastersOS --icon=dialog-information --expire-time=10000 "$title" ${body:+"$body"} >/dev/null 2>&1 || :
+	notify-send '--app-name=Arbella OS' --icon=dialog-information --expire-time=10000 "$title" ${body:+"$body"} >/dev/null 2>&1 || :
 }
 
 # Locked unless the file is missing or reads `full` (whitespace trimmed, any case): the one rule every reader of session-mode uses
@@ -85,7 +85,7 @@ if [ "$mode" = full ] || [ -z "$mode" ]; then
 fi
 
 # zenity reads its stdin: "# text" sets the text (zenity unescapes \n there, so a literal backslash is doubled), "100" ends it
-coproc ZEN { zenity --progress --pulsate --no-cancel --auto-close --title=MastersOS >/dev/null 2>&1; }
+coproc ZEN { zenity --progress --pulsate --no-cancel --auto-close '--title=Arbella OS' >/dev/null 2>&1; }
 exec 4>&"${ZEN[1]}"
 zen=$ZEN_PID
 trap '' PIPE

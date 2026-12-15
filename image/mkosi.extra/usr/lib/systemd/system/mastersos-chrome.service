@@ -5,7 +5,7 @@
 # IT 的更新时段与暂停（4b Task 23）：主 agent 写进 /var/lib/mastersos-system/system-state.json，这里只读（ProtectSystem=strict 下照样读得到）；
 # 已装了 Chrome 时不在时段内、或在暂停中就不联网、不换版本。
 [Unit]
-Description=MastersOS: update Google Chrome (sysext) from Google's signed apt repository
+Description=Arbella OS: update Google Chrome (sysext) from Google's signed apt repository
 Documentation=file:/usr/bin/mastersos-agent
 # 只排在 NetworkManager 自己的等待之后，不拉 network-online.target：没网时这一轮很快失败，连上网时钩子再启动一次。
 # （Task 9 时 systemd-networkd-wait-online.service 还是启用的、每次开机等满 2 分钟超时，network-online.target 跟着晚 2 分钟；

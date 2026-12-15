@@ -4,7 +4,7 @@
 # NetworkManager dispatcher on full connectivity (91-mastersos-upload, `mastersos-agent upload kick`) and by
 # mastersos-upload.timer every 30 minutes and after boot. The queue is on disk: a reboot mid-way loses nothing.
 [Unit]
-Description=MastersOS: send queued diagnostics and help requests
+Description=Arbella OS: send queued diagnostics and help requests
 Documentation=file:/usr/bin/mastersos-agent
 After=NetworkManager.service mastersos-agent-local.service
 # Not in the installer (check-tree 60): timers.target is pulled there too.

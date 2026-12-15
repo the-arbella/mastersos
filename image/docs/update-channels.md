@@ -1,6 +1,6 @@
 # 更新通道、发布与回滚
 
-MastersOS 的系统更新是 systemd-sysupdate 从一个**纯静态目录**下载整套 `/usr` 与 UKI，装进另一个槽，
+Arbella OS 的系统更新是 systemd-sysupdate 从一个**纯静态目录**下载整套 `/usr` 与 UKI，装进另一个槽，
 下次开机生效；新版本开机三次都过不了健康检查就自动退回上一版。本文是这套机制的操作手册与实测记录
 （计划 4a Task 2，PVE 试验网，2026-10-12）。
 
@@ -276,7 +276,7 @@ systemd-boot 都按 systemd 的版本比较排序（`20261012.10` > `20261012.9`
   「A system update is ready. Restart the computer to finish installing it.」，按 `LANG`/`/etc/locale.conf` 换中文、泰文。
   这一步出什么错都不改 `update-run` 的退出码；这一轮失败就不碰这个文件。
 - **登录时再提醒**：用户单元 `mastersos-update-reminder.service`（`ConditionPathExists=/run/mastersos-update-pending`，
-  由 `gnome-session@gnome.target.d` 的 drop-in 拉起（桌面会话 `mastersos` 跑 `--session=gnome`），同 `mastersos-signin-import`；
+  由 `gnome-session@gnome.target.d` 的 drop-in 拉起（桌面会话 `arbella-os` 跑 `--session=gnome`），同 `mastersos-signin-import`；
   锁定应用会话与登录界面不会拉起它）以用户身份跑 `update-run --remind`：读文件、版本合法且比正在跑的新，就发同一条通知。
   不要 root，30 秒超时，不重试。
 - **回报**：agent 每次回报都读这个文件，放进 `StatusReport.os_pending_version`（只收 `YYYYMMDD.N`、最多 64 字节、且比
@@ -357,7 +357,7 @@ stable 只留最近 3 个版本，重写并重签 `stable/SHA256SUMS`。stable �
   绝不能让全体机器回滚镜像。
 - 检查都过：`boot-complete.target` 到达，`systemd-bless-boot` 把 UKI 文件名里的计数去掉（标「好」）。
 - 检查失败，且本次启动的 UKI 带计数（EFI 变量 `LoaderBootCountPath` 不空）、ESP 的 `EFI/Linux/` 上还有
-  另一个计数没用完的 MastersOS UKI：脚本自己 `systemctl --no-block reboot`、exit 1。systemd-boot 每次启动前先减计数，三次后
+  另一个计数没用完的 Arbella OS UKI：脚本自己 `systemctl --no-block reboot`、exit 1。systemd-boot 每次启动前先减计数，三次后
   `+0-3` 的版本排到最后，启动旧版本。
 - 检查失败，但没有计数（安装后的第一个版本）或 ESP 上没有别的可启动版本：只往 journal 记一行
   `health failed, no counter` / `health failed, no fallback`，exit 0——留在这个版本，**绝不进重启循环**。
@@ -390,8 +390,8 @@ stable 只留最近 3 个版本，重写并重签 `stable/SHA256SUMS`。stable �
 | v1 → v2 走 stable | `20261012.1` 上 `systemctl start mastersos-update` → 从 `stable/` 下载、`Signature verification succeeded`，装成 `MastersOS_20261012.2_x86-64+3-0.efi`；`qm reboot` 后 `IMAGE_VERSION="20261012.2"`、`Marked boot as 'good'. (Boot attempt counter is at 1.)`、ESP 上是 `MastersOS_20261012.2_x86-64.efi` |
 | 用户态坏版本 `20261012.3` | 串口三次 `Failed to start mastersos-health.service` + `Rebooting: unit mastersos-health.service failed`，journal 三次 `health failed: … 重启后由启动计数退回（fallback MastersOS_20261012.2_x86-64.efi）`，第四次开机回到 `20261012.2`，ESP 上 `MastersOS_20261012.3_x86-64+0-3.efi`（`tries: 0 left; 3 done`） |
 | initrd 坏版本 `20261012.4`，**没有**上面的 drop-in | 停在 `You are in emergency mode … Press Enter for system maintenance`，5 分钟没有重启 |
-| initrd 坏版本 `20261012.4`，有 drop-in | 每次 `mastersos-broken-initrd.service` 失败 → `MastersOS: 启动失败（initrd），10 秒后重启…` → `reboot: Restarting system`（启动后约 15 秒），三次后回到 `20261012.2`，ESP 上 `MastersOS_20261012.4_x86-64+0-3.efi` |
-| 唯一的版本是坏的（Step 4b） | ESP 上只留 `MastersOS_20261012.3_x86-64+1.efi`（用户态坏版本），重启一次：`health failed, no fallback（MastersOS 20261012.3 是唯一可用的版本，留在这个版本、不重启）`，`Marked boot as 'good'`，之后不再重启（3 分钟后 GDM active、`is-system-running` 为 `degraded`——是 Task 1 记下的 `systemd-pcrlock-make-policy`，不是 `starting`） |
+| initrd 坏版本 `20261012.4`，有 drop-in | 每次 `mastersos-broken-initrd.service` 失败 → `Arbella OS: 启动失败（initrd），10 秒后重启…` → `reboot: Restarting system`（启动后约 15 秒），三次后回到 `20261012.2`，ESP 上 `MastersOS_20261012.4_x86-64+0-3.efi` |
+| 唯一的版本是坏的（Step 4b） | ESP 上只留 `MastersOS_20261012.3_x86-64+1.efi`（用户态坏版本），重启一次：`health failed, no fallback（Arbella OS 20261012.3 是唯一可用的版本，留在这个版本、不重启）`，`Marked boot as 'good'`，之后不再重启（3 分钟后 GDM active、`is-system-running` 为 `degraded`——是 Task 1 记下的 `systemd-pcrlock-make-policy`，不是 `starting`） |
 
 原始输出在 `lab/results/4a-t2-*.txt`。上表是第一轮（单元带 `FailureAction=reboot`）的结果；改成由脚本发重启
 之后，用户态坏版本与 Step 4b 又在 VM 166 上各跑了一次，见 `lab/results/4a-t2-fix1.txt`。

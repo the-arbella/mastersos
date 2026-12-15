@@ -4,7 +4,7 @@
 # condition, and the next run must not depend on when it last ran.
 # Enabled by the timers.target.wants link in /usr/lib (not by preset: machines updated to this image get it too).
 [Unit]
-Description=MastersOS upload queue timer
+Description=Arbella OS upload queue timer
 
 [Timer]
 OnBootSec=3min

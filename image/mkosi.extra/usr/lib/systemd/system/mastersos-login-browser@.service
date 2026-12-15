@@ -6,7 +6,7 @@
 # greeter's user is dynamic: gdm-greeter, gdm-greeter-2 and on (GDM hands out the next one while the last is still going away,
 # so a greeter that was restarted is not the same user); the instance is that user.
 [Unit]
-Description=MastersOS sign-in card browser
+Description=Arbella OS sign-in card browser
 ConditionPathExists=/var/lib/mastersos-public/login-browser/policies/mastersos-login.json
 
 [Service]

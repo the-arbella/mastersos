@@ -1,13 +1,13 @@
 #!/bin/bash
 # ExecStartPre of mastersos-installer.service: mount the two partitions of the installer stick the machine booted from, read-only
 #   the ESP (the partition we booted from, EFI variable LoaderDevicePartUUID)    -> /run/mastersos-usb-esp
-#   MASTERSOS-SEED, GPT label mastersos-usb-seed, on the same disk              -> /run/mastersos-usb-seed
+#   ARBELLASEED, GPT label mastersos-usb-seed, on the same disk              -> /run/mastersos-usb-seed
 # Only the boot disk counts: partitions with the same names on other sticks or internal disks are never looked at (same approach
-# as mastersos-seed-generator, no udev by-label links). No MASTERSOS-SEED on the boot disk is a failure: the installer refuses
+# as mastersos-seed-generator, no udev by-label links). No ARBELLASEED on the boot disk is a failure: the installer refuses
 # instead of treating it as "no seed" (Ruling 11).
 #
 # Ventoy mode (kernel command line has mastersos.ventoy=<version>): the initrd (ventoy-attach) already mounted the Ventoy
-# stick on /run/mastersos-ventoy (the installer reads the seeds from its MastersOS folder) and attached the system file as a
+# stick on /run/mastersos-ventoy (the installer reads the seeds from its ArbellaOS folder) and attached the system file as a
 # read-only loop disk. Only the ESP is needed here: partition 1 of that loop disk -> /run/mastersos-usb-esp. No seed partition.
 #
 # A failure prints the reason, "The disk has not been touched." (nothing here writes to any disk) and "Press Enter to restart.",
@@ -128,8 +128,8 @@ uuid=$(tail -c +5 "$efivar" | tr -d '\0' | tr 'A-F' 'a-f')
 esp=$(find_part PART_ENTRY_UUID "$uuid") || die "the ESP we booted from (PARTUUID $uuid) was not found"
 disk=$(disk_of "$esp") || die "$esp is not a partition"
 seed=$(find_part PART_ENTRY_NAME "$label" "$disk") ||
-	die "the boot stick /dev/$disk has no MASTERSOS-SEED partition (GPT label $label): it was not made by make-installer.sh"
-echo "mastersos-installer-mount: boot stick /dev/${disk}: ESP ${esp}, MASTERSOS-SEED $seed"
+	die "the boot stick /dev/$disk has no ARBELLASEED partition (GPT label $label): it was not made by make-installer.sh"
+echo "mastersos-installer-mount: boot stick /dev/${disk}: ESP ${esp}, ARBELLASEED $seed"
 
 for pair in "$esp:$esp_dir" "$seed:$seed_dir"; do
 	mount_ro "${pair%%:*}" "${pair#*:}"

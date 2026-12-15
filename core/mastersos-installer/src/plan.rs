@@ -107,7 +107,7 @@ pub const GOLDEN_SIG_PARTNO: u32 = 8;
 pub const GOLDEN_ESP_PARTNO: u32 = 11;
 
 /// FAT label of the internal ESP: the one volume MokManager's "Enroll key from disk" should offer.
-pub const ESP_FAT_LABEL: &str = "MASTERSOS";
+pub const ESP_FAT_LABEL: &str = "ARBELLAOS";
 
 /// FAT label of the golden ESP, which firmware cannot see (GPT attribute bit 1). Its GPT name stays `mastersos-golden-esp`.
 pub const GOLDEN_ESP_FAT_LABEL: &str = "MOS-GOLDEN";
@@ -190,7 +190,7 @@ pub fn plan(target: &Disk, seed: &SeedFound, facts: &Facts) -> Result<Vec<Cmd>> 
             "--part",
             "1",
             "--label",
-            "MastersOS",
+            "Arbella OS",
             "--loader",
             "\\EFI\\BOOT\\BOOTX64.EFI",
         ],
@@ -280,7 +280,7 @@ fn gib(bytes: u64) -> u64 {
 pub fn confirm_text(target: &Disk, seed: &SeedFound) -> String {
     let model = target.model.as_deref().unwrap_or("(unknown model)");
     let mut t = format!(
-        "This ERASES the whole disk and installs MastersOS\n  {} ({model}, {} GiB)\n",
+        "This ERASES the whole disk and installs Arbella OS\n  {} ({model}, {} GiB)\n",
         target.path,
         gib(target.size)
     );
@@ -310,7 +310,7 @@ pub fn confirm_text(target: &Disk, seed: &SeedFound) -> String {
 }
 
 /// The end of the finish screen (all but `EnrollFromDisk`, whose steps say the same).
-pub const AFTER_RESTART: &str = "Press Enter to restart. Remove the USB stick when the screen goes dark, before MastersOS starts.\n\
+pub const AFTER_RESTART: &str = "Press Enter to restart. Remove the USB stick when the screen goes dark, before Arbella OS starts.\n\
      If the Ventoy menu or the installer appears again, remove the USB stick and restart.\n";
 
 /// The finish screen. `Import` gives the MOK password; `EnrollFromDisk` walks IT through enrolling the certificate from disk on the blue screen.
@@ -325,11 +325,11 @@ pub fn finish_text(step: MokStep) -> String {
             "MOK password: {MOK_PASSWORD}\nAfter enabling Secure Boot, enroll the key when prompted.\n"
         )),
         MokStep::EnrollFromDisk => t.push_str(
-            "\nNext: one blue screen to approve MastersOS (only the first time on this computer)\n\n\
+            "\nNext: one blue screen to approve Arbella OS (only the first time on this computer)\n\n\
              \x20 1. Press Enter to restart, then remove the USB stick when the screen goes dark\n\
              \x20 2. \"Security Violation\" -> press Enter\n\
              \x20 3. Choose \"Enroll key from disk\"\n\
-             \x20 4. Choose MASTERSOS (not MOS-GOLDEN)\n\
+             \x20 4. Choose ARBELLAOS (not MOS-GOLDEN)\n\
              \x20 5. Choose mastersos-mok.der\n\
              \x20 6. \"Continue\" -> \"Yes\" -> \"Reboot\"\n\n\
              If anything goes wrong, just restart: the same blue screen comes back.\n\
@@ -402,7 +402,7 @@ pub fn tpm_refusal_text(v: &TpmVerdict) -> Option<String> {
         TpmVerdict::Undecided(r) => (r.as_str(), CONTACT),
     };
     Some(format!(
-        "No usable TPM 2.0, cannot install MastersOS\n\
+        "No usable TPM 2.0, cannot install Arbella OS\n\
          Reason: {reason}\n\
          {advice}"
     ))

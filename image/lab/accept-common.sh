@@ -205,7 +205,7 @@ build() { # build <v> [userspace|initrd]
 	b161 "grep -E '^(version|profile|broken|git_commit|Snapshot|shim_sha256)=' mastersos-image/mkosi.output/$1/build-info.txt" | tr '\n' ' '
 	echo
 	# 只发通道的版本用不着整盘镜像与 U 盘镜像（publish 只要 /usr 三个分区、UKI 与 build-info）：先删掉，薄池余量小
-	[ "$1" = "$V_BASE" ] || b161 "cd mastersos-image/mkosi.output/$1 && rm -f MastersOS_$1_x86-64.raw MastersOS_$1_x86-64.esp.raw MastersOS-installer_$1_x86-64.* && sudo fstrim / >/dev/null"
+	[ "$1" = "$V_BASE" ] || b161 "cd mastersos-image/mkosi.output/$1 && rm -f MastersOS_$1_x86-64.raw MastersOS_$1_x86-64.esp.raw ArbellaOS-installer_$1_x86-64.* && sudo fstrim / >/dev/null"
 }
 in_channel() { b161 "test -f $root161/$2/MastersOS_$1_x86-64.efi"; }
 publish() { # publish <v> beta；发完删掉构建产物（装机版本除外）
@@ -233,7 +233,7 @@ make_stick() { # make_stick <seeded|plain>
 		return 0
 	fi
 	built "$V_BASE" || build "$V_BASE" >&2
-	pve "mkdir -p $lab && cd $lab && scp -q $bhost:mastersos-image/mkosi.output/$V_BASE/MastersOS-installer_${V_BASE}_x86-64.img.zst a4-tmp.img.zst && zstd -qdf --rm a4-tmp.img.zst -o $img.part && mv $img.part $img"
+	pve "mkdir -p $lab && cd $lab && scp -q $bhost:mastersos-image/mkosi.output/$V_BASE/ArbellaOS-installer_${V_BASE}_x86-64.img.zst a4-tmp.img.zst && zstd -qdf --rm a4-tmp.img.zst -o $img.part && mv $img.part $img"
 	if [ "$kind" = seeded ]; then
 		ensure_bundle >&2
 		cli seed make --out seed.tmp >/dev/null

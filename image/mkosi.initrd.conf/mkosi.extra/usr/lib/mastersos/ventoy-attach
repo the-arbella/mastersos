@@ -1,9 +1,9 @@
 #!/bin/bash
 # ExecStart of mastersos-ventoy-attach.service (initrd only, installer started from a Ventoy stick: the kernel command line has
 # mastersos.ventoy=<version> and mastersos.ventoy_size=<bytes>, written by make-installer.sh).
-#   1. finds the one exFAT/FAT partition (on any disk) whose root has a MastersOS folder (probe mounts are read-only and are
+#   1. finds the one exFAT/FAT partition (on any disk) whose root has an ArbellaOS folder (probe mounts are read-only and are
 #      dropped again; the Ventoy volume label is not used because IT may rename it);
-#   2. in that folder wants exactly one MastersOS-system_<version>_x86-64.raw (Mac "._" files do not match the pattern), of the
+#   2. in that folder wants exactly one ArbellaOS-system_<version>_x86-64.raw (Mac "._" files do not match the pattern), of the
 #      installer's version, with the size from the command line. The file is not hashed (that read all 3.4 GB on every
 #      install): the copy on the stick is trusted. A damaged copy is not detected at install time (the installer
 #      copies the /usr partitions block for block without checking them); it shows up later as I/O errors on the installed
@@ -30,12 +30,12 @@ SYSRQ=${VENTOY_SYSRQ:-/proc/sysrq-trigger}
 PROBE=$RUN/mastersos-ventoy.probe
 FINAL=$RUN/mastersos-ventoy
 PART_FILE=$RUN/mastersos-ventoy.part
-FOLDER=MastersOS
+FOLDER=ArbellaOS
 LOOP_REF=mastersos-ventoy
 MNT_OPTS=ro,nosuid,nodev,noexec
 FINAL_MOUNTED=0
 SCAN_TRIES=${VENTOY_SCAN_TRIES:-30}
-# after the first hit, rescan this many more seconds: a second stick with a MastersOS folder whose SCSI scan finishes later
+# after the first hit, rescan this many more seconds: a second stick with an ArbellaOS folder whose SCSI scan finishes later
 # than the first one's was missed (PVE, Task 8: two sticks, refused on one boot, installed from the first on another).
 # Limit: this is a window, not a guarantee. A second stick that appears more than SCAN_SETTLE seconds after the first hit is not
 # seen, and the installer goes ahead with the first stick.
@@ -84,7 +84,7 @@ cmdline_value() {
 	echo "$v"
 }
 
-# scan_partitions: sets found (names of exfat/vfat partitions with a root MastersOS folder) and other_fs (an ntfs/udf one was seen);
+# scan_partitions: sets found (names of exfat/vfat partitions with a root ArbellaOS folder) and other_fs (an ntfs/udf one was seen);
 # both are the caller's locals. Probe mounts are read-only; one that cannot be unmounted is left alone (no recursive rm onto
 # a live filesystem), an empty mount point is removed with rmdir.
 scan_partitions() {
@@ -121,7 +121,7 @@ main() {
 			"Restart and use the installer file from the original download."
 	fi
 
-	# 1. the partition(s) with a MastersOS folder. A stick whose SCSI scan finishes late may be missed by the first scan, so with
+	# 1. the partition(s) with an ArbellaOS folder. A stick whose SCSI scan finishes late may be missed by the first scan, so with
 	# zero hits scan again (settle, scan, sleep 1) for up to SCAN_TRIES seconds; "more than one" is final at once. After the
 	# first single hit keep rescanning for SCAN_SETTLE more seconds, so a second stick that shows up a little later is still
 	# refused instead of silently ignored.
@@ -145,11 +145,11 @@ main() {
 	if [ ${#found[@]} -eq 0 ]; then
 		local extra=
 		[ "$other_fs" = 0 ] || extra="The Ventoy stick must be exFAT (Ventoy's default)."
-		refuse "No MastersOS folder was found on any USB stick." \
-			"Unzip the download into the root of the Ventoy stick so it has a MastersOS folder, then restart." "$extra"
+		refuse "No ArbellaOS folder was found on any USB stick." \
+			"Unzip the download into the root of the Ventoy stick so it has an ArbellaOS folder, then restart." "$extra"
 	fi
 	if [ ${#found[@]} -gt 1 ]; then
-		refuse "More than one MastersOS folder was found (${found[*]})." \
+		refuse "More than one ArbellaOS folder was found (${found[*]})." \
 			"Keep only one: unplug the other sticks or delete the old folder, then restart."
 	fi
 
@@ -158,27 +158,27 @@ main() {
 	fstype=$(blkid -p -o value -s TYPE "/dev/$part" 2>/dev/null) || fstype=
 	mkdir -p "$FINAL"
 	if [ -z "$fstype" ] || ! mount -t "$fstype" -o "$MNT_OPTS" "/dev/$part" "$FINAL"; then
-		refuse "The MastersOS folder on /dev/$part could not be opened." \
+		refuse "The ArbellaOS folder on /dev/$part could not be opened." \
 			"Unplug the stick, plug it in again and restart."
 	fi
 	FINAL_MOUNTED=1
 
-	local files=("$FINAL/$FOLDER"/MastersOS-system_*_x86-64.raw) f ver
+	local files=("$FINAL/$FOLDER"/ArbellaOS-system_*_x86-64.raw) f ver
 	if [ ! -e "${files[0]}" ]; then
-		refuse "MastersOS-system_${want_ver}_x86-64.raw is missing from the MastersOS folder." \
+		refuse "ArbellaOS-system_${want_ver}_x86-64.raw is missing from the ArbellaOS folder." \
 			"Unzip the whole download again, then restart."
 	fi
 	if [ ${#files[@]} -gt 1 ]; then
-		refuse "More than one system file is in the MastersOS folder." \
+		refuse "More than one system file is in the ArbellaOS folder." \
 			"Keep only the one that matches this installer (version $want_ver), then restart."
 	fi
 	f=${files[0]}
 	ver=${f##*/}
-	ver=${ver#MastersOS-system_}
+	ver=${ver#ArbellaOS-system_}
 	ver=${ver%_x86-64.raw}
 	if [ "$ver" != "$want_ver" ]; then
-		refuse "The system file in the MastersOS folder is a different version ($ver); this installer is $want_ver." \
-			"Delete the MastersOS folder, unzip the same download again, then restart."
+		refuse "The system file in the ArbellaOS folder is a different version ($ver); this installer is $want_ver." \
+			"Delete the ArbellaOS folder, unzip the same download again, then restart."
 	fi
 	if [ "$(stat -c %s "$f")" != "$want_size" ]; then
 		refuse "The system file is incomplete (copying did not finish)." \
@@ -195,7 +195,7 @@ main() {
 			"Restart and try again; if it happens again, copy the download to the stick again."
 	fi
 	echo "/dev/$part" >"$PART_FILE"
-	echo "MastersOS: the system file on /dev/$part is attached as $loop"
+	echo "Arbella OS: the system file on /dev/$part is attached as $loop"
 }
 
 main

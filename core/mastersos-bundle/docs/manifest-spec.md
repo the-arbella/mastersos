@@ -1,6 +1,6 @@
-# MastersOS settings reference
+# Arbella OS settings reference
 
-This is the complete reference for the MastersOS settings file. It is written for school IT staff
+This is the complete reference for the Arbella OS settings file. It is written for school IT staff
 and for AI assistants helping them: every key, every issue the check can report, and recipes for
 common tasks. Tests check it against the code, so the keys, values and examples here are the ones
 the system accepts.
@@ -32,48 +32,48 @@ The settings file can also carry files (`files/…`, such as wallpapers or icons
 
 ### Edit, check, Publish
 
-1. The settings are a **local directory** that IT keeps: `mastersos pull <dir>` downloads the latest
-   published Version into it (`mastersos init <dir> --key-file <file> --key-file <file>` starts one for a new school from at least two
+1. The settings are a **local directory** that IT keeps: `arbella-os pull <dir>` downloads the latest
+   published Version into it (`arbella-os init <dir> --key-file <file> --key-file <file>` starts one for a new school from at least two
    school key files and writes their trusted keys). You (or an AI assistant) edit `manifest.toml` there, and
    add files under `files/`. The server holds no draft.
-2. `mastersos check` **checks** the directory on your computer and lists its **Issues**. An Issue has a level:
+2. `arbella-os check` **checks** the directory on your computer and lists its **Issues**. An Issue has a level:
    - **error**: blocks Publish;
    - **warning**: shown, does not block (`secret_rerouted` blocks until IT approves it);
    - **info**: reports the current state (for example a Chrome update pause), not a problem.
-3. When there are no errors, `mastersos publish` builds the next **Version** from the directory (it puts the
+3. When there are no errors, `arbella-os publish` builds the next **Version** from the directory (it puts the
    secrets in) and uploads it; IT approves it with a **school key** on the computer
-   (`mastersos publish --key-file <file>`). Devices accept only Versions signed by one of
-   the **trusted keys** (`[[trust]]`), and only Versions newer than the one they have. Afterwards `mastersos pull`
+   (`arbella-os publish --key-file <file>`). Devices accept only Versions signed by one of
+   the **trusted keys** (`[[trust]]`), and only Versions newer than the one they have. Afterwards `arbella-os pull`
    takes the published Version as the new base.
 
 Some keys are written for you; do not write them by hand:
 
 | Key | Written by |
 |---|---|
-| `format` | `mastersos init` / `pull` (the lowest the text needs); leave it as it is |
-| `version`, `issued_at` | `mastersos publish`, when it builds the Version |
-| `[[trust]]` | `mastersos init` / `mastersos key add` / `mastersos key remove`, from the school key files IT holds; never by hand |
-| `[school] id` | `mastersos init` / `pull`: the school's id; do not change it |
-| `[school] escrow_recipients` | `mastersos init` / `key add` / `key remove`, with `[[trust]]` (disk unlocking) |
-| `[school] name` | `mastersos publish`, from the school's name |
+| `format` | `arbella-os init` / `pull` (the lowest the text needs); leave it as it is |
+| `version`, `issued_at` | `arbella-os publish`, when it builds the Version |
+| `[[trust]]` | `arbella-os init` / `arbella-os key add` / `arbella-os key remove`, from the school key files IT holds; never by hand |
+| `[school] id` | `arbella-os init` / `pull`: the school's id; do not change it |
+| `[school] escrow_recipients` | `arbella-os init` / `key add` / `key remove`, with `[[trust]]` (disk unlocking) |
+| `[school] name` | `arbella-os publish`, from the school's name |
 | `[school] logo_sha256`, `logo_icon_sha256` | IT; the server does not host logos yet (phase 4) |
-| `it_account` `password_hash` | a `secret:` reference; IT puts the hash (`mastersos hash-password`) in `secrets.toml` |
+| `it_account` `password_hash` | a `secret:` reference; IT puts the hash (`arbella-os hash-password`) in `secrets.toml` |
 
 ### How a Device finds its Group
 
 1. A `[[device]]` entry whose `serial` (or `device_id`) matches the Device;
 2. otherwise the Group named in the Device's installer seed, if it names one and that Group exists
-   (a seed made with `mastersos seed make --group` names it);
+   (a seed made with `arbella-os seed make --group` names it);
 3. otherwise the Group with id `default`. There must always be exactly one `default` Group.
 
 The Device then applies the Config its Group names. New Devices therefore start in `default`; move
 them into their Group with `[[device]]` entries, written in `manifest.toml` like any other setting
-(`mastersos devices list` shows each Device's serial number).
+(`arbella-os devices list` shows each Device's serial number).
 
 ### The installer seed
 
 The seed is the small file on the installer USB stick that lets a new Device find the school before
-it has downloaded any settings. A seed made with `mastersos seed make` is for one Group and
+it has downloaded any settings. A seed made with `arbella-os seed make` is for one Group and
 carries: the server address, the school id and name, the signing public keys, that Group's `group`,
 the latest published `[school.oidc]`, the Wi-Fi of that Group's Config as it comes out of the
 Defaults and the Config's own entries (the latest published Version, not your local changes), and the
@@ -90,7 +90,7 @@ to the Defaults' list instead of standing alone); a new key alone does not raise
 the feature check (`feature_unsupported`). The server writes the lowest format the text needs: `2`
 once it uses `[defaults]`, `drop`, `it_account` or `[school]` `name` / `logo_sha256` / `logo_icon_sha256`, and leaves `1`
 when it uses none of them, so old files stay readable. `3` is the device layer and user layer shape of
-[Format 3](#format-3-device-layer-and-user-layer); `mastersos migrate` writes it, and nothing else raises a text to it. A Device whose OS reads an older format does
+[Format 3](#format-3-device-layer-and-user-layer); `arbella-os migrate` writes it, and nothing else raises a text to it. A Device whose OS reads an older format does
 not apply the Version, reports "the settings use a newer format than this OS; update the OS first",
 and keeps the previous one; the server therefore refuses to publish a text whose format a Device
 seen in the last 30 days does not read (`format_unsupported`). A `format` newer than 3 is reported
@@ -174,7 +174,7 @@ the Device's single Config).
 
 **Three commands help with the move:**
 
-- `mastersos explain user --kind <sso|local|guest> [--admin] [--user <login name>] [--org-role <owner|admin|member>]
+- `arbella-os explain user --kind <sso|local|guest> [--admin] [--user <login name>] [--org-role <owner|admin|member>]
   [--class-role <teacher|assistant|student>] [--class <id>] [--org-node <id>] [--age-band <under13|13-17|18+>]
   [--sub <id>] [--device-group <id>] [--dir <dir>]` works offline on the local `manifest.toml`. For each Group (or
   the one named by `--device-group`) it prints the user config that person would get and the rule that
@@ -184,16 +184,16 @@ the Device's single Config).
   given once for every class. `--kind guest` is the guest session as a Device signs it in: user `guest`
   unless `--user` says otherwise, never `--admin` (refused). For a format 1 or 2 text it says `implied` and shows the Group's Config.
   It refuses a text without `[user] fallback`.
-- `mastersos explain device <serial> [--dir <dir>]` prints the Group of that Device (its `[[device]]`
+- `arbella-os explain device <serial> [--dir <dir>]` prints the Group of that Device (its `[[device]]`
   entry, else `default`), its device config, the user configs a person can get on it, and the Flatpak
   and `.deb` ids it installs (kiosk `.deb` apps included).
-- `mastersos migrate [--dir <dir>] [--write]` rewrites a format 1 or 2 text as format 3 with the same
+- `arbella-os migrate [--dir <dir>] [--write]` rewrites a format 1 or 2 text as format 3 with the same
   behaviour, then checks the result. It prints the new text on stdout (the check and notes go to
   stderr) or, with `--write`, replaces `manifest.toml`. It refuses a text that is already format 3,
   and exits with status 2 when the check reports errors.
 
 <!-- prompt:omit -->
-What `mastersos migrate` writes:
+What `arbella-os migrate` writes:
 
 - each Config (or legacy Group) is split key by key into a `[[device_config]]` and a `[[user_config]]`
   with the same `id` and `name`; `[defaults]` is split into `[device_defaults]` and `[user_defaults]`;
@@ -346,10 +346,10 @@ Columns: **Key**, **Type**, **Required / default** (what happens when the key is
 
 | Key | Type | Required / default | Allowed values | Example | Notes |
 |---|---|---|---|---|---|
-| `format` | integer | `1` when left out; written by `init`/`pull` | `1`, `2`, `3` | `format = 2` | The settings syntax version, on the first line. `init` and `pull` write the lowest one the text needs: `2` once `[defaults]`, `drop`, `it_account` or `[school]` `name` / `logo_sha256` / `logo_icon_sha256` are used (they are `invalid_value` under `1`). A Device whose OS reads an older format does not apply the Version and asks to update the OS first. `3` is the device layer and user layer shape, written by `mastersos migrate` (see [Format 3](#format-3-device-layer-and-user-layer)). Leave it as `init`, `pull` or `migrate` wrote it. |
-| `version` | integer | written by `publish` | a positive integer, higher than the last Version | `version = 42` | `mastersos publish` writes it (the pulled version plus one). |
-| `issued_at` | string | written by `publish` | RFC 3339 time | `issued_at = "2026-10-10T07:00:00Z"` | `mastersos publish` writes it. |
-| `trust` | list of tables | required, at least one key | see [`[[trust]]`](#trust) | — | Listed in `manifest.toml` (see `mastersos key list`); IT changes it. Empty is `trust_empty`. |
+| `format` | integer | `1` when left out; written by `init`/`pull` | `1`, `2`, `3` | `format = 2` | The settings syntax version, on the first line. `init` and `pull` write the lowest one the text needs: `2` once `[defaults]`, `drop`, `it_account` or `[school]` `name` / `logo_sha256` / `logo_icon_sha256` are used (they are `invalid_value` under `1`). A Device whose OS reads an older format does not apply the Version and asks to update the OS first. `3` is the device layer and user layer shape, written by `arbella-os migrate` (see [Format 3](#format-3-device-layer-and-user-layer)). Leave it as `init`, `pull` or `migrate` wrote it. |
+| `version` | integer | written by `publish` | a positive integer, higher than the last Version | `version = 42` | `arbella-os publish` writes it (the pulled version plus one). |
+| `issued_at` | string | written by `publish` | RFC 3339 time | `issued_at = "2026-10-10T07:00:00Z"` | `arbella-os publish` writes it. |
+| `trust` | list of tables | required, at least one key | see [`[[trust]]`](#trust) | — | Listed in `manifest.toml` (see `arbella-os key list`); IT changes it. Empty is `trust_empty`. |
 | `school` | table | optional; defaults below | see [`[school]`](#school) | — | Settings for every Device. |
 | `defaults` | table | optional; nothing inherited | see [`[defaults]`](#defaults) | — | What every Config starts from (`format = 2`). |
 | `config` | list of tables | required: at least the Config of the `default` Group | see [`[[config]]`](#config) | — | Each `[[config]]` header adds one Config. |
@@ -380,7 +380,7 @@ Settings shared by every Device, whatever its Group.
 | `name` | string | written by the server | 1-100 characters | `name = "Example International School"` | The school's display name, shown on Devices ("Managed by …"). Do not write it by hand (`format = 2`); a name that is empty, over 100 characters or holds control characters is `school_name_invalid`. |
 | `logo_sha256` | string | written by IT | 64 lowercase hex digits | — | The SHA-256 of the sign-in screen logo (a PNG 96 pixels high, at most 480 wide) Devices download from the school's server at `/logos/<sha256>.png` and show only when it matches; written, with `logo_icon_sha256`, by IT. The server does not host logos yet (phase 4), so no command makes these values today. Do not invent it (`format = 2`); anything else is `logo_sha256_invalid`, and one of the two keys without the other is `logo_incomplete`. |
 | `logo_icon_sha256` | string | written by IT | 64 lowercase hex digits | — | The SHA-256 of the quick menu icon (a PNG of 40 x 40 pixels), downloaded and checked like `logo_sha256`. Written together with `logo_sha256`; do not write it by hand (`format = 2`). |
-| `escrow_recipients` | list of strings | optional; no escrow | 1 to 8 age X25519 public keys (`age1…`) in canonical lowercase form, none twice; never an empty list | — | Devices encrypt their disk recovery key to these keys before sending it to the cloud. Written by `mastersos init` and `mastersos key add`; each must belong to a school key in trust (`escrow_recipient_unregistered`). Write the key with entries or leave it out: `escrow_recipients = []` is `invalid_value`. |
+| `escrow_recipients` | list of strings | optional; no escrow | 1 to 8 age X25519 public keys (`age1…`) in canonical lowercase form, none twice; never an empty list | — | Devices encrypt their disk recovery key to these keys before sending it to the cloud. Written by `arbella-os init` and `arbella-os key add`; each must belong to a school key in trust (`escrow_recipient_unregistered`). Write the key with entries or leave it out: `escrow_recipients = []` is `invalid_value`. |
 
 ```toml check=ok
 [school]
@@ -415,12 +415,12 @@ with PKCE and the fixed redirect `http://127.0.0.1:48123/callback`.
 | Key | Type | Required / default | Allowed values | Example | Notes |
 |---|---|---|---|---|---|
 | `issuer` | string | required in `[school.oidc]` | `https://` (or `http://`) URL; no spaces, control characters or any of ``# ; " ' ` \`` | `issuer = "https://sso.school.ac.th"` | Google (`https://accounts.google.com`) is allowed but untried on Devices; it needs `allowed_domains` (`public_idp_without_allowed_domains`). |
-| `client_id` | string | required in `[school.oidc]` | non-empty; same character limits as `issuer` | `client_id = "mastersos"` | The client registered with the provider for MastersOS Devices. |
+| `client_id` | string | required in `[school.oidc]` | non-empty; same character limits as `issuer` | `client_id = "mastersos"` | The client registered with the provider for Arbella OS Devices. |
 | `client_secret` | string | optional; no secret | 1 to 512 printable ASCII characters; same character limits as `issuer`, and no `%` | — | Only for a provider that requires one even for a desktop app. Every Device holds it, so it protects nothing; do not reuse a real secret here. Devices whose OS predates this key reject the whole Version (see `feature_unsupported`, feature `oidc_card`). |
 | `card_hosts` | list of strings | optional; only the issuer's host | lowercase hostnames with at least two labels; no scheme, port, path, wildcard or IP address; none twice; at most 20 | `card_hosts = ["sso.school.ac.th"]` | Only with `card_navigation = "listed"`: the hosts the sign-in card may open besides the issuer, for example an upstream provider. Each is reached over `https` on port 443, and its subdomains are not included. With `"open"` they change nothing. Feature `oidc_card`, like `client_secret`. |
 | `card_navigation` | string | `"open"` | `"open"`, `"listed"` | `card_navigation = "listed"` | Which pages the sign-in card may open. `open`: any `https` page the sign-in pages link or redirect to (an upstream provider, a captcha, a help page), except what the Device's own `chrome_policy` `URLBlocklist` blocks. `listed`: only the issuer and `card_hosts`; a Device whose `URLBlocklist` contains `"*"` always gets a listed card. See [The sign-in card](#the-sign-in-card). Devices whose OS predates this key reject the whole Version (feature `oidc_card_navigation`) and keep the card `listed`. |
 | `idp_hint` | string | optional; none | 1 to 64 of `A-Z a-z 0-9 _ -` | `idp_hint = "school-sso"` | Only when `issuer` is a broker in front of the school's SSO: the broker's id for that upstream provider. Feature `oidc_idp_hint`. |
-| `mastersos_claims` | boolean | `false` | `true`, `false` | `mastersos_claims = true` | `true`: the issuer follows the MastersOS issuer profile: the Device asks for the school's organisation (needs `[school] id`, `mastersos_claims_without_school_id`), takes the user name from `login_name` (so `allowed_domains` compares the domain of `login_name`, `allowed_domains_with_mastersos_claims`) and reads the facts that `[[assign]]` rules use. `false`: a plain OIDC issuer; no facts, the user name comes from `email`. Feature `oidc_mastersos_claims`. |
+| `mastersos_claims` | boolean | `false` | `true`, `false` | `mastersos_claims = true` | `true`: the issuer follows the Arbella OS issuer profile: the Device asks for the school's organisation (needs `[school] id`, `mastersos_claims_without_school_id`), takes the user name from `login_name` (so `allowed_domains` compares the domain of `login_name`, `allowed_domains_with_mastersos_claims`) and reads the facts that `[[assign]]` rules use. `false`: a plain OIDC issuer; no facts, the user name comes from `email`. Feature `oidc_mastersos_claims`. |
 
 ```toml check=ok
 [school.oidc]
@@ -537,7 +537,7 @@ that uses SSO has it on a new Device before the first settings pull. If the `def
 ### `[[trust]]`
 
 The school keys Devices trust. A Version is accepted only when approved (signed) by one of them.
-`mastersos init`, `mastersos key add` and `mastersos key remove` write this list from the school key
+`arbella-os init`, `arbella-os key add` and `arbella-os key remove` write this list from the school key
 files IT holds; do not type keys by hand, and never put a private key here (only public keys). Any
 school key in trust can approve a change to trust. Devices still verify an older Passkey key
 (`webauthn-es256`), but nothing makes one any more and it cannot approve a change to trust.
@@ -725,7 +725,7 @@ config = "grade-3-cart"
 ### `[config.it_account]`
 
 The IT maintenance account (`format = 2`), in `[defaults]` or a Config. Its user name is always
-`itadmin`. The password is at least 16 characters. IT runs `mastersos hash-password` (it reads the password
+`itadmin`. The password is at least 16 characters. IT runs `arbella-os hash-password` (it reads the password
 without echo) and puts the hash into `secrets.toml`; `password_hash` in `manifest.toml` is a `secret:`
 reference, and nobody writes the hash into it (a malformed one is `it_account_invalid`). A Config's own `it_account` replaces the Defaults' one. Left out everywhere:
 no IT account, and an account made earlier is locked (its home folder is kept).
@@ -739,7 +739,7 @@ change the password.
 
 | Key | Type | Required / default | Allowed values | Example | Notes |
 |---|---|---|---|---|---|
-| `password_hash` | string | required | a crypt hash starting `$y$` or `$6$rounds=500000$`, at most 256 characters | — | A secret: in `manifest.toml` it is a `"secret:<name>"` reference; IT computes the hash with `mastersos hash-password` and puts it in `secrets.toml`. |
+| `password_hash` | string | required | a crypt hash starting `$y$` or `$6$rounds=500000$`, at most 256 characters | — | A secret: in `manifest.toml` it is a `"secret:<name>"` reference; IT computes the hash with `arbella-os hash-password` and puts it in `secrets.toml`. |
 
 ### `[config.drop]`
 
@@ -1150,11 +1150,11 @@ never reported back.
 The secrets (`psk`, `password`, `client_key`, `client_key_password`) are not written in `manifest.toml`.
 There each one is a reference such as `psk = "secret:guest-wifi"` (names: 1 to 64 of `a-z`, `0-9`, `-`, not starting with `-`; else
 `secret_name_invalid`); the value lives in `secrets.toml` (mode
-0600, kept out of git), which IT fills in (`guest-wifi = "…"`). `mastersos pull` moves existing values there;
-`mastersos publish` puts them back when it builds the Version. An AI assistant never reads `secrets.toml`:
-for a new password network it writes the reference and asks IT to add the value. `mastersos check` reports
+0600, kept out of git), which IT fills in (`guest-wifi = "…"`). `arbella-os pull` moves existing values there;
+`arbella-os publish` puts them back when it builds the Version. An AI assistant never reads `secrets.toml`:
+for a new password network it writes the reference and asks IT to add the value. `arbella-os check` reports
 `secret_unknown` (a reference with no value: error), `secret_unused` (a value nothing refers to: warning) and
-`secret_rerouted` (a secret's network changed where the secret goes: warning, but `mastersos publish`
+`secret_rerouted` (a secret's network changed where the secret goes: warning, but `arbella-os publish`
 refuses it until IT passes `--allow-reroute=<name>`). A renamed `ssid` is a new network and needs its own secret.
 
 The kind of network follows from the keys written:
@@ -1326,7 +1326,7 @@ The apps of a Config.
 | Key | Type | Required / default | Allowed values | Example | Notes |
 |---|---|---|---|---|---|
 | `web` | list of tables | `[]` | see [`[[config.apps.web]]`](#configappsweb) | — | Web app launchers. |
-| `flatpak` | list of strings | `[]` | Flatpak app ids: at least three dot-separated parts of letters, digits, `_` and `-`, starting with a letter | `flatpak = ["org.libreoffice.LibreOffice"]` | Installed from Flathub in both `full` and `learning` mode, and added to the Dock and the app grid. Apps removed from the list are uninstalled if MastersOS installed them. |
+| `flatpak` | list of strings | `[]` | Flatpak app ids: at least three dot-separated parts of letters, digits, `_` and `-`, starting with a letter | `flatpak = ["org.libreoffice.LibreOffice"]` | Installed from Flathub in both `full` and `learning` mode, and added to the Dock and the app grid. Apps removed from the list are uninstalled if Arbella OS installed them. |
 | `kiosk` | table of apps | `{}` | see [`[config.apps.kiosk.<id>]`](#configappskioskid) | — | Kiosk apps keyed by app id. |
 | `deb` | table of apps | `{}` | see [`[config.apps.deb.<id>]`](#configappsdebid) | — | Third-party .deb apps keyed by app id. Devices too old to know them reject the version (`feature_unsupported`). |
 | `ubuntu_mirror` | string | the Ubuntu snapshot the image was built from | an `http://` or `https://` address of an Ubuntu archive root (it has `dists/<release>` below it); see `ubuntu_mirror_invalid` | `ubuntu_mirror = "http://th.archive.ubuntu.com/ubuntu"` | Where the .deb apps' dependencies come from. May differ per Config, and a Config's value replaces the `[defaults]` one. The mirror itself need not be trusted: its files are verified with the Ubuntu archive keys in the image. |
@@ -1428,7 +1428,7 @@ What IT should know about how Devices handle `.deb` apps:
 
 A kiosk app: an app IT defines that runs alone in an isolated, disposable session (for example an
 online test). Students start it from the login screen; nothing they do in it is kept. Each web or
-PWA kiosk session force-installs the MastersOS exam extension, which provides the way out. `<id>` is
+PWA kiosk session force-installs the Arbella OS exam extension, which provides the way out. `<id>` is
 the app id: it starts with a lowercase letter, has only lowercase letters, digits and `-`, and is at
 most 24 characters. At most 32 kiosk apps per Config.
 
@@ -1528,7 +1528,7 @@ session.
 
 | Key | Type | Required / default | Allowed values | Example | Notes |
 |---|---|---|---|---|---|
-| `id` | string | required | 32 lowercase letters `a`-`p`, not listed twice, not the MastersOS exam extension | `id = "aaaabbbbccccddddeeeeffffgggghhhh"` | The Chrome Web Store id. |
+| `id` | string | required | 32 lowercase letters `a`-`p`, not listed twice, not the Arbella OS exam extension | `id = "aaaabbbbccccddddeeeeffffgggghhhh"` | The Chrome Web Store id. |
 | `update_url` | string | required | `https://` with a host name, same rules as `url` | `update_url = "https://clients2.google.com/service/update2/crx"` | Chrome Web Store extensions use this URL. |
 | `config` | table | `{}` | any values except dates | `config = { mode = "exam" }` | The extension's managed configuration, passed as written. |
 
@@ -1809,7 +1809,7 @@ Each Issue has a `level`, a stable `code`, an English `message`, a `path` (such 
 (line and column in the text, when known). A parse problem (`toml_syntax`, `unknown_field`,
 `missing_field`, `wrong_type`, `invalid_value`, `config_shape_mixed`) stops the check: it is the only Issue until fixed.
 Issues marked *server* need the school's state (registered keys, the school's id, the Devices, the
-last Version), so only the server's check at `mastersos publish` reports them.
+last Version), so only the server's check at `arbella-os publish` reports them.
 
 <!-- prompt:omit -->
 | Code | Level | About |
@@ -3072,7 +3072,7 @@ a binding signature of a school key in this trust.
 **Why:** Devices would encrypt their disk recovery keys to a key the school never proved it holds.
 <!-- /prompt:omit -->
 
-**How to fix:** register the school key it belongs to (`mastersos key register --key-file`), or remove it with `mastersos key remove`. Needs the school's registered keys, so there is no
+**How to fix:** register the school key it belongs to (`arbella-os key register --key-file`), or remove it with `arbella-os key remove`. Needs the school's registered keys, so there is no
 standalone example.
 
 ### `escrow_recipients_invalid`
@@ -3084,7 +3084,7 @@ public key in canonical form, an entry listed twice, or more than 8 entries.
 **Why:** Devices encrypt their recovery key to every entry and compare the list exactly.
 <!-- /prompt:omit -->
 
-**How to fix:** let `mastersos init` or `mastersos key add` write this key; if editing, paste each `age1…` key exactly as
+**How to fix:** let `arbella-os init` or `arbella-os key add` write this key; if editing, paste each `age1…` key exactly as
 given, once.
 
 <!-- prompt:omit -->
@@ -3113,7 +3113,7 @@ had recipients, or while the school registered recipients for the school keys in
 password could not be recovered.
 <!-- /prompt:omit -->
 
-**How to fix:** put the recipients back (`mastersos key add` writes them). Needs the school's state, so
+**How to fix:** put the recipients back (`arbella-os key add` writes them). Needs the school's state, so
 there is no standalone example.
 
 ### `facts_without_mastersos_claims`
@@ -3121,7 +3121,7 @@ there is no standalone example.
 **Level:** warning. **Meaning:** an `[[assign]]` rule uses `org_role`, `class_role`, `class`, `org_node`, `age_band` or `sub` while `school.oidc.mastersos_claims` is not `true` (or there is no `[school.oidc]`). The message says: this rule never matches: the issuer sends no facts unless school.oidc.mastersos_claims = true.
 
 <!-- prompt:omit -->
-**Why:** those conditions read facts that only an issuer with the MastersOS issuer profile sends.
+**Why:** those conditions read facts that only an issuer with the Arbella OS issuer profile sends.
 <!-- /prompt:omit -->
 
 **How to fix:** set `mastersos_claims = true` in `[school.oidc]` if the issuer supports it, or use the Device conditions (`kind`, `admin`, `user`, `device_group`).
@@ -3195,8 +3195,8 @@ reports, so there is no standalone example.
 installed again.
 <!-- /prompt:omit -->
 
-**How to fix:** make a second school key (`mastersos key new`, `mastersos key register`), add it with
-`mastersos key add`, publish, and keep its file and printed copy in a separate place. Needs the registered
+**How to fix:** make a second school key (`arbella-os key new`, `arbella-os key register`), add it with
+`arbella-os key add`, publish, and keep its file and printed copy in a separate place. Needs the registered
 keys, so there is no standalone example.
 
 ### `file_missing`
@@ -3505,7 +3505,7 @@ example, for length).
 **Why:** a Device would refuse the hash and have no usable IT account. The message never repeats the hash.
 <!-- /prompt:omit -->
 
-**How to fix:** ask IT to run `mastersos hash-password` again and put the new hash in `secrets.toml`; do not edit the hash by hand.
+**How to fix:** ask IT to run `arbella-os hash-password` again and put the new hash in `secrets.toml`; do not edit the hash by hand.
 
 <!-- prompt:omit -->
 ```toml check=it_account_invalid
@@ -3617,7 +3617,7 @@ config = "standard"
 ### `kiosk_extension_invalid`
 
 **Level:** error. **Meaning:** a kiosk app's `extensions` entry has an id that is not 32 letters
-`a`-`p`, repeats an id, names the MastersOS exam extension, has an `update_url` that is not
+`a`-`p`, repeats an id, names the Arbella OS exam extension, has an `update_url` that is not
 `https://` with a host, or has a `config` that cannot be converted to JSON (such as a date).
 
 <!-- prompt:omit -->
@@ -4558,7 +4558,7 @@ change it). Needs the school's id, so there is no standalone example.
 **Why:** Devices show it as "Managed by …" on the login screen.
 <!-- /prompt:omit -->
 
-**How to fix:** do not write it by hand: `mastersos publish` writes it; or remove the key.
+**How to fix:** do not write it by hand: `arbella-os publish` writes it; or remove the key.
 
 <!-- prompt:omit -->
 ```toml check=school_name_invalid
@@ -4707,13 +4707,13 @@ config = "standard"
 
 ### `secret_rerouted`
 
-**Level:** warning; `mastersos publish` refuses it. **Meaning:** a secret value goes where the pulled Version did not send it: another layer, `ssid`, secret field, `eap`, `phase2`, `identity`, `anonymous_identity`, `server_domain`, `ca_cert` or `check_server`, or a new network. Compared by value, so renaming a reference changes nothing; a new password on the same network is fine.
+**Level:** warning; `arbella-os publish` refuses it. **Meaning:** a secret value goes where the pulled Version did not send it: another layer, `ssid`, secret field, `eap`, `phase2`, `identity`, `anonymous_identity`, `server_domain`, `ca_cert` or `check_server`, or a new network. Compared by value, so renaming a reference changes nothing; a new password on the same network is fine.
 
 <!-- prompt:omit -->
 **Why:** these fields decide where the secret is sent; pointing a saved password at a different network or server would hand it over.
 <!-- /prompt:omit -->
 
-**How to fix:** undo the change, or give the network a new secret. If it is intended, only IT approves it after `mastersos diff`: `mastersos publish --allow-reroute=<name>` once per secret. An AI never passes that flag.
+**How to fix:** undo the change, or give the network a new secret. If it is intended, only IT approves it after `arbella-os diff`: `arbella-os publish --allow-reroute=<name>` once per secret. An AI never passes that flag.
 
 ### `secret_unknown`
 
@@ -4743,7 +4743,7 @@ config = "standard"
 **Why:** there is nowhere to sign in.
 <!-- /prompt:omit -->
 
-**How to fix:** add `[school.oidc]` (the MastersOS operator gives the issuer and client ID), or
+**How to fix:** add `[school.oidc]` (the Arbella OS operator gives the issuer and client ID), or
 remove `"sso"` from the Config's `login_methods`.
 
 <!-- prompt:omit -->
@@ -4830,7 +4830,7 @@ with the last Version.
 **Why:** signatures name the key by id.
 <!-- /prompt:omit -->
 
-**How to fix:** keep the entries as `mastersos key add` writes them (one per school key), or give each key its own id.
+**How to fix:** keep the entries as `arbella-os key add` writes them (one per school key), or give each key its own id.
 
 <!-- prompt:omit -->
 ```toml check=trust_duplicate_id
@@ -4861,7 +4861,7 @@ config = "standard"
 that is listed twice would count twice, and its fingerprint could not name one entry.
 
 <!-- prompt:omit -->
-**Why:** `mastersos check` and `publish` refuse it before anything is uploaded; Devices that
+**Why:** `arbella-os check` and `publish` refuse it before anything is uploaded; Devices that
 already hold such a list keep working.
 <!-- /prompt:omit -->
 
@@ -4898,7 +4898,7 @@ config = "standard"
 **Why:** Devices would accept no signature, and the first Version needs a school key.
 <!-- /prompt:omit -->
 
-**How to fix:** put back the `[[trust]]` entries that `mastersos init` wrote: the school's registered
+**How to fix:** put back the `[[trust]]` entries that `arbella-os init` wrote: the school's registered
 keys.
 
 <!-- prompt:omit -->
@@ -4925,7 +4925,7 @@ config = "standard"
 **Why:** no signature could be checked with it.
 <!-- /prompt:omit -->
 
-**How to fix:** add the key again from its file with `mastersos key add` (after `mastersos key remove` of the broken one).
+**How to fix:** add the key again from its file with `arbella-os key add` (after `arbella-os key remove` of the broken one).
 
 <!-- prompt:omit -->
 ```toml check=trust_key_invalid
@@ -5786,7 +5786,7 @@ config = "student"
 
 ### Put Devices in a Group
 
-Add one `[[device]]` entry per Device with its serial number (from `mastersos devices list`) and
+Add one `[[device]]` entry per Device with its serial number (from `arbella-os devices list`) and
 the Group id, then Publish. To move a Device, change its `group`.
 
 ```toml check=ok
@@ -5822,7 +5822,7 @@ group = "grade-3-cart"
 
 | Term | Meaning |
 |---|---|
-| Device | A MastersOS laptop managed by the school (not "machine", "laptop" or "computer"). |
+| Device | An Arbella OS laptop managed by the school (not "machine", "laptop" or "computer"). |
 | Config | What a Device looks like: its Mode, sign-in, Wi-Fi, apps, Chrome and so on (`[[config]]`). Several Groups can share one Config. |
 | Group | A set of Devices that use the same Config (`[[group]]`). |
 | Mode | What a session offers, set per Config by `interface`: Learning or Full (Create is coming soon). |
@@ -5830,10 +5830,10 @@ group = "grade-3-cart"
 | Full | The Mode for teachers and staff: the full desktop (`interface = "full"`). |
 | Settings | What Devices are told to do: the settings file (`manifest.toml`) and the files that come with it. The TOML key names stay as written in this reference. |
 | Local directory | The settings on IT's computer (`manifest.toml`, `files/`, `secrets.toml`), edited and checked before Publish. It may have errors. |
-| Publish | Turning the directory into a new, signed Version that Devices download (`mastersos publish`). |
+| Publish | Turning the directory into a new, signed Version that Devices download (`arbella-os publish`). |
 | Version | One published state of the settings, numbered upward. |
 | Issue | A finding of the check, with a level: error (blocks Publish), warning, or info. |
-| School key | A small file plus its printed copy (`mastersos key new`) that approves every Version and unlocks the Devices' disks; keep two, apart. |
+| School key | A small file plus its printed copy (`arbella-os key new`) that approves every Version and unlocks the Devices' disks; keep two, apart. |
 | Passkey | An older kind of signing key (`webauthn-es256`): Devices still verify one, but nothing makes it and it cannot approve a change to trust. |
 | Trust | The list of signing keys Devices accept (`[[trust]]`). |
 | Lock | Blocking a lost or stolen Device: only administrators can sign in (`[device.locked]`). |

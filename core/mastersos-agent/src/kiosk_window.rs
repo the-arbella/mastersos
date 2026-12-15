@@ -192,7 +192,7 @@ fn unit_argv(
         "--quiet".into(),
         format!("--unit={}", unit_name(id, uid)),
         format!(
-            "--description=MastersOS: {} as {}",
+            "--description=Arbella OS: {} as {}",
             launch.name, person.name
         ),
         format!("--property=User={uid}"),

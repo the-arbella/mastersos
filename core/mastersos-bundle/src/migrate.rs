@@ -1,4 +1,4 @@
-//! `mastersos migrate`: rewrite a format 1/2 settings text as `format = 3` with unchanged
+//! `arbella-os migrate`: rewrite a format 1/2 settings text as `format = 3` with unchanged
 //! behaviour (user layer design §6).
 //!
 //! The semantics come from [`crate::check::parse_draft`] (a draft may leave out `version` and

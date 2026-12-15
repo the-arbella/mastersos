@@ -5,7 +5,7 @@ pub const VENTOY_MOUNT: &str = "/run/mastersos-ventoy";
 /// File the initrd writes with the device path of that exFAT partition.
 pub const VENTOY_PART_FILE: &str = "/run/mastersos-ventoy.part";
 /// Folder on the Ventoy stick that holds `seed.toml` and the system file.
-pub const VENTOY_FOLDER: &str = "MastersOS";
+pub const VENTOY_FOLDER: &str = "ArbellaOS";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mode {

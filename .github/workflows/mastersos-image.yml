@@ -26,7 +26,7 @@ concurrency:
 jobs:
   # The full regression run on this commit, before anything is built
   regression:
-    if: github.repository == 'the-arbella/mastersos'
+    if: github.repository_id == '1442444126'
     permissions:
       contents: read
     uses: ./.github/workflows/mastersos.yml
@@ -35,7 +35,7 @@ jobs:
   build:
     needs: regression
     # The release environment needs the owner's approval and only allows master
-    if: github.repository == 'the-arbella/mastersos'
+    if: github.repository_id == '1442444126'
     environment: release
     runs-on: ubuntu-26.04
     timeout-minutes: 300
@@ -128,7 +128,7 @@ jobs:
           out=image/mkosi.output/$VERSION
           assets=$(mktemp -d)
           cp "$out"/build-info.txt "$assets/"
-          for f in "$out"/MastersOS-*.zip "$out"/MastersOS-*.img.zst; do
+          for f in "$out"/ArbellaOS-*.zip "$out"/ArbellaOS-*.img.zst; do
             [ -e "$f" ] || continue
             if [ "$(stat -c %s "$f")" -gt 2000000000 ]; then
               split -b 1900M -d "$f" "$assets/$(basename "$f").part-"
@@ -140,7 +140,7 @@ jobs:
           # signed with the update source's key: mastersos-promote publishes these assets to installer/ only if it verifies
           image/ci-publish.sh sign-release "$VERSION" "$assets"
           gh release create "image-$PROFILE-$VERSION" "$assets"/* --prerelease --target "$GITHUB_SHA" \
-            --title "MastersOS $VERSION ($PROFILE)" --notes "Commit $GITHUB_SHA, run $GITHUB_RUN_ID."
+            --title "Arbella OS $VERSION ($PROFILE)" --notes "Commit $GITHUB_SHA, run $GITHUB_RUN_ID."
       - name: AWS credentials for the update source
         if: steps.leak_scan.outcome == 'success' && inputs.beta
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0

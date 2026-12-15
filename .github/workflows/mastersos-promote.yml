@@ -29,7 +29,7 @@ concurrency:
 jobs:
   promote:
     # The release environment needs the owner's approval and only allows master
-    if: github.repository == 'the-arbella/mastersos'
+    if: github.repository_id == '1442444126'
     environment: release
     runs-on: ubuntu-26.04
     timeout-minutes: 120

@@ -636,7 +636,7 @@ notify_user() {
 		[ "$type" = wayland ] || [ "$type" = x11 ] || continue
 		[ -n "$name" ] && [[ $uid =~ ^[0-9]+$ ]] || continue
 		timeout -k 2 "$NOTIFY_TIMEOUT" "$runuser" -u "$name" -- env "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" \
-			"$notify" --app-name=MastersOS --urgency=normal "MastersOS" "$text" || log "notify-send for $name failed"
+			"$notify" '--app-name=Arbella OS' --urgency=normal "Arbella OS" "$text" || log "notify-send for $name failed"
 		return 0
 	done < <("$loginctl" list-sessions --no-legend 2>/dev/null || true)
 	log "no active graphical session, not notifying"

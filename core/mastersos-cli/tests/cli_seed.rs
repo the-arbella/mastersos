@@ -1,4 +1,4 @@
-//! `mastersos seed make` and `mastersos seed check` over the protocol v1 CLI API: trust and
+//! `arbella-os seed make` and `arbella-os seed check` over the protocol v1 CLI API: trust and
 //! `min_version` only from the chain verified here, the Group resolved before `POST seed`, the
 //! answer checked, the seed written owner-only, and the fetch token never shown.
 
@@ -30,7 +30,7 @@ fn prefix() -> String {
     format!("/api/cli/v1/schools/{SID}/mastersos/")
 }
 
-/// A home folder signed in to `uri` with `mastersos login` (no arbella on PATH).
+/// A home folder signed in to `uri` with `arbella-os login` (no arbella on PATH).
 fn signed_in(uri: &str) -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     let login = StoredLogin {
@@ -51,7 +51,7 @@ fn signed_in(uri: &str) -> tempfile::TempDir {
 }
 
 fn mastersos(home: &Path, args: &[std::ffi::OsString]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mastersos"))
+    Command::new(env!("CARGO_BIN_EXE_arbella-os"))
         .args(args)
         .env("HOME", home)
         .env("APPDATA", home)
@@ -411,7 +411,7 @@ async fn seed_file_is_owner_only_with_header() {
         "{written}"
     );
     assert!(written
-        .contains("# Compare these fingerprints with the ones IT verified (mastersos verify).\n"));
+        .contains("# Compare these fingerprints with the ones IT verified (arbella-os verify).\n"));
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;

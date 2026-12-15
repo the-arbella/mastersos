@@ -3,7 +3,7 @@
 
 Our verification only: the server team's harness runs the real server. This mock stands in for
 it on the remote build runner (tools/e2e/mock/run.sh) so the driving script can be run with our
-real `mastersos` and `mastersos-agent` binaries. Python 3.11 or later, standard library only;
+real `arbella-os` and `mastersos-agent` binaries. Python 3.11 or later, standard library only;
 run it with `python3 -I`.
 
     python3 -I tools/e2e/mock/server.py [--ready-file PATH] [--school-id UUID] [--second-school-id UUID]

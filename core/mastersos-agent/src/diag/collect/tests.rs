@@ -32,7 +32,7 @@ fn tree() -> tempfile::TempDir {
         b"I: Bus=0011 Vendor=0001\nN: Name=\"AT keyboard\"\n",
     );
     put(r, MEM_SLEEP, b"s2idle [deep]\n");
-    put(r, OS_RELEASE, b"NAME=MastersOS\nVERSION_ID=26.11\n");
+    put(r, OS_RELEASE, b"NAME=Arbella OS\nVERSION_ID=26.11\n");
     put(
         r,
         "sys/class/power_supply/BAT0/uevent",

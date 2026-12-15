@@ -4,7 +4,7 @@
 # (the mastersos session; its .target.d/mastersos-signin-import.conf), not by gnome-session.target, which the locked-app
 # session reaches too. No [Install].
 [Unit]
-Description=MastersOS: sign the web browser in to the school
+Description=Arbella OS: sign the web browser in to the school
 PartOf=gnome-session.target
 ConditionUser=!@system
 ConditionPathExists=/run/mastersos-signin/%U

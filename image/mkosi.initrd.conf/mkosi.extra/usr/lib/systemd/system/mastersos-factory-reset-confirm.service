@@ -14,7 +14,7 @@
 # Pulled in with Requires= by systemd-repart.service.d/50-mastersos-factory-reset-confirm.conf: when this unit fails, repart
 # does not run.
 [Unit]
-Description=MastersOS: confirm factory reset (recovery key on managed machines, then type ERASE)
+Description=Arbella OS: confirm factory reset (recovery key on managed machines, then type ERASE)
 DefaultDependencies=no
 ConditionPathExists=/etc/initrd-release
 # Only the key name: systemd also accepts systemd.factory_reset=yes / true / the bare key, and =1 here would let those skip

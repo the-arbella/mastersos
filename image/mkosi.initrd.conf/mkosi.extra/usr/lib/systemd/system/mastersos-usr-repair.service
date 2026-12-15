@@ -11,7 +11,7 @@
 # built in, nls_iso8859-1 a module); no "volume was not properly unmounted" afterwards. The active slot's partitions carry the GPT
 # read-only attribute but blockdev --getro is 0 for all three here. Task 6 keeps this unit as it is.
 [Unit]
-Description=MastersOS: check and repair the /usr slot from the golden copy (initrd)
+Description=Arbella OS: check and repair the /usr slot from the golden copy (initrd)
 DefaultDependencies=no
 ConditionPathExists=/sys/firmware/efi/efivars
 After=systemd-udevd.service systemd-udev-trigger.service

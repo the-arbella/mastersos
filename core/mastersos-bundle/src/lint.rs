@@ -20,7 +20,7 @@ use crate::{
 pub enum LintLevel {
     /// Blocks publishing.
     Error,
-    /// Shown only. One exception outside the bundle: `mastersos publish` refuses while a
+    /// Shown only. One exception outside the bundle: `arbella-os publish` refuses while a
     /// `secret_rerouted` warning exists until IT approves that secret by name.
     Warning,
     /// Reports the current state (for example which configs pause Chrome updates); not a problem.
@@ -1074,7 +1074,7 @@ fn lint_deb_semantics(m: &Manifest, configs: &[(&ConfigLayer, Config)], out: &mu
 }
 
 /// The contents of every kiosk `inject` script that is in the bundle ([`kiosk::check_inject_source`]:
-/// size, UTF-8, NUL), for callers that hold the files: `mastersos check` and the server's upload
+/// size, UTF-8, NUL), for callers that hold the files: `arbella-os check` and the server's upload
 /// check. `file` gives a bundle member's bytes, `None` when it is not there (that is already a
 /// [`lint_at`] error). One `kiosk_inject_invalid` per layer and app.
 pub fn lint_inject_sources<'a>(m: &Manifest, file: impl Fn(&str) -> Option<&'a [u8]>) -> Vec<Lint> {
@@ -1231,7 +1231,7 @@ fn err(code: &'static str, message: String, path: String) -> Lint {
 
 /// Two trust entries holding one public key, whatever their ids: the key would count twice, and
 /// its fingerprint could not name one entry. Not part of `validate` (a Device that already holds
-/// such a trust keeps working); `mastersos check` and `publish` refuse it before an upload.
+/// such a trust keeps working); `arbella-os check` and `publish` refuse it before an upload.
 fn lint_trust_keys(m: &Manifest, out: &mut Vec<Lint>) {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
     let mut seen: BTreeMap<(&'static str, Vec<u8>), &str> = BTreeMap::new();

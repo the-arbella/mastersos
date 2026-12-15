@@ -25,22 +25,22 @@ version=${args[0]} channel=${args[1]}
 check_version "$version"
 
 # --- 安装 U 盘：publish.sh <version> installer --------------------------------------------
-# <根>/installer/ 放 IT 下载的 U 盘镜像 MastersOS-installer_<v>_x86-64.img.zst 和 Ventoy 包 MastersOS-ventoy_<v>_x86-64.zip
+# <根>/installer/ 放 IT 下载的 U 盘镜像 ArbellaOS-installer_<v>_x86-64.img.zst 和 Ventoy 包 ArbellaOS-ventoy_<v>_x86-64.zip
 # （make-installer.sh 同一次做的，ESP 已由它把关；zip 整个发、不解包，两者进同一份签名的 SHA256SUMS，解开的 img.zst 与 zip 里的系统文件内容不同就拒绝）。
 # 只发已经在 stable 里、而且 UKI 与 stable 里那份逐字节相同的版本：U 盘装出来的机器就是 stable 上的这个版本，
 # 之后照常跟 stable 更新。build-info 与这棵根对得上（与通道同一道 check_build_info）。留最近 KEEP 个，
 # SHA256SUMS 用同一把 gpg 钥匙签、先用仓库里的公钥验过才换上。同一版本再发一次：字节相同只重签，不同就拒绝。
 if [ "$channel" = installer ]; then
 	out=$outdir/$version
-	name=MastersOS-installer_${version}_x86-64.img.zst
-	zname=MastersOS-ventoy_${version}_x86-64.zip
+	name=ArbellaOS-installer_${version}_x86-64.img.zst
+	zname=ArbellaOS-ventoy_${version}_x86-64.zip
 	[ -f "$out/$name" ] || die "没有 $out/${name}（build.sh 成功构建时由 make-installer.sh 做出来）"
 	[ -f "$out/$zname" ] || die "没有 $out/${zname}（Ventoy 包，make-installer.sh 与 ${name} 一起做出来；构建机要装 zip 与 unzip）"
 	# 两个文件必须出自同一次 make-installer.sh（每次跑 U 盘镜像的字节都不同；Ventoy 包里的系统文件就是那一份镜像）。
 	# 文件的 mtime 看不出来（zip 在 zstd 压缩 img.zst 之前就做好了），所以比内容：解开的 img.zst 的 sha256
-	# 必须等于 zip 里 MastersOS/MastersOS-system_<v>_x86-64.raw 的 sha256（两边都是流，不落盘）
+	# 必须等于 zip 里 ArbellaOS/ArbellaOS-system_<v>_x86-64.raw 的 sha256（两边都是流，不落盘）
 	command -v unzip >/dev/null || die "publish.sh needs unzip to check that $zname and $name come from the same make-installer.sh run"
-	sys_member=MastersOS/MastersOS-system_${version}_x86-64.raw
+	sys_member=ArbellaOS/ArbellaOS-system_${version}_x86-64.raw
 	zip_sys_sha=$(unzip -p "$out/$zname" "$sys_member" | sha256sum | cut -d' ' -f1) ||
 		die "cannot read $sys_member from $out/${zname}"
 	img_sha=$(zstd -dc "$out/$name" | sha256sum | cut -d' ' -f1) || die "cannot decompress $out/${name}"
@@ -55,7 +55,7 @@ if [ "$channel" = installer ]; then
 	cmp -s "$out/MastersOS_${version}_x86-64.efi" "$stable/MastersOS_${version}_x86-64.efi" ||
 		die "$out 里的 UKI 与 stable 里的 ${version} 不是同一份字节（重建过？）：U 盘装出来的不会是 stable 上的版本"
 	mkdir -p "$dir"
-	# 已有的同名文件字节必须相同（一个也不动就拒绝）；zip 作为一个整体发，不解包（里面也有个同名 MastersOS-installer_<v>_x86-64.efi，是 Ventoy 版的）
+	# 已有的同名文件字节必须相同（一个也不动就拒绝）；zip 作为一个整体发，不解包（里面也有个同名 ArbellaOS-installer_<v>_x86-64.efi，是 Ventoy 版的）
 	for f in "$name" "$zname"; do
 		[ ! -f "$dir/$f" ] || cmp -s "$out/$f" "$dir/$f" || die "installer/ 里已有 ${f}，字节不同（同一版本不能发两份 U 盘）"
 	done
@@ -76,7 +76,7 @@ if [ "$channel" = installer ]; then
 			added+=("$f")
 		fi
 	done
-	mapfile -t all < <(cd "$dir" && find . -maxdepth 1 -name 'MastersOS-installer_*_x86-64.img.zst' -printf '%f\n' | sort -V)
+	mapfile -t all < <(cd "$dir" && find . -maxdepth 1 -name 'ArbellaOS-installer_*_x86-64.img.zst' -printf '%f\n' | sort -V)
 	# ${all[@]: -N} 在不足 N 个时是空的：起点自己算
 	start=$((${#all[@]} > KEEP ? ${#all[@]} - KEEP : 0))
 	keep=("${all[@]:$start}")
@@ -84,7 +84,7 @@ if [ "$channel" = installer ]; then
 	listed=()
 	for f in "${keep[@]}"; do
 		listed+=("$f")
-		z=${f/MastersOS-installer_/MastersOS-ventoy_}
+		z=${f/ArbellaOS-installer_/ArbellaOS-ventoy_}
 		z=${z%.img.zst}.zip
 		[ ! -f "$dir/$z" ] || listed+=("$z")
 	done
@@ -99,7 +99,7 @@ if [ "$channel" = installer ]; then
 	mv -f "$dir/.SHA256SUMS.new" "$dir/SHA256SUMS"
 	for f in "${all[@]}"; do
 		case " ${keep[*]} " in *" $f "*) ;; *)
-			z=${f/MastersOS-installer_/MastersOS-ventoy_}
+			z=${f/ArbellaOS-installer_/ArbellaOS-ventoy_}
 			rm -f "${dir:?}/$f" "${dir:?}/${z%.img.zst}.zip"
 			echo "publish.sh: installer/ 只留最近 $KEEP 个，删掉 $f（和它的 Ventoy 包）"
 			;;

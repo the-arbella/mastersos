@@ -1,7 +1,7 @@
 # Recipes
 
 Common changes. Each shows the TOML to add or change in `manifest.toml` and the issue codes you may meet.
-Keep the rest of the file as it is. Run `mastersos check` after every edit. Every block here is checked by a test.
+Keep the rest of the file as it is. Run `arbella-os check` after every edit. Every block here is checked by a test.
 
 ## Add a web app
 
@@ -140,8 +140,8 @@ config = "standard"
 A network that already has a password shows `psk = "secret:guest-wifi"`. Leave that line as it is when you change
 something else (for example `hidden`). Renaming the `ssid` makes it a new network that needs its own secret, and so
 does changing where an enterprise password is sent (`eap`, `phase2`, `identity`, `anonymous_identity`,
-`server_domain`, `ca_cert`, `check_server`): `check` warns `secret_rerouted`, and `mastersos publish` refuses until
-IT checks `mastersos diff` and approves that secret by name (`--allow-reroute=<name>`). A new network with a new
+`server_domain`, `ca_cert`, `check_server`): `check` warns `secret_rerouted`, and `arbella-os publish` refuses until
+IT checks `arbella-os diff` and approves that secret by name (`--allow-reroute=<name>`). A new network with a new
 `secret:` name is reported the same way once the school has published. Tell IT which secret; never pass that flag yourself.
 
 Issues: `wifi_invalid`, `wifi_ssid_duplicate`, `secret_unknown` (a `secret:` name missing from `secrets.toml`),
@@ -151,9 +151,9 @@ open; leave it to IT, who writes `open = true` or a `psk` reference).
 ## IT account and seeds per Group
 
 - The IT maintenance account (`it_account` in `[defaults]` or a Config) is created from a password hash.
-  IT runs `mastersos hash-password` and puts the hash into `secrets.toml`; `password_hash` in `manifest.toml` stays
+  IT runs `arbella-os hash-password` and puts the hash into `secrets.toml`; `password_hash` in `manifest.toml` stays
   a `secret:` reference. You never set it and never ask the person for the password.
-- Seeds (the file a USB stick carries) are made by IT with `mastersos seed make --out <file> [--group <id>]`: one school
+- Seeds (the file a USB stick carries) are made by IT with `arbella-os seed make --out <file> [--group <id>]`: one school
   seed by default, and more per Group when Devices of a Group should start in it. A seed carries the Wi-Fi and the
   IT account of the *latest published* version, so a local change shows in new seeds only after IT
   publishes. You never run `seed make`, and never open or print a seed; tell the person to ask IT.
@@ -179,7 +179,7 @@ the secret; IT fills it in `secrets.toml`.
    server_domain = "radius.school.example"
    ```
 
-3. `mastersos check` now reports `secret_unknown` (`school-staff`): that is expected.
+3. `arbella-os check` now reports `secret_unknown` (`school-staff`): that is expected.
    Tell IT: "Put `school-staff = "<the Wi-Fi password>"` into `secrets.toml` before this can be published."
 4. Once IT has added it, the check passes, and you can show the diff and ask IT to publish.
 

@@ -10,7 +10,7 @@
 # 排在 mastersos-agent-local 之后：开机快速应用可能刚建出 guest 账号，清理要看到它才挂 tmpfs（两者并行时，agent
 # 在清理跑着时发的 start 会并进正在跑的那一次、不再重跑）。agent 那边一律 --no-block，不会等着这里而互相卡住
 [Unit]
-Description=MastersOS: clean up after the guest session
+Description=Arbella OS: clean up after the guest session
 Documentation=file:/usr/bin/mastersos-agent
 # After NetworkManager: the cleanup removes the account's own network connections with nmcli and fails without it
 After=local-fs.target systemd-tmpfiles-setup.service mastersos-agent-local.service NetworkManager.service

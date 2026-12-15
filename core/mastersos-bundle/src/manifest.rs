@@ -552,7 +552,7 @@ pub struct School {
             length(min = 1, max = 8),
             description = "1 to 8 age X25519 public keys (`age1…`, canonical lowercase, none \
                            twice) that Devices encrypt their disk recovery key to before sending \
-                           it to the cloud. Written by `mastersos init` and `mastersos key add`. Leave the key out rather \
+                           it to the cloud. Written by `arbella-os init` and `arbella-os key add`. Leave the key out rather \
                            than writing an empty list."
         )
     )]
@@ -2059,7 +2059,7 @@ fn problem(code: &'static str, message: String) -> Lint {
 pub fn trust_empty_lint() -> Lint {
     problem(
         "trust_empty",
-        "trust cannot be empty: put back the school's registered keys that `mastersos init` wrote"
+        "trust cannot be empty: put back the school's registered keys that `arbella-os init` wrote"
             .into(),
     )
     .at("trust")
@@ -3184,10 +3184,10 @@ mod tests {
         let lints = m.validate_all(&present());
         assert!(lints.iter().all(|l| l.level == crate::LintLevel::Error));
         assert_eq!(lints[0], trust_empty_lint());
-        // `mastersos init` writes the school's registered keys; there are no IT passkeys any more.
+        // `arbella-os init` writes the school's registered keys; there are no IT passkeys any more.
         assert_eq!(
             lints[0].message,
-            "trust cannot be empty: put back the school's registered keys that `mastersos init` wrote"
+            "trust cannot be empty: put back the school's registered keys that `arbella-os init` wrote"
         );
         assert_eq!(lints[1].path.as_deref(), Some("group.teacher"));
         assert_eq!(lints[1].params["id"], "teacher");

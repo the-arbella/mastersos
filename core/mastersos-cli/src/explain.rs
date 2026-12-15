@@ -1,4 +1,4 @@
-//! `mastersos explain user` and `mastersos explain device`: offline answers from the local
+//! `arbella-os explain user` and `arbella-os explain device`: offline answers from the local
 //! settings text (user layer design §6). Which user config a person gets on each Group, and the
 //! rule (with its line in `manifest.toml`) that gave it; which Group, device config, reachable user
 //! configs and install set a Device gets.
@@ -145,7 +145,7 @@ pub fn explain_device(m: &Manifest, serial: &str) -> Result<DeviceExplained, Str
         .any(|g| g.id == DEFAULT_GROUP && m.config(&g.config).is_some());
     if !default_ok {
         return Err(
-            "the settings have no `default` Group naming an existing config: run `mastersos check`"
+            "the settings have no `default` Group naming an existing config: run `arbella-os check`"
                 .into(),
         );
     }

@@ -1,6 +1,6 @@
-# MastersOS brand
+# Arbella OS brand
 
-Masters for the MastersOS look (design `docs/specs/2026-11-04-visual-identity-design.md`). The rendered files live in
+Masters for the Arbella OS look (design `docs/specs/2026-11-04-visual-identity-design.md`). The rendered files live in
 `image/mkosi.extra` and are committed; the image build does not render anything.
 
 | Master | Renders to |
@@ -25,23 +25,18 @@ symbol, so every school can use it.
 
 Plus Jakarta Sans is licensed under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
 
-## Renaming the product (known gap, planned for M7)
+## The product name
 
-The product name is not configurable yet: "MastersOS" is written directly into every user-visible place (audit
-2026-11-06). These are:
-- os-release `NAME`/`PRETTY_NAME` (`mkosi.postinst.chroot`), which systemd-boot and Settings > About show;
-- the wordmark (`wordmark.py`);
-- the kiosk `.desktop`/`.session` names, the wallpaper name and the gnome-shell extension `metadata.json` names;
-- the exam extension manifest;
-- the notify-send/zenity titles (agent `login_queue.rs`, `kiosk_session.rs`; `browser-wait`, `interface-denied`,
-  `integrity`);
-- the installer, first-run and Ventoy messages, the `efibootmgr` label and the USB README.
+The product is called Arbella OS (task 28, 2026-12-15; it replaced the earlier plan of a build-time brand config).
+Everything a person sees says Arbella OS: os-release `NAME`/`PRETTY_NAME`, the wordmark, session, wallpaper and
+extension names, notification titles, installer, first-run and Ventoy text, the firmware boot entry of a new install,
+the downloads (`ArbellaOS-installer_*`, `ArbellaOS-ventoy_*`, the `ArbellaOS` Ventoy folder) and the command line
+`arbella-os`. `image/tests/check-tree.sh` item 86 fails when the old name reaches such a place.
 
-Decision (2026-11-06, owner via the arbella coordinator): renaming is **build time only**, the Chromium/Chrome pattern.
-- One brand config (product name + wordmark) that `build.sh` feeds into all of the above. Titles at run time come from
-  os-release or a generated constant.
-- The open-source default build is "MastersOS"; a vendor build sets its own name.
-- `branding.json` stays the school's branding: no runtime `product_name`.
-- Key material (the MOK certificate CN "MastersOS Secure Boot 2026", key names) keeps the code name and is never
-  renamed.
-- Not an M4 gate. Scheduled after the identity lab work.
+"MastersOS" stays as the internal code name wherever machines in the field depend on it, and is never renamed:
+`ImageId`, partition labels and update file names (`MastersOS_<v>`, `MastersOS-root`), `EFI/MastersOS/` on the ESP,
+`DesktopNames`, unit, directory and package names, the protocol, and key material (the MOK certificate CN
+"MastersOS Secure Boot 2026", key names).
+
+The logo, the boot splash and the wallpapers still show the M: Arbella OS 1.0 uses the wordmark alone until the owner
+gives a logo.

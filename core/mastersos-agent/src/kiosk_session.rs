@@ -633,7 +633,7 @@ pub fn zenity_argv(text: &str) -> Vec<String> {
         "zenity".into(),
         "--question".into(),
         "--no-markup".into(),
-        "--title=MastersOS".into(),
+        "--title=Arbella OS".into(),
         format!("--text={text}"),
     ]
 }
@@ -644,7 +644,7 @@ pub fn zenity_error_argv(text: &str) -> Vec<String> {
         "zenity".into(),
         "--error".into(),
         "--no-markup".into(),
-        "--title=MastersOS".into(),
+        "--title=Arbella OS".into(),
         format!("--text={text}"),
     ]
 }

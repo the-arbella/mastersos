@@ -146,7 +146,7 @@ main() {
 	if [ -f "$esp/$STAMP" ]; then
 		stamped=$(tr -d '[:space:]' <"$esp/$STAMP")
 		if [[ $stamped =~ ^[0-9]+(\.[0-9]+)*$ ]] && older_than "$version" "$stamped"; then
-			log "ESP 上的引导程序来自 MastersOS ${stamped}，本次开机的 $version 更旧：不降级"
+			log "ESP 上的引导程序来自 Arbella OS ${stamped}，本次开机的 $version 更旧：不降级"
 			return 0
 		fi
 	fi
@@ -159,7 +159,7 @@ main() {
 		log "shim-check（退出 ${sc_rc}）：$(printf '%s' "$sc_out" | tr '\n' ' ')"
 		if [ "$sc_rc" != 0 ]; then
 			write_shim_ca false "$sc_rc" "$version" "$(printf '%s\n' "$sc_out" | tail -n 1)"
-			log "MastersOS $version 带的 shim 链不到本机的 Secure Boot db（或核对不了）：${NAMES[*]} 都不换，停在 ESP 上的旧版本（system:shim-ca 回报失败，详情按原因给改法：链不到 → 升 BIOS、Reset All Keys；被 dbx 吊销 → 用更新的镜像，不要 Reset All Keys）"
+			log "Arbella OS $version 带的 shim 链不到本机的 Secure Boot db（或核对不了）：${NAMES[*]} 都不换，停在 ESP 上的旧版本（system:shim-ca 回报失败，详情按原因给改法：链不到 → 升 BIOS、Reset All Keys；被 dbx 吊销 → 用更新的镜像，不要 Reset All Keys）"
 			return 0
 		fi
 		shim_checked=1
@@ -197,9 +197,9 @@ main() {
 		write_shim_ca true 0 "$version" "$(printf '%s\n' "$sc_out" | tail -n 1)"
 	fi
 	if [ ${#changed[@]} -eq 0 ]; then
-		log "ESP 上的 ${NAMES[*]} 与 MastersOS $version 的相同"
+		log "ESP 上的 ${NAMES[*]} 与 Arbella OS $version 的相同"
 	else
-		log "换好了：${changed[*]}（MastersOS ${version}）"
+		log "换好了：${changed[*]}（Arbella OS ${version}）"
 	fi
 	# 版本标记：内容不同才写，同样先 .new 再改名
 	if [ "$(cat "$esp/$STAMP" 2>/dev/null || true)" != "$version" ]; then

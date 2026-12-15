@@ -1,4 +1,4 @@
-//! `mastersos recovery read` and `mastersos devices list|show` over the protocol v1 CLI API.
+//! `arbella-os recovery read` and `arbella-os devices list|show` over the protocol v1 CLI API.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -28,7 +28,7 @@ fn config_dir(home: &Path) -> PathBuf {
     }
 }
 
-/// A home folder signed in to `uri` with `mastersos login` (no arbella on PATH).
+/// A home folder signed in to `uri` with `arbella-os login` (no arbella on PATH).
 fn signed_in(uri: &str) -> tempfile::TempDir {
     let home = tempfile::tempdir().unwrap();
     let login = StoredLogin {
@@ -82,7 +82,7 @@ fn school_key(dir: &Path, name: &str) -> (PathBuf, Kit) {
 async fn run(home: &Path, path_var: &Path, args: Vec<String>) -> Output {
     let (home, path_var) = (home.to_owned(), path_var.to_owned());
     tokio::task::spawn_blocking(move || {
-        Command::new(env!("CARGO_BIN_EXE_mastersos"))
+        Command::new(env!("CARGO_BIN_EXE_arbella-os"))
             .args(&args)
             .env("HOME", &home)
             .env("APPDATA", &home)

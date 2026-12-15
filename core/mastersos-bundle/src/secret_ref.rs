@@ -466,7 +466,7 @@ fn uses(doc: &mut DocumentMut, secrets: &BTreeMap<String, String>) -> Vec<Use> {
 ///
 /// The lint names the working copy's reference, which `--allow-reroute` takes. Values are
 /// compared as SHA-256 hashes and never leave this function. Without a base (the first version)
-/// nothing is rerouted. It stays a warning (the settings are valid), but `mastersos publish`
+/// nothing is rerouted. It stays a warning (the settings are valid), but `arbella-os publish`
 /// refuses while one exists unless IT approves that secret by name ([`unapproved_reroutes`]).
 /// Text that does not parse gives no lints here; the syntax check reports it.
 pub fn lints(
@@ -549,7 +549,7 @@ pub fn lints(
                             LintLevel::Warning,
                             "secret_rerouted",
                             format!(
-                                "Secret \"{name}\" was sent to another network in the published version; here {} differ, so it would be sent somewhere new. `mastersos publish` refuses this until IT checks `mastersos diff`, confirms the secret belongs there and passes --allow-reroute={name}.",
+                                "Secret \"{name}\" was sent to another network in the published version; here {} differ, so it would be sent somewhere new. `arbella-os publish` refuses this until IT checks `arbella-os diff`, confirms the secret belongs there and passes --allow-reroute={name}.",
                                 changed.join(", ")
                             ),
                         )
@@ -565,7 +565,7 @@ pub fn lints(
                         LintLevel::Warning,
                         "secret_rerouted",
                         format!(
-                            "Secret \"{name}\" goes to a network the published version did not have, so it would be sent somewhere new. `mastersos publish` refuses this until IT checks `mastersos diff` and passes --allow-reroute={name}."
+                            "Secret \"{name}\" goes to a network the published version did not have, so it would be sent somewhere new. `arbella-os publish` refuses this until IT checks `arbella-os diff` and passes --allow-reroute={name}."
                         ),
                     )
                     .param("name", &name)
@@ -589,7 +589,7 @@ pub fn rerouted_names(lints: &[Lint]) -> BTreeSet<String> {
 }
 
 /// The rerouted secrets ([`rerouted_names`]) that IT has not approved by name in `allowed`
-/// (`mastersos publish --allow-reroute=<name>`), sorted. Publishing goes ahead only when this is
+/// (`arbella-os publish --allow-reroute=<name>`), sorted. Publishing goes ahead only when this is
 /// empty; an approval names one secret, so approving another name approves nothing here.
 pub fn unapproved_reroutes(lints: &[Lint], allowed: &[String]) -> Vec<String> {
     rerouted_names(lints)
