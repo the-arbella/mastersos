@@ -116,7 +116,7 @@ check "  桶里 13 个对象（stable 4 个文件、beta 2、installer 1，各�
 sums_order() { # 每个目录：清单在该目录所有带版本号文件之后；.gpg 在清单之后
 	local d lastv s g
 	for d in stable beta installer; do
-		lastv=$(grep -nE "^s3 cp $d/MastersOS" "$FAKE_AWS_LOG" | tail -n 1 | cut -d: -f1)
+		lastv=$(grep -nE "^s3 cp $d/(MastersOS|ArbellaOS)" "$FAKE_AWS_LOG" | tail -n 1 | cut -d: -f1)
 		s=$(line_first "^s3 cp $d/SHA256SUMS\$")
 		g=$(line_first "^s3 cp $d/SHA256SUMS.gpg\$")
 		[ -n "$lastv" ] && [ -n "$s" ] && [ -n "$g" ] || return 1
