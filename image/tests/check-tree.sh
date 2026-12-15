@@ -938,8 +938,8 @@ for l in 'ExecStartPost=-/usr/bin/mastersos-agent exec-block' 'ExecReload=-/usr/
 		r=1
 	}
 done
-grep -qE '^ +image/mkosi\.extra/usr/lib/mastersos/interface-denied$' .github/workflows/mastersos.yml || {
-	bad 19 ".github/workflows/mastersos.yml 的 image-lint 应 shellcheck $stub"
+grep -qE '^ +image/mkosi\.extra/usr/lib/mastersos/interface-denied$' image/tests/shellcheck.sh || {
+	bad 19 "image/tests/shellcheck.sh 应列出 $stub"
 	r=1
 }
 # 文件选择框不能跟着 Nautilus 一起被堵掉：FileChooser 走 xdg-desktop-portal-gtk（包要在包表里）
@@ -1394,8 +1394,8 @@ for f in "usr/bin/mastersos-kiosk|exec /usr/bin/mastersos-agent kiosk \"\$@\"" \
 		bad 33 "$p 应可执行、#!/bin/bash、一行 ${f#*|}"
 		r=1
 	fi
-	grep -qE "^ +image/mkosi\.extra/${f%%|*}\$" .github/workflows/mastersos.yml || {
-		bad 33 ".github/workflows/mastersos.yml 的 image-lint 应 shellcheck $p"
+	grep -qE "^ +image/mkosi\.extra/${f%%|*}\$" image/tests/shellcheck.sh || {
+		bad 33 "image/tests/shellcheck.sh 应列出 $p"
 		r=1
 	}
 done
@@ -1550,12 +1550,14 @@ if [ -z "$body" ] || [[ $ni_text != *"$body"* ]]; then
 	bad 34 "$ni 应原样保留发行版 namespace.init（$distro）从「# Executes only if the polydir path is safe」到 exit 0 的那一段"
 	r=1
 fi
-for f in "image/mkosi.extra/etc/security/namespace.init" "bash image/tests/namespace-init-test.sh"; do
-	grep -qF -- "$f" .github/workflows/mastersos.yml || {
-		bad 34 ".github/workflows/mastersos.yml 的 image-lint 应有 $f"
-		r=1
-	}
-done
+grep -qxF '  image/mkosi.extra/etc/security/namespace.init' image/tests/shellcheck.sh || {
+	bad 34 "image/tests/shellcheck.sh 应列出 image/mkosi.extra/etc/security/namespace.init"
+	r=1
+}
+grep -qF -- "bash image/tests/namespace-init-test.sh" .github/workflows/mastersos.yml || {
+	bad 34 ".github/workflows/mastersos.yml 的 image-lint 应有 bash image/tests/namespace-init-test.sh"
+	r=1
+}
 # kernel.sysrq = 0（设计 §4.6）；postinst 核对排在最后生效的那一行
 grep -qxF 'kernel.sysrq = 0' "$ex/usr/lib/sysctl.d/99-mastersos-kiosk.conf" 2>/dev/null || {
 	bad 34 "$ex/usr/lib/sysctl.d/99-mastersos-kiosk.conf 应有 kernel.sysrq = 0"
@@ -1706,8 +1708,8 @@ elif ! cmp -s "$rel/$gl" "$rel/$gli"; then
 	r=1
 fi
 for p in "$gl" "$gli"; do
-	grep -qE "^ +image/${p//./\\.}\$" .github/workflows/mastersos.yml || {
-		bad 37 ".github/workflows/mastersos.yml image-lint should shellcheck image/$p"
+	grep -qE "^ +image/${p//./\\.}\$" image/tests/shellcheck.sh || {
+		bad 37 "image/tests/shellcheck.sh should list image/$p"
 		r=1
 	}
 done
@@ -1728,8 +1730,8 @@ if [ ! -x "$ur" ] || [ "$(git ls-files -s -- "$ur" | cut -c1-6)" = 100644 ]; the
 	bad 38 "$ur should exist and be executable"
 	r=1
 fi
-grep -qE "^ +${ur//./\\.}\$" .github/workflows/mastersos.yml || {
-	bad 38 ".github/workflows/mastersos.yml image-lint should shellcheck $ur"
+grep -qE "^ +${ur//./\\.}\$" image/tests/shellcheck.sh || {
+	bad 38 "image/tests/shellcheck.sh should list $ur"
 	r=1
 }
 if [ "$(readlink "$initrd_sysd/initrd.target.wants/mastersos-usr-repair.service" 2>/dev/null)" != ../mastersos-usr-repair.service ]; then
@@ -1770,8 +1772,8 @@ if [ ! -x "$ig" ] || [ "$(git ls-files -s -- "$ig" | cut -c1-6)" = 100644 ]; the
 	bad 39 "$ig should exist and be executable"
 	r=1
 fi
-grep -qE "^ +${ig//./\\.}\$" .github/workflows/mastersos.yml || {
-	bad 39 ".github/workflows/mastersos.yml image-lint should shellcheck $ig"
+grep -qE "^ +${ig//./\\.}\$" image/tests/shellcheck.sh || {
+	bad 39 "image/tests/shellcheck.sh should list $ig"
 	r=1
 }
 # shellcheck disable=SC2016 # literal text of the script
@@ -1818,8 +1820,8 @@ if [ ! -x "$gf" ] || [ "$(git ls-files -s -- "$gf" | cut -c1-6)" = 100644 ]; the
 	bad 40 "$gf should exist and be executable"
 	r=1
 fi
-grep -qE "^ +${gf//./\\.}\$" .github/workflows/mastersos.yml || {
-	bad 40 ".github/workflows/mastersos.yml image-lint should shellcheck $gf"
+grep -qE "^ +${gf//./\\.}\$" image/tests/shellcheck.sh || {
+	bad 40 "image/tests/shellcheck.sh should list $gf"
 	r=1
 }
 grep -qxF '      - run: bash image/tests/golden-fetch-test.sh' .github/workflows/mastersos.yml || {
@@ -1871,8 +1873,8 @@ if [ ! -x "$va" ] || [ "$(git ls-files -s -- "$va" | cut -c1-6)" = 100644 ]; the
 	bad 41 "$va should exist and be executable"
 	r=1
 fi
-grep -qE "^ +${va//./\\.}\$" .github/workflows/mastersos.yml || {
-	bad 41 ".github/workflows/mastersos.yml image-lint should shellcheck $va"
+grep -qE "^ +${va//./\\.}\$" image/tests/shellcheck.sh || {
+	bad 41 "image/tests/shellcheck.sh should list $va"
 	r=1
 }
 grep -qxF '      - run: bash image/tests/ventoy-attach-test.sh' .github/workflows/mastersos.yml || {
@@ -1929,8 +1931,8 @@ fi
 #     disk's partition 1 as the ESP
 r=0
 im=$rel/mkosi.extra/usr/lib/mastersos/installer-mount
-grep -qE "^ +${im//./\\.}\$" .github/workflows/mastersos.yml || {
-	bad 42 ".github/workflows/mastersos.yml image-lint should shellcheck $im"
+grep -qE "^ +${im//./\\.}\$" image/tests/shellcheck.sh || {
+	bad 42 "image/tests/shellcheck.sh should list $im"
 	r=1
 }
 grep -qxF '      - run: bash image/tests/installer-mount-test.sh' .github/workflows/mastersos.yml || {
@@ -2022,8 +2024,8 @@ if [ ! -x "$bw" ] || [ "$(git ls-files -s -- "$bw" | cut -c1-6)" = 100644 ]; the
 	bad 46 "$bw should exist and be executable"
 	r=1
 fi
-grep -qE "^ +${bw//./\\.}\$" .github/workflows/mastersos.yml || {
-	bad 46 ".github/workflows/mastersos.yml image-lint should shellcheck $bw"
+grep -qE "^ +${bw//./\\.}\$" image/tests/shellcheck.sh || {
+	bad 46 "image/tests/shellcheck.sh should list $bw"
 	r=1
 }
 grep -qxF '      - run: bash image/tests/browser-wait-test.sh' .github/workflows/mastersos.yml || {
@@ -2117,10 +2119,10 @@ jq -e '.parentMode == "user" and .enabledExtensions == ["ubuntu-appindicators@ub
 # gnome-session 50 starts the desktop's shell as org.gnome.Shell@user.service (gnome.session.conf), whose ExecStart is
 # --mode=%i: only this drop-in puts the shell in the mode mastersos; GNOME_SHELL_SESSION_MODE is not read (VM 123, 2026-12-15).
 udropin=$ex/usr/lib/systemd/user/org.gnome.Shell@user.service.d/50-mastersos-mode.conf
-grep -qxF 'ExecStart=' "$udropin" 2>/dev/null && grep -qxF 'ExecStart=/usr/bin/gnome-shell --mode=mastersos' "$udropin" 2>/dev/null || {
+if ! grep -qxF 'ExecStart=' "$udropin" 2>/dev/null || ! grep -qxF 'ExecStart=/usr/bin/gnome-shell --mode=mastersos' "$udropin" 2>/dev/null; then
 	bad 47 "$udropin should reset ExecStart and run gnome-shell --mode=mastersos"
 	r=1
-}
+fi
 msess=$ex/usr/share/wayland-sessions/mastersos.desktop
 if grep -qF 'GNOME_SHELL_SESSION_MODE' "$msess" 2>/dev/null; then
 	bad 47 "$msess should not set GNOME_SHELL_SESSION_MODE (gnome-session 50 does not read it; the drop-in sets the mode)"
@@ -2206,8 +2208,8 @@ if grep -qE '^ *[^#]*/dev/snd' "$lbp" 2>/dev/null; then
 	bad 49 "$lbp should not open /dev/snd: sound goes through the greeter's sound server"
 	r=1
 fi
-grep -qE '^ +image/mkosi\.extra/usr/lib/mastersos/login-browser$' .github/workflows/mastersos.yml || {
-	bad 49 "the workflow should shellcheck login-browser"
+grep -qE '^ +image/mkosi\.extra/usr/lib/mastersos/login-browser$' image/tests/shellcheck.sh || {
+	bad 49 "image/tests/shellcheck.sh should list login-browser"
 	r=1
 }
 lbr=$ex/usr/share/polkit-1/rules.d/49-mastersos-login-browser.rules
@@ -3436,8 +3438,8 @@ for l in "30-systemd-environment-d-generator|*) XDG_CONFIG_HOME=/nonexistent exe
 		bad 76 "$f should not look at the dconf locks (the agent orders session-mode and the locks, invariant 1)"
 		r=1
 	fi
-	grep -qE "^ +image/mkosi\.extra/usr/local/lib/systemd/user-environment-generators/${l%%|*}$" .github/workflows/mastersos.yml || {
-		bad 76 ".github/workflows/mastersos.yml's image-lint should shellcheck $f"
+	grep -qE "^ +image/mkosi\.extra/usr/local/lib/systemd/user-environment-generators/${l%%|*}$" image/tests/shellcheck.sh || {
+		bad 76 "image/tests/shellcheck.sh should list $f"
 		r=1
 	}
 done

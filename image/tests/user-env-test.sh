@@ -170,6 +170,7 @@ check "then the device's xdg dir" /var/lib/mastersos-public/xdg "${rest%%:*}"
 school=$gens/61-mastersos-school
 mkdir -p "$tmp/bin"
 as_user() { # as_user <name> <XDG_DATA_DIRS>
+	# shellcheck disable=SC2016 # the fake id's own $1, expanded when it runs
 	printf '#!/bin/sh\n[ "$1" = -un ] && echo %s\n' "$1" >"$tmp/bin/id"
 	chmod +x "$tmp/bin/id"
 	env -i HOME="$home" PATH="$tmp/bin:/usr/bin:/bin" XDG_DATA_DIRS="$2" bash "$school"
@@ -178,7 +179,7 @@ check "a school account gets the school dir first" "XDG_DATA_DIRS=/var/lib/maste
 for u in student kiosk-campus itadmin; do
 	check "$u gets no school dir" "" "$(as_user "$u" /a:/b)"
 done
-[ -x "$school" ] && check "61-mastersos-school is executable" yes yes || check "61-mastersos-school is executable" yes no
+if [ -x "$school" ]; then check "61-mastersos-school is executable" yes yes; else check "61-mastersos-school is executable" yes no; fi
 
 echo "user-env-test: $((n - fails))/$n"
 [ "$fails" = 0 ]
